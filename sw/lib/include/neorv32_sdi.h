@@ -58,7 +58,7 @@ enum NEORV32_SDI_CTRL_enum {
 /**@{*/
 int     neorv32_sdi_available(void);
 void    neorv32_sdi_setup(uint32_t irq_mask);
-int     neorv32_sdi_get_fifo_depth(void);
+int     neorv32_sdi_fifo_depth(void);
 void    neorv32_sdi_put(uint8_t data);
 uint8_t neorv32_sdi_get(void);
 void    neorv32_sdi_put_nonblocking(uint8_t data);
