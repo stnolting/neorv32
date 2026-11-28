@@ -61,7 +61,7 @@ uint32_t neorv32_spi_clock_speed(void) {
 
 /**********************************************************************//**
  * Get SPI FIFO depth.
- * @return FIFO depth (number of entries), zero if no FIFO implemented
+ * @return FIFO depth (number of entries).
  **************************************************************************/
 int neorv32_spi_fifo_depth(void) {
 
