@@ -54,6 +54,10 @@ end entity;
 
 architecture neorv32_cpu_alu_bitmanip_rtl of neorv32_cpu_alu_bitmanip is
 
+  -- ----------------------------------------------------------------------------------------
+  -- helper functions
+  -- ----------------------------------------------------------------------------------------
+
   -- count leading zeros --
   function leading_zeros_f(input : std_ulogic_vector) return natural is
     variable cnt_v : natural range 0 to input'length;
@@ -119,6 +123,10 @@ architecture neorv32_cpu_alu_bitmanip_rtl of neorv32_cpu_alu_bitmanip is
     end if;
     return res_v;
   end function;
+
+  -- ----------------------------------------------------------------------------------------
+  -- logic
+  -- ----------------------------------------------------------------------------------------
 
   -- instruction select (one-hot) --
   constant op_andn_c   : natural := 0;  -- logic with negate
@@ -224,8 +232,7 @@ begin
   -- Valid instruction? --
   valid_cmd <= '1' when (ctrl_i.alu_cp_alu = '1') and (or_reduce_f(cmd) = '1') else '0';
 
-
-  -- Co-Processor Controller ----------------------------------------------------------------
+  -- Execution Control ----------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   controller: process(rstn_i, clk_i)
   begin
@@ -283,7 +290,6 @@ begin
       end if;
     end if;
   end process;
-
 
   -- Serial Shifter (small but slow) --------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -343,7 +349,6 @@ begin
 
   end generate;
 
-
   -- Parallel Shifter (fast but large) ------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   barrel_shifter:
@@ -383,7 +388,6 @@ begin
 
   end generate;
 
-
   -- Shifted-Add ----------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   shift_adder: process(rs1_reg, rs2_reg, ctrl_i)
@@ -397,7 +401,6 @@ begin
     adder_res <= std_ulogic_vector(unsigned(rs2_reg) + unsigned(tmp_v));
   end process;
 
-
   -- One-Hot Encoder ------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   shift_one_hot: process(sha_reg)
@@ -405,7 +408,6 @@ begin
     one_hot_res <= (others => '0');
     one_hot_res(to_integer(unsigned(sha_reg))) <= '1';
   end process;
-
 
   -- Carry-Less Multiplier ------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -443,7 +445,6 @@ begin
     clmul_run <= '0';
   end generate;
 
-
   -- Crossbar Permutations ------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   xperm_enable:
@@ -468,7 +469,6 @@ begin
     xperm8_res <= (others => '0');
     xperm4_res <= (others => '0');
   end generate;
-
 
   -- Operation Results ----------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -548,7 +548,6 @@ begin
 
   -- crossbar permutation --
   res_int(op_xperm_c) <= xperm8_res when (ctrl_i.ir_funct3(2) = '1') else xperm4_res;
-
 
   -- Output Stage ---------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------

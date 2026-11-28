@@ -197,7 +197,6 @@ begin
     end if;
   end process;
 
-
   -- Execution Micro Sequencer Sync ---------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   exec_sync: process(rstn_i, clk_i)
@@ -217,7 +216,6 @@ begin
       fenced <= fenced_i;
     end if;
   end process;
-
 
   -- Execution Micro Sequencer Comb ---------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -507,7 +505,6 @@ begin
     end case;
   end process;
 
-
   -- CPU Control Bus Output -----------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   -- instruction fetch --
@@ -564,7 +561,6 @@ begin
   ctrl_o.cpu_sync_exc <= exc_fire;
   ctrl_o.cpu_debug    <= debug_ctrl.run;
 
-
   -- Counter Events -------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   cnt_event(cnt_event_cy_c)       <= '0' when (exec.state = S_SLEEP)                                     else '1'; -- active cycle
@@ -608,7 +604,6 @@ begin
 
   -- instruction has retired: execution completed without any sync. exception --
   retired <= '1' when (retire_start = '1') and (retire_done = '1') and (exc_fire = '0') else '0';
-
 
   -- ****************************************************************************************************************************
   -- Illegal Instruction Detection
@@ -739,7 +734,6 @@ begin
     end if;
   end process;
 
-
   -- Illegal Instruction Check --------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   illegal_check: process(exec, csr, csr_valid, debug_ctrl)
@@ -828,7 +822,6 @@ begin
     end case;
   end process;
 
-
   -- Instruction Execution Monitor (trap if multi-cycle instruction does not complete) ------
   -- -------------------------------------------------------------------------------------------
   multi_cycle_monitor: process(clk_i)
@@ -842,12 +835,10 @@ begin
     end if;
   end process;
 
-
   -- Illegal Operation Check ----------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   instr_il <= '1' when ((exec.state = S_EXECUTE) or (exec.state = S_ALU_WAIT)) and -- check execution states
                        ((monitor_cnt(alu_cp_tmo_c) = '1') or (illegal_cmd = '1')) else '0'; -- timeout or illegal
-
 
   -- ****************************************************************************************************************************
   -- Trap Control
@@ -892,7 +883,6 @@ begin
   ebreak_trig <= (ebreak and (    csr.prv_level) and (not csr.dcsr_ebreakm) and (not debug_ctrl.run)) or -- M-mode trap on M-ebreak
                  (ebreak and (not csr.prv_level) and (not csr.dcsr_ebreaku) and (not debug_ctrl.run));   -- M-mode trap on U-ebreak
 
-
   -- Trap Triggers --------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   trap_pending: process(rstn_i, clk_i)
@@ -919,7 +909,6 @@ begin
 
   -- debug halt request interrupt? --
   irq_fire(1) <= irq_buf(irq_db_halt_c) when RISCV_ISA_Sdext else '0';
-
 
   -- Trap Priority Encoder ------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -967,7 +956,6 @@ begin
   -- exception program counter: async. interrupt or sync. exception? --
   epc <= exec.pc2 when (ecause(6) = '1') else exec.pc;
 
-
   -- Debug-Mode Control ---------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   debug_mode_enabled:
@@ -1006,7 +994,6 @@ begin
     debug_ctrl.trig_break <= '0';
   end generate;
 
-
   -- Debug Control and Status Register (dcsr) - Read-Back -----------------------------------
   -- -------------------------------------------------------------------------------------------
   dcsr_rdata(31 downto 28) <= "0100"; -- xdebugver: external debug support compatible to spec. version 1.0
@@ -1024,7 +1011,6 @@ begin
   dcsr_rdata(3)            <= '0'; -- nmip: no pending non-maskable interrupt
   dcsr_rdata(2)            <= csr.dcsr_step; -- step: single-step mode
   dcsr_rdata(1 downto 0)   <= (others => csr.dcsr_prv); -- prv: privilege level when debug mode was entered
-
 
   -- ****************************************************************************************************************************
   -- Control and Status Registers (CSRs)
@@ -1046,7 +1032,6 @@ begin
       when others => csr_wdata <= opb_v; -- write
     end case;
   end process;
-
 
   -- CSR Write Access -----------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -1232,7 +1217,6 @@ begin
 
     end if;
   end process;
-
 
   -- CSR Read Access ------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------

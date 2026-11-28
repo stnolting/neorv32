@@ -118,7 +118,6 @@ begin
   free_o  <= not full;
   avail_o <= avail;
 
-
   -- Memory ---------------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   -- more than 1 FIFO entry --
@@ -179,7 +178,6 @@ begin
   rdata_o <= (others => '0') when OUTGATE and (avail = '0') else rdata;
 
 end architecture;
-
 
 -- ================================================================================ --
 -- NEORV32 Primitives - Generic Single-Port RAM (SPRAM)                             --
@@ -279,7 +277,6 @@ begin
   end generate;
 
 end architecture;
-
 
 -- ================================================================================ --
 -- NEORV32 Primitives - Generic Signed/Unsigned Integer Multiplier (MUL)            --
@@ -410,7 +407,6 @@ begin
   res_o <= std_ulogic_vector(res((2*DWIDTH)-1 downto 0));
 
 end architecture;
-
 
 -- ================================================================================ --
 -- NEORV32 Primitives - Generic Counter Module                                      --

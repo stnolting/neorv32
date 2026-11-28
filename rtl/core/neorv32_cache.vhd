@@ -112,7 +112,6 @@ begin
   assert not (BURSTS_EN and (BLOCK_SIZE < 8)) report
     "[NEORV32] Cache cannot emit burst if BLOCK_SIZE < 8." severity error;
 
-
   -- Control Engine Sync --------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   ctrl_engine_sync: process(rstn_i, clk_i)
@@ -137,7 +136,6 @@ begin
       ctrl <= ctrl_nxt;
     end if;
   end process;
-
 
   -- Control Engine Comb --------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -520,7 +518,6 @@ begin
   -- signal "cache miss" to CPU (for performance benchmarking) --
   miss_o <= ctrl.miss;
 
-
   -- Status Memory: Block Valid -------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   status_valid: process(rstn_i, clk_i)
@@ -543,7 +540,6 @@ begin
       valid_rd <= valid(to_integer(unsigned(cache_o.addr(31-tag_width_c downto 2+offset_width_c))));
     end if;
   end process;
-
 
   -- Status Memory: Block Dirty -------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -568,7 +564,6 @@ begin
     dirty_rd    <= '0';
     cache_i.drt <= '0';
   end generate;
-
 
   -- Cache Data and Tag Memory (Wrapper) ----------------------------------------------------
   -- -------------------------------------------------------------------------------------------
