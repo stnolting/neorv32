@@ -56,7 +56,7 @@ int main() {
   // show base address of test data arrays and DMA's FIFO size
   neorv32_uart0_printf("Source test data:      %u bytes @ 0x%x\n", (uint32_t)(sizeof(dma_src)), (uint32_t)(&dma_src[0]));
   neorv32_uart0_printf("Destination test data: %u bytes @ 0x%x\n", (uint32_t)(sizeof(dma_src)), (uint32_t)(&dma_dst[0]));
-  neorv32_uart0_printf("Descriptor FIFO depth: %u\n", neorv32_dma_get_descriptor_fifo_depth());
+  neorv32_uart0_printf("Descriptor FIFO depth: %u\n", neorv32_dma_descriptor_fifo_depth());
 
   // install DMA interrupt handler
   neorv32_rte_handler_install(DMA_TRAP_CODE, dma_firq_handler);
