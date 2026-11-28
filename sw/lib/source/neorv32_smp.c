@@ -31,7 +31,7 @@ static int __neorv32_smp_boot(uint32_t addr, uint32_t stack) {
   neorv32_clint_msi_set(1);
 
   // wait for core acknowledge
-  uint32_t timeout = neorv32_sysinfo_get_clk() >> 10; // enough time for cache misses and bus latency
+  uint32_t timeout = neorv32_sysinfo_clockspeed() >> 10; // enough time for cache misses and bus latency
   while (timeout--) {
     if (neorv32_clint_msi_get(1) == 0) {
       return 0;
@@ -52,7 +52,7 @@ int neorv32_smp_launch(int (*entry_point)(void), uint8_t* stack_memory, size_t s
 
   // processor configuration check
   if ((neorv32_smp_whoami() != 0) || // this can be executed on core0 only
-      (neorv32_sysinfo_get_numcores() < 2) || // core not available
+      (neorv32_sysinfo_numcores() < 2) || // core not available
       (neorv32_clint_available() == 0)) { // we need the CLINT
     return -1;
   }

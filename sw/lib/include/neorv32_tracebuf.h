@@ -53,7 +53,7 @@ enum NEORV32_TRACEBUF_CTRL_enum {
 int      neorv32_tracebuf_available(void);
 void     neorv32_tracebuf_enable(int hsel, uint32_t stop_addr);
 void     neorv32_tracebuf_disable(void);
-int      neorv32_tracebuf_get_buffer_depth(void);
+int      neorv32_tracebuf_buffer_depth(void);
 int      neorv32_tracebuf_run(void);
 void     neorv32_tracebuf_irq_ack(void);
 int      neorv32_tracebuf_data_avail(void);

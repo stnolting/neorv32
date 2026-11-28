@@ -65,7 +65,7 @@ void neorv32_neoled_write32_blocking(uint32_t data);
 void neorv32_neoled_write32_nonblocking(uint32_t data);
 void neorv32_neoled_write24_blocking(uint32_t data);
 void neorv32_neoled_write24_nonblocking(uint32_t data);
-int  neorv32_neoled_get_fifo_depth(void);
+int  neorv32_neoled_fifo_depth(void);
 int  neorv32_neoled_fifo_full(void);
 int  neorv32_neoled_fifo_empty(void);
 int  neorv32_neoled_busy(void);

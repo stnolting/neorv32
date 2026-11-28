@@ -82,8 +82,8 @@ enum NEORV32_SLINK_TX_IRQ_enum {
 /**@{*/
 int  neorv32_slink_available(void);
 void neorv32_slink_setup(int rx_irq_sel, int tx_irq_sel);
-int  neorv32_slink_get_rx_fifo_depth(void);
-int  neorv32_slink_get_tx_fifo_depth(void);
+int  neorv32_slink_rx_fifo_depth(void);
+int  neorv32_slink_tx_fifo_depth(void);
 /**@}*/
 
 /**********************************************************************//**

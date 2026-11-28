@@ -80,8 +80,8 @@ void neorv32_smc_pins_disable(void) {
  * Get configured SMC SPI clock speed in Hz.
  * @return Configured SMC interface clock speed in Hz.
  **************************************************************************/
-uint32_t neorv32_smc_get_clockspeed(void) {
-  uint32_t f_clk = neorv32_sysinfo_get_clk();
+uint32_t neorv32_smc_clockspeed(void) {
+  uint32_t f_clk = neorv32_sysinfo_clockspeed();
   uint32_t cdiv  = (NEORV32_SMC->CSR0 >> SMC_CSR0_CDIV0) & 0x07U;
   return f_clk / (2 * (cdiv + 1));
 }
@@ -90,7 +90,7 @@ uint32_t neorv32_smc_get_clockspeed(void) {
  * Get configured SMC memory base address.
  * @return Configured base address for transparent memory access.
  **************************************************************************/
-uint32_t neorv32_smc_get_baseaddr(void) {
+uint32_t neorv32_smc_baseaddr(void) {
   uint32_t tmp = (NEORV32_SMC->CSR1 >> SMC_CSR1_MEM_BASE0);
   return (tmp & 0x0000000fU) << SMC_CSR1_MEM_BASE0;
 }

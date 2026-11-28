@@ -53,7 +53,7 @@ typedef volatile struct __attribute__((packed,aligned(4))) {
  **************************************************************************/
 /**@{*/
 int  neorv32_gptmr_available(void);
-int  neorv32_gptmr_get_num_slices(void);
+int  neorv32_gptmr_num_slices(void);
 void neorv32_gptmr_setup(int prsc);
 void neorv32_gptmr_enable_single(int sel);
 void neorv32_gptmr_disable_single(int sel);
