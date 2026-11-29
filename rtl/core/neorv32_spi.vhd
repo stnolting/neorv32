@@ -17,7 +17,7 @@ use neorv32.neorv32_package.all;
 
 entity neorv32_spi is
   generic (
-    IO_SPI_FIFO : natural range 1 to 32768 -- RTX FIFO depth, has to be a power of two, min 1
+    FIFO_DEPTH : natural range 1 to 32768 -- RX/TX FIFO depth, has to be a power of two, min 1
   );
   port (
     clk_i     : in  std_ulogic;                    -- global clock line
@@ -28,14 +28,14 @@ entity neorv32_spi is
     spi_clk_o : out std_ulogic;                    -- serial clock
     spi_dat_o : out std_ulogic;                    -- controller data out, peripheral data in
     spi_dat_i : in  std_ulogic;                    -- controller data in, peripheral data out
-    spi_csn_o : out std_ulogic_vector(7 downto 0); -- chip-select, low-active
+    spi_csn_o : out std_ulogic_vector(7 downto 0); -- chip-select lines, low-active
     irq_o     : out std_ulogic                     -- CPU interrupt
   );
 end entity;
 
 architecture neorv32_spi_rtl of neorv32_spi is
 
-  -- control register --
+  -- control register layout --
   constant ctrl_en_c       : natural :=  0; -- r/w: module enable
   constant ctrl_cpha_c     : natural :=  1; -- r/w: clock phase
   constant ctrl_cpol_c     : natural :=  2; -- r/w: clock polarity
@@ -44,18 +44,19 @@ architecture neorv32_spi_rtl of neorv32_spi is
   constant ctrl_cdiv0_c    : natural :=  6; -- r/w: clock divider, bit 0 (LSB)
   constant ctrl_cdiv3_c    : natural :=  9; -- r/w: clock divider, bit 3 (MSB)
   --
-  constant ctrl_rx_avail_c : natural := 16; -- r/-: RX FIFO data available (FIFO not empty)
+  constant ctrl_rx_avail_c : natural := 16; -- r/-: RX FIFO not empty (data available)
   constant ctrl_tx_empty_c : natural := 17; -- r/-: TX FIFO empty
   constant ctrl_tx_full_c  : natural := 18; -- r/-: TX FIFO full
+  constant ctrl_tx_busy_c  : natural := 19; -- r/-: TX FIFO not empty or serial engine busy
   --
-  constant ctrl_fifo0_c    : natural := 24; -- r/-: log2(FIFO size), bit 0 (LSB)
-  constant ctrl_fifo3_c    : natural := 27; -- r/-: log2(FIFO size), bit 3 (MSB)
-  --
-  constant ctrl_cs_en_c    : natural := 30; -- r/-: a chip-select line is active when set
-  constant ctrl_busy_c     : natural := 31; -- r/-: SPI PHY busy or TX FIFO not empty yet
+  constant ctrl_cs_en_c    : natural := 24; -- r/-: active chip-select
+  constant ctrl_cs_sel0_c  : natural := 25; -- r/-: active chip-select when, bit 1 (LSB)
+  constant ctrl_cs_sel2_c  : natural := 27; -- r/-: active chip-select line, bit 2 (MSB)
+  constant ctrl_fifo0_c    : natural := 28; -- r/-: log2(FIFO sizes), bit 0 (LSB)
+  constant ctrl_fifo3_c    : natural := 31; -- r/-: log2(FIFO sizes), bit 3 (MSB)
 
   -- helpers --
-  constant log2_fifo_size_c : natural := index_size_f(IO_SPI_FIFO);
+  constant fifo_awidth_c : natural := index_size_f(FIFO_DEPTH);
 
   -- bus interface --
   signal bus_ack, bus_rden : std_ulogic;
@@ -63,48 +64,44 @@ architecture neorv32_spi_rtl of neorv32_spi is
 
   -- control register --
   type ctrl_t is record
-    enable : std_ulogic;
-    cpha   : std_ulogic;
-    cpol   : std_ulogic;
-    prsc   : std_ulogic_vector(2 downto 0);
-    cdiv   : std_ulogic_vector(3 downto 0);
+    en   : std_ulogic;
+    cpha : std_ulogic;
+    cpol : std_ulogic;
+    prsc : std_ulogic_vector(2 downto 0);
+    cdiv : std_ulogic_vector(3 downto 0);
   end record;
   signal ctrl : ctrl_t;
 
   -- clock generator --
-  signal cdiv_cnt   : std_ulogic_vector(3 downto 0);
-  signal spi_clk_en : std_ulogic;
+  signal cdiv_cnt : std_ulogic_vector(3 downto 0);
+  signal clk_en   : std_ulogic;
 
-  -- SPI engine --
-  type rtx_engine_t is record
-    state    : std_ulogic_vector(2 downto 0);
-    sreg     : std_ulogic_vector(7 downto 0);
-    bitcnt   : std_ulogic_vector(3 downto 0);
-    sdi_sync : std_ulogic;
-    sck      : std_ulogic;
-    cs_ctrl  : std_ulogic_vector(3 downto 0);
-    done     : std_ulogic;
+  -- serial engine --
+  type state_t is (S_IDLE, S_SYNC, S_PHASE0, S_PHASE1);
+  type serial_t is record
+    state : state_t; -- FSM state
+    sreg  : std_ulogic_vector(7 downto 0); -- data sift register
+    bcnt  : std_ulogic_vector(2 downto 0); -- bit counter
+    rxen  : std_ulogic; -- RX transmission; push to RX FIFO at the end
+    sck   : std_ulogic; -- serial clock
+    sdi   : std_ulogic; -- input synchronizer
+    cs    : std_ulogic_vector(3 downto 0); -- chip-select control
+    push  : std_ulogic; -- push to RX FIFO
   end record;
-  signal rtx_engine : rtx_engine_t;
+  signal serial : serial_t;
   signal busy : std_ulogic;
 
-  -- RX FIFO interface --
-  type tx_fifo_t is record
-    we,    re    : std_ulogic;
-    wdata, rdata : std_ulogic_vector(8 downto 0);
-    avail, free  : std_ulogic;
-    clear        : std_ulogic;
+  -- FIFO interface --
+  type fifo_t is record
+    tx_we,    rx_we    : std_ulogic; -- write enable
+    tx_re,    rx_re    : std_ulogic; -- read enable
+    tx_wdata, tx_rdata : std_ulogic_vector(9 downto 0); -- TX read/write data
+    rx_wdata, rx_rdata : std_ulogic_vector(7 downto 0); -- RX read/write data
+    tx_avail, rx_avail : std_ulogic; -- data available
+    tx_free            : std_ulogic; -- free entry available
   end record;
-  signal tx_fifo : tx_fifo_t;
-
-  -- TX FIFO interface --
-  type rx_fifo_t is record
-    we,    re    : std_ulogic;
-    wdata, rdata : std_ulogic_vector(7 downto 0);
-    avail, free  : std_ulogic;
-    clear        : std_ulogic;
-  end record;
-  signal rx_fifo : rx_fifo_t;
+  signal fifo : fifo_t;
+  signal clear : std_ulogic;
 
 begin
 
@@ -122,43 +119,47 @@ begin
   bus_write: process(rstn_i, clk_i)
   begin
     if (rstn_i = '0') then
-      ctrl.enable <= '0';
-      ctrl.cpha   <= '0';
-      ctrl.cpol   <= '0';
-      ctrl.prsc   <= (others => '0');
-      ctrl.cdiv   <= (others => '0');
+      ctrl.en   <= '0';
+      ctrl.cpha <= '0';
+      ctrl.cpol <= '0';
+      ctrl.prsc <= (others => '0');
+      ctrl.cdiv <= (others => '0');
     elsif rising_edge(clk_i) then
       if (bus_req_i.stb = '1') and (bus_req_i.rw = '1') then
         if (bus_req_i.addr(2) = '0') then -- control register
-          ctrl.enable <= bus_req_i.data(ctrl_en_c);
-          ctrl.cpha   <= bus_req_i.data(ctrl_cpha_c);
-          ctrl.cpol   <= bus_req_i.data(ctrl_cpol_c);
-          ctrl.prsc   <= bus_req_i.data(ctrl_prsc2_c downto ctrl_prsc0_c);
-          ctrl.cdiv   <= bus_req_i.data(ctrl_cdiv3_c downto ctrl_cdiv0_c);
+          ctrl.en   <= bus_req_i.data(ctrl_en_c);
+          ctrl.cpha <= bus_req_i.data(ctrl_cpha_c);
+          ctrl.cpol <= bus_req_i.data(ctrl_cpol_c);
+          ctrl.prsc <= bus_req_i.data(ctrl_prsc2_c downto ctrl_prsc0_c);
+          ctrl.cdiv <= bus_req_i.data(ctrl_cdiv3_c downto ctrl_cdiv0_c);
         end if;
       end if;
     end if;
   end process;
 
+  -- FIFO clear --
+  clear <= not ctrl.en;
+
   -- read access (asynchronous) --
-  bus_read: process(bus_rden, bus_req_i.addr, ctrl, rx_fifo, tx_fifo, rtx_engine, busy)
+  bus_read: process(bus_rden, bus_req_i.addr, ctrl, fifo, busy, serial.cs)
   begin
     bus_rdata <= (others => '0');
     if (bus_rden = '1') then -- output gating
       if (bus_req_i.addr(2) = '0') then -- control register
-        bus_rdata(ctrl_en_c)                        <= ctrl.enable;
-        bus_rdata(ctrl_cpha_c)                      <= ctrl.cpha;
-        bus_rdata(ctrl_cpol_c)                      <= ctrl.cpol;
-        bus_rdata(ctrl_prsc2_c downto ctrl_prsc0_c) <= ctrl.prsc;
-        bus_rdata(ctrl_cdiv3_c downto ctrl_cdiv0_c) <= ctrl.cdiv;
-        bus_rdata(ctrl_rx_avail_c)                  <= rx_fifo.avail;
-        bus_rdata(ctrl_tx_empty_c)                  <= not tx_fifo.avail;
-        bus_rdata(ctrl_tx_full_c)                   <= not tx_fifo.free;
-        bus_rdata(ctrl_fifo3_c downto ctrl_fifo0_c) <= std_ulogic_vector(to_unsigned(log2_fifo_size_c, 4));
-        bus_rdata(ctrl_cs_en_c)                     <= rtx_engine.cs_ctrl(3);
-        bus_rdata(ctrl_busy_c)                      <= busy or tx_fifo.avail;
-      else -- RX data
-        bus_rdata(7 downto 0) <= rx_fifo.rdata;
+        bus_rdata(ctrl_en_c)                            <= ctrl.en;
+        bus_rdata(ctrl_cpha_c)                          <= ctrl.cpha;
+        bus_rdata(ctrl_cpol_c)                          <= ctrl.cpol;
+        bus_rdata(ctrl_prsc2_c downto ctrl_prsc0_c)     <= ctrl.prsc;
+        bus_rdata(ctrl_cdiv3_c downto ctrl_cdiv0_c)     <= ctrl.cdiv;
+        bus_rdata(ctrl_rx_avail_c)                      <= fifo.rx_avail;
+        bus_rdata(ctrl_tx_empty_c)                      <= not fifo.tx_avail;
+        bus_rdata(ctrl_tx_full_c)                       <= not fifo.tx_free;
+        bus_rdata(ctrl_tx_busy_c)                       <= fifo.tx_avail or busy;
+        bus_rdata(ctrl_cs_en_c)                         <= serial.cs(3);
+        bus_rdata(ctrl_cs_sel2_c downto ctrl_cs_sel0_c) <= serial.cs(2 downto 0);
+        bus_rdata(ctrl_fifo3_c downto ctrl_fifo0_c)     <= std_ulogic_vector(to_unsigned(fifo_awidth_c, 4));
+      else -- RX data FIFO
+        bus_rdata(7 downto 0) <= fifo.rx_rdata;
       end if;
     end if;
   end process;
@@ -168,185 +169,186 @@ begin
   bus_rsp_o.err  <= '0'; -- no access errors supported
   bus_rsp_o.data <= bus_rdata;
 
-
-  -- Data FIFO ("Ring Buffer") --------------------------------------------------------------
+  -- TX FIFO --------------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-
-  -- TX FIFO --
   tx_fifo_inst: entity neorv32.neorv32_prim_fifo
   generic map (
-    AWIDTH  => log2_fifo_size_c,
-    DWIDTH  => 9,
+    AWIDTH  => fifo_awidth_c,
+    DWIDTH  => 10,
     OUTGATE => false,
     ASYNCRD => false
   )
   port map (
     -- global control --
     clk_i   => clk_i,
-    rstn_i  => rstn_i,
-    clear_i => tx_fifo.clear,
+    rstn_i  => '1', -- not required as we have a sync reset
+    clear_i => clear,
+    level_o => open,
     -- write port --
-    wdata_i => tx_fifo.wdata,
-    we_i    => tx_fifo.we,
-    free_o  => tx_fifo.free,
+    wdata_i => fifo.tx_wdata,
+    we_i    => fifo.tx_we,
+    free_o  => fifo.tx_free,
     -- read port --
-    re_i    => tx_fifo.re,
-    rdata_o => tx_fifo.rdata,
-    avail_o => tx_fifo.avail
+    re_i    => fifo.tx_re,
+    rdata_o => fifo.tx_rdata,
+    avail_o => fifo.tx_avail
   );
 
-  tx_fifo.clear <= not ctrl.enable;
-  tx_fifo.we    <= bus_req_i.stb and bus_req_i.rw and bus_req_i.addr(2);
-  tx_fifo.wdata <= bus_req_i.data(31) & bus_req_i.data(7 downto 0); -- command/data select & command/data byte
-  tx_fifo.re    <= '1' when (rtx_engine.state = "100") else '0';
+  fifo.tx_we    <= bus_req_i.stb and bus_req_i.rw and bus_req_i.addr(2);
+  fifo.tx_wdata <= bus_req_i.data(9 downto 0); -- command & command/data byte
+  fifo.tx_re    <= not busy;
 
-
-  -- RX FIFO --
+  -- RX FIFO --------------------------------------------------------------------------------
+  -- -------------------------------------------------------------------------------------------
   rx_fifo_inst: entity neorv32.neorv32_prim_fifo
   generic map (
-    AWIDTH  => log2_fifo_size_c,
+    AWIDTH  => fifo_awidth_c,
     DWIDTH  => 8,
-    OUTGATE => false,
+    OUTGATE => true, -- read zero if no data available
     ASYNCRD => false
   )
   port map (
     -- global control --
     clk_i   => clk_i,
-    rstn_i  => rstn_i,
-    clear_i => rx_fifo.clear,
+    rstn_i  => '1', -- not required as we have a sync reset
+    clear_i => clear,
+    level_o => open,
     -- write port --
-    wdata_i => rx_fifo.wdata,
-    we_i    => rx_fifo.we,
-    free_o  => rx_fifo.free,
+    wdata_i => fifo.rx_wdata,
+    we_i    => fifo.rx_we,
+    free_o  => open,
     -- read port --
-    re_i    => rx_fifo.re,
-    rdata_o => rx_fifo.rdata,
-    avail_o => rx_fifo.avail
+    re_i    => fifo.rx_re,
+    rdata_o => fifo.rx_rdata,
+    avail_o => fifo.rx_avail
   );
 
-  rx_fifo.clear <= not ctrl.enable;
-  rx_fifo.wdata <= rtx_engine.sreg;
-  rx_fifo.we    <= rtx_engine.done;
-  rx_fifo.re    <= bus_rden and bus_req_i.addr(2);
+  fifo.rx_we    <= serial.push;
+  fifo.rx_wdata <= serial.sreg;
+  fifo.rx_re    <= bus_rden and bus_req_i.addr(2);
 
-
-  -- IRQ generator: IRQ if TX FIFO is empty and serial engine is idle --
-  irq_generator: process(clk_i)
+  -- Clock Generator ------------------------------------------------------------------------
+  -- -------------------------------------------------------------------------------------------
+  clock_generator: process(clk_i)
   begin
     if rising_edge(clk_i) then
-      irq_o <= ctrl.enable and (not tx_fifo.avail) and (not busy);
+      clk_en <= '0'; -- default
+      if (ctrl.en = '0') or (serial.state = S_IDLE) then -- reset/disabled or idle
+        cdiv_cnt <= (others => '0');
+      elsif (clkgen_i(to_integer(unsigned(ctrl.prsc))) = '1') then -- pre-scaled clock
+        if (cdiv_cnt = ctrl.cdiv) then -- clock divider for fine-tuning
+          clk_en   <= '1';
+          cdiv_cnt <= (others => '0');
+        else
+          cdiv_cnt <= std_ulogic_vector(unsigned(cdiv_cnt) + 1);
+        end if;
+      end if;
     end if;
   end process;
 
-
-  -- SPI Transceiver ------------------------------------------------------------------------
+  -- Serial Engine --------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   transceiver: process(rstn_i, clk_i)
   begin
     if (rstn_i = '0') then
-      rtx_engine.state    <= (others => '0');
-      rtx_engine.sreg     <= (others => '0');
-      rtx_engine.bitcnt   <= (others => '0');
-      rtx_engine.sdi_sync <= '0';
-      rtx_engine.sck      <= '0';
-      rtx_engine.cs_ctrl  <= (others => '0');
-      rtx_engine.done     <= '0';
+      serial.state <= S_IDLE;
+      serial.sreg  <= (others => '0');
+      serial.bcnt  <= (others => '0');
+      serial.rxen  <= '0';
+      serial.sck   <= '0';
+      serial.sdi   <= '0';
+      serial.cs    <= (others => '0');
+      serial.push  <= '0';
     elsif rising_edge(clk_i) then
-      rtx_engine.done     <= '0';
-      rtx_engine.state(2) <= ctrl.enable;
-      case rtx_engine.state is
+      serial.push <= '0';
+      case serial.state is
 
-        when "100" => -- enabled but idle, waiting for new transmission trigger
+        when S_IDLE => -- idle: waiting for new transmission trigger
         -- ------------------------------------------------------------
-          rtx_engine.sck    <= ctrl.cpol;
-          rtx_engine.bitcnt <= (others => '0');
-          if (tx_fifo.avail = '1') then -- trigger new transmission
-            if (tx_fifo.rdata(8) = '1') then -- command
-              rtx_engine.cs_ctrl <= tx_fifo.rdata(3 downto 0); -- CS enable + CS select
-            else -- data
-              rtx_engine.sreg              <= tx_fifo.rdata(7 downto 0);
-              rtx_engine.state(1 downto 0) <= "01";
+          serial.sck  <= ctrl.cpol;
+          serial.bcnt <= (others => '0');
+          if (ctrl.en = '0') then
+            serial.cs   <= (others => '0');
+            serial.sreg <= (others => '0');
+          elsif (fifo.tx_avail = '1') then -- command available
+            serial.rxen <= fifo.tx_rdata(8); -- push to RX FIFO?
+            if (fifo.tx_rdata(9) = '0') then -- chip-select control
+              serial.cs <= fifo.tx_rdata(8) & fifo.tx_rdata(2 downto 0); -- CS enable & select
+            else -- data transmission
+              serial.sreg  <= fifo.tx_rdata(7 downto 0);
+              serial.state <= S_SYNC;
             end if;
           end if;
 
-        when "101" => -- start with next new clock pulse
+        when S_SYNC => -- synchronize to clock generator
         -- ------------------------------------------------------------
-          if (spi_clk_en = '1') then
-            if (ctrl.cpha = '1') then -- clock phase shift
-              rtx_engine.sck <= not ctrl.cpol;
-            end if;
-            rtx_engine.state(1 downto 0) <= "10";
+          if (ctrl.en = '0') then
+            serial.state <= S_IDLE;
+          elsif (clk_en = '1') then
+            serial.sck   <= ctrl.cpol xor ctrl.cpha;
+            serial.state <= S_PHASE0;
           end if;
 
-        when "110" => -- first phase of bit transmission
+        when S_PHASE0 => -- first phase of bit transmission
         -- ------------------------------------------------------------
-          if (spi_clk_en = '1') then
-            rtx_engine.sck               <= not (ctrl.cpha xor ctrl.cpol);
-            rtx_engine.sdi_sync          <= spi_dat_i; -- sample data input
-            rtx_engine.bitcnt            <= std_ulogic_vector(unsigned(rtx_engine.bitcnt) + 1);
-            rtx_engine.state(1 downto 0) <= "11";
+          serial.sdi <= spi_dat_i; -- sample data input
+          if (ctrl.en = '0') then
+            serial.state <= S_IDLE;
+          elsif (clk_en = '1') then
+            serial.sck   <= not (ctrl.cpol xor ctrl.cpha);
+            serial.state <= S_PHASE1;
           end if;
 
-        when "111" => -- second phase of bit transmission
+        when S_PHASE1 => -- second phase of bit transmission
         -- ------------------------------------------------------------
-          if (spi_clk_en = '1') then
-            rtx_engine.sreg <= rtx_engine.sreg(6 downto 0) & rtx_engine.sdi_sync; -- shift and set output
-            if (rtx_engine.bitcnt(3) = '1') then -- all bits transferred?
-              rtx_engine.sck               <= ctrl.cpol;
-              rtx_engine.done              <= '1'; -- done!
-              rtx_engine.state(1 downto 0) <= "00"; -- transmission done
+          if (ctrl.en = '0') then
+            serial.state <= S_IDLE;
+          elsif (clk_en = '1') then
+            serial.sreg <= serial.sreg(6 downto 0) & serial.sdi; -- shift and set output
+            serial.bcnt <= std_ulogic_vector(unsigned(serial.bcnt) + 1);
+            if (serial.bcnt = "111") then -- 8 bits done?
+              serial.sck   <= ctrl.cpol;
+              serial.push  <= serial.rxen;
+              serial.state <= S_IDLE;
             else
-              rtx_engine.sck               <= ctrl.cpha xor ctrl.cpol;
-              rtx_engine.state(1 downto 0) <= "10";
+              serial.sck   <= ctrl.cpol xor ctrl.cpha;
+              serial.state <= S_PHASE0;
             end if;
           end if;
 
-        when others => -- "0--": deactivated
+        when others => -- undefined
         -- ------------------------------------------------------------
-          rtx_engine.sck               <= ctrl.cpol;
-          rtx_engine.cs_ctrl           <= (others => '0');
-          rtx_engine.state(1 downto 0) <= "00";
+          serial.state <= S_IDLE;
 
       end case;
     end if;
   end process;
 
-  -- PHY busy flag --
-  busy <= '0' when (rtx_engine.state(1 downto 0) = "00") else '1';
-
   -- SPI output --
-  spi_dat_o <= rtx_engine.sreg(7); -- MSB first
-  spi_clk_o <= rtx_engine.sck;
+  spi_dat_o <= serial.sreg(7); -- MSB first
+  spi_clk_o <= serial.sck;
 
-  -- chip-select --
+  -- operation in progress --
+  busy <= '0' when (serial.state = S_IDLE) else '1';
+
+  -- interrupt if TX FIFO is empty and serial engine is idle --
+  irq_gen: process(clk_i)
+  begin
+    if rising_edge(clk_i) then
+      irq_o <= ctrl.en and (not fifo.tx_avail) and (not busy);
+    end if;
+  end process;
+
+  -- Chip-Select Control --------------------------------------------------------------------
+  -- -------------------------------------------------------------------------------------------
   chip_select: process(rstn_i, clk_i)
   begin
     if (rstn_i = '0') then
       spi_csn_o <= (others => '1');
     elsif rising_edge(clk_i) then
-      spi_csn_o <= (others => '1'); -- default: all disabled (low-active!)
-      if (rtx_engine.cs_ctrl(3) = '1') then
-        spi_csn_o(to_integer(unsigned(rtx_engine.cs_ctrl(2 downto 0)))) <= '0';
-      end if;
-    end if;
-  end process;
-
-
-  -- SPI Clock Generator --------------------------------------------------------------------
-  -- -------------------------------------------------------------------------------------------
-  clock_generator: process(clk_i)
-  begin
-    if rising_edge(clk_i) then
-      spi_clk_en <= '0'; -- default
-      if (ctrl.enable = '0') then -- reset/disabled
-        cdiv_cnt <= (others => '0');
-      elsif (clkgen_i(to_integer(unsigned(ctrl.prsc))) = '1') then -- pre-scaled clock
-        if (cdiv_cnt = ctrl.cdiv) then -- clock divider for fine-tuning
-          spi_clk_en <= '1';
-          cdiv_cnt   <= (others => '0');
-        else
-          cdiv_cnt <= std_ulogic_vector(unsigned(cdiv_cnt) + 1);
-        end if;
+      spi_csn_o <= (others => '1'); -- default: all disabled (low-active)
+      if (serial.cs(3) = '1') then
+        spi_csn_o(to_integer(unsigned(serial.cs(2 downto 0)))) <= '0';
       end if;
     end if;
   end process;

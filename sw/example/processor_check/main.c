@@ -1558,7 +1558,7 @@ int main() {
 
     // setup SPI transmissions
     neorv32_spi_cs_en_nonblocking(0); // testbench -> local echo
-    neorv32_spi_put_nonblocking(0xa9); // non-blocking
+    neorv32_spi_put_rtx_nonblocking(0xa9); // non-blocking
     neorv32_spi_cs_dis_nonblocking();
 
     // enable SPI interrupt
@@ -1570,7 +1570,7 @@ int main() {
 
     if ((neorv32_cpu_csr_read(CSR_MCAUSE) == SPI_TRAP_CODE) &&
         (neorv32_spi_busy() == 0) &&
-        (neorv32_spi_get_nonblocking() == 0xa9)) {
+        (neorv32_spi_get_rx_nonblocking() == 0xa9)) {
       test_ok();
     }
     else {
@@ -1793,8 +1793,8 @@ int main() {
     cnt_test++;
 
     // configure and enable SDI + SPI
-    neorv32_sdi_setup(1 << SDI_CTRL_IRQ_RX_NEMPTY);
-    neorv32_spi_setup(CLK_PRSC_8, 0, 0, 0);
+    neorv32_sdi_setup(1, 1, SDI_IRQ_RX_AVAIL); // enable RX & TX, IRQ if RX data available
+    neorv32_spi_setup(CLK_PRSC_8, 0, 0, 1);
 
     // write test data to SDI
     neorv32_sdi_put_nonblocking(0xe1);
@@ -1804,18 +1804,22 @@ int main() {
 
     // trigger SDI IRQ by sending data via SPI
     neorv32_spi_cs_en_nonblocking(7); // TB: select SDI-SPI connection
-    neorv32_spi_put_nonblocking(0x83);
+    neorv32_spi_put_rtx_nonblocking(0x83);
     neorv32_spi_cs_dis_nonblocking();
 
     // wait for interrupt
     neorv32_cpu_sleep();
     neorv32_cpu_csr_write(CSR_MIE, 0);
 
-    if ((neorv32_cpu_csr_read(CSR_MCAUSE) == SDI_TRAP_CODE) && // correct trap code
-        (neorv32_sdi_get() == 0x83) && // correct SDI read data
-        (neorv32_sdi_tx_empty()) && // TX buffer empty
-        (neorv32_sdi_rx_empty()) && // RX buffer empty
-        (neorv32_spi_get_nonblocking() == 0xe1)) { // correct SPI read data
+    // check
+    tmp_a = 0;
+    tmp_a |= (neorv32_cpu_csr_read(CSR_MCAUSE) == SDI_TRAP_CODE) ? 0x01U : 0U; // correct trap code
+    tmp_a |= (neorv32_sdi_get()                == 0x83)          ? 0x02U : 0U; // correct SDI read data
+    tmp_a |= (neorv32_sdi_rx_empty()           != 0)             ? 0x04U : 0U; // SDI RX buffer empty
+    tmp_a |= (neorv32_sdi_tx_empty()           != 0)             ? 0x08U : 0U; // SDI TX buffer empty
+    tmp_a |= (neorv32_spi_get_rx_nonblocking() == 0xe1)          ? 0x10U : 0U; // correct SPI read data
+
+    if (tmp_a == 0x1FU) {
       test_ok();
     }
     else {

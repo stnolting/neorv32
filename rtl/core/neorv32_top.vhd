@@ -1050,7 +1050,7 @@ begin
     if IO_SDI_EN generate
       sdi_inst: entity neorv32.neorv32_sdi
       generic map (
-        RTX_FIFO => IO_SDI_FIFO
+        FIFO_DEPTH => IO_SDI_FIFO
       )
       port map (
         clk_i     => clk_i,
@@ -1232,7 +1232,7 @@ begin
     if IO_SPI_EN generate
       spi_inst: entity neorv32.neorv32_spi
       generic map (
-        IO_SPI_FIFO => IO_SPI_FIFO
+        FIFO_DEPTH => IO_SPI_FIFO
       )
       port map (
         clk_i     => clk_i,
