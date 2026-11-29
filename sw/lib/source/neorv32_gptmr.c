@@ -26,7 +26,7 @@ int neorv32_gptmr_available(void) {
  * Get number of implemented GPTMR timer slices.
  * @return Number of implemented GPTMR slices (0..16).
  **************************************************************************/
-int neorv32_gptmr_get_num_slices(void) {
+int neorv32_gptmr_num_slices(void) {
 
   uint16_t backup = NEORV32_GPTMR->CSR0.MODE;
 

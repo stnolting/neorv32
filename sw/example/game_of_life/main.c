@@ -51,7 +51,7 @@ int pop_count(int u);
  * @param[in] time_ms Time in ms to wait (unsigned 32-bit).
  **************************************************************************/
 void delay_ms(uint32_t time_ms) {
-  neorv32_aux_delay_ms(neorv32_sysinfo_get_clk(), time_ms);
+  neorv32_aux_delay_ms(neorv32_sysinfo_clockspeed(), time_ms);
 }
 
 /**********************************************************************//**

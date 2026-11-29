@@ -35,7 +35,7 @@ void compute_rate(void);
  * @param[in] time_ms Time in ms to wait (unsigned 32-bit).
  **************************************************************************/
 void delay_ms(uint32_t time_ms) {
-  neorv32_aux_delay_ms(neorv32_sysinfo_get_clk(), time_ms);
+  neorv32_aux_delay_ms(neorv32_sysinfo_clockspeed(), time_ms);
 }
 
 /**********************************************************************//**
@@ -79,11 +79,11 @@ int main(void) {
   // show TRNG configuration
   neorv32_uart0_printf("TRNG configuration\n");
   int i;
-  for (i=0; i<neorv32_trng_get_num_ros(); i++) {
-    neorv32_uart0_printf(" Ring-oscillator [%i]: %i inverters\n", i, neorv32_trng_get_num_inv() + i*2);
+  for (i=0; i<neorv32_trng_num_ros(); i++) {
+    neorv32_uart0_printf(" Ring-oscillator [%i]: %i inverters\n", i, neorv32_trng_num_inv() + i*2);
   }
-  neorv32_uart0_printf(" Raw random bits per output byte: %i\n", neorv32_trng_get_num_raw_bits());
-  neorv32_uart0_printf(" Random data FIFO depth: %i\n", neorv32_trng_get_fifo_depth());
+  neorv32_uart0_printf(" Raw random bits per output byte: %i\n", neorv32_trng_num_raw_bits());
+  neorv32_uart0_printf(" Random data FIFO depth: %i\n", neorv32_trng_fifo_depth());
 
   // check if TRNG is using simulation mode
   if (neorv32_trng_check_sim_mode() != 0) {
@@ -472,7 +472,7 @@ void compute_rate(void) {
 
   uint32_t delta = neorv32_cpu_csr_read(CSR_CYCLE) - cycles;
   uint32_t cycles_per_rnd = delta / n_samples;
-  uint32_t rnd_per_sec = neorv32_sysinfo_get_clk() / cycles_per_rnd;
+  uint32_t rnd_per_sec = neorv32_sysinfo_clockspeed() / cycles_per_rnd;
 
   neorv32_uart0_printf("Average random generation rate\n");
   neorv32_uart0_printf("Cycles per random byte: ~%u\n", cycles_per_rnd);

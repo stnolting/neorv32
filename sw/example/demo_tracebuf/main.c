@@ -95,7 +95,7 @@ int main(void) {
   }
 
   // show trace buffer depth
-  neorv32_uart0_printf("Trace buffer depth: %d entries\n", neorv32_tracebuf_get_buffer_depth());
+  neorv32_uart0_printf("Trace buffer depth: %d entries\n", neorv32_tracebuf_buffer_depth());
 
   // configure tracing
   uint32_t stop_address = (uint32_t)&ecall_exc_handler; // automatically stop tracing when reaching this address

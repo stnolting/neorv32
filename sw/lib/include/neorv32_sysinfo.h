@@ -102,7 +102,7 @@ enum NEORV32_SYSINFO_SOC_enum {
  * Check if this is a simulation.
  * @return Non-zero if we are inside the matrix.
  **************************************************************************/
-static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_is_sim(void) {
+static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_sim(void) {
   return (uint32_t)(NEORV32_SYSINFO->SOC >> SYSINFO_SOC_SIM);
 }
 
@@ -110,7 +110,7 @@ static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_is_sim(vo
  * Get number of processor cores/harts.
  * @return Number of physical CPU cores / harts.
  **************************************************************************/
-static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_get_numcores(void) {
+static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_numcores(void) {
   return (uint32_t)((NEORV32_SYSINFO->MISC >> SYSINFO_MISC_HART0) & 0x0fU);
 }
 
@@ -118,7 +118,7 @@ static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_get_numco
  * Get size of internal IMEM.
  * @return IMEM size in bytes.
  **************************************************************************/
-static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_get_imemsize(void) {
+static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_imemsize(void) {
   uint32_t tmp = (NEORV32_SYSINFO->MISC >> SYSINFO_MISC_IMEM0) & 0xffU;
   if (tmp) {
     return (uint32_t)(1u << tmp);
@@ -130,7 +130,7 @@ static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_get_imems
  * Get size of internal DMEM.
  * @return DMEM size in bytes.
  **************************************************************************/
-static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_get_dmemsize(void) {
+static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_dmemsize(void) {
   uint32_t tmp = (NEORV32_SYSINFO->MISC >> SYSINFO_MISC_DMEM0) & 0xffU;
   if (tmp) {
     return (uint32_t)(1U << tmp);
@@ -142,7 +142,7 @@ static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_get_dmems
  * Get boot configuration.
  * @return Boot configuration ID.
  **************************************************************************/
-static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_get_bootmode(void) {
+static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_bootmode(void) {
   return (uint32_t)((NEORV32_SYSINFO->MISC >> SYSINFO_MISC_BOOT0) & 0x03U);
 }
 
@@ -150,7 +150,7 @@ static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_get_bootm
  * Get internal bus timeout cycles.
  * @return Bus timeout cycles.
  **************************************************************************/
-static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_get_intbustimeout(void) {
+static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_intbustimeout(void) {
   uint32_t tmp = (NEORV32_SYSINFO->MISC >> SYSINFO_MISC_ITMO0) & 0x1fU;
   if (tmp) {
     return (uint32_t)(1U << tmp);
@@ -162,7 +162,7 @@ static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_get_intbu
  * Get external bus timeout cycles.
  * @return Bus timeout cycles.
  **************************************************************************/
-static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_get_extbustimeout(void) {
+static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_extbustimeout(void) {
   uint32_t tmp = (NEORV32_SYSINFO->MISC >> SYSINFO_MISC_ETMO0) & 0x1fU;
   if (tmp) {
     return (uint32_t)(1U << tmp);
@@ -174,16 +174,8 @@ static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_get_extbu
  * Get current processor clock frequency.
  * @return Clock frequency in Hz.
  **************************************************************************/
-static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_get_clk(void) {
+static inline uint32_t __attribute__ ((always_inline)) neorv32_sysinfo_clockspeed(void) {
   return NEORV32_SYSINFO->CLK;
-}
-
-/**********************************************************************//**
- * Set processor clock frequency.
- * @param[in] clock Clock frequency in Hz.
- **************************************************************************/
-static inline void __attribute__ ((always_inline)) neorv32_sysinfo_set_clk(uint32_t clock) {
-  NEORV32_SYSINFO->CLK = clock;
 }
 
 #endif // NEORV32_SYSINFO_H

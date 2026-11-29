@@ -46,8 +46,8 @@ int main() {
   }
 
   // show SLINK FIFO configuration
-  int rx_depth = neorv32_slink_get_rx_fifo_depth();
-  int tx_depth = neorv32_slink_get_tx_fifo_depth();
+  int rx_depth = neorv32_slink_rx_fifo_depth();
+  int tx_depth = neorv32_slink_tx_fifo_depth();
   neorv32_uart0_printf("RX FIFO depth: %u\n"
                        "TX FIFO depth: %u\n\n",
                        rx_depth, tx_depth);

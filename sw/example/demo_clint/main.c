@@ -83,7 +83,7 @@ int main() {
   neorv32_uart0_printf("\nStarting real-time clock demo...\n");
 
   // configure MTIME timer's first interrupt to trigger after 1 second starting from now
-  neorv32_clint_mtimecmp_set(neorv32_clint_time_get() + neorv32_sysinfo_get_clk());
+  neorv32_clint_mtimecmp_set(neorv32_clint_time_get() + neorv32_sysinfo_clockspeed());
 
   // enable machine time and software interrupts
   neorv32_cpu_csr_set(CSR_MIE, (1 << CSR_MIE_MTIE) + (1 << CSR_MIE_MSIE));
@@ -104,7 +104,7 @@ int main() {
 void mti_irq_handler(void) {
 
   // configure MTIME timer's next interrupt to trigger after 1 second MTIMECMP delta
-  neorv32_clint_mtimecmp_set(neorv32_clint_mtimecmp_get() + neorv32_sysinfo_get_clk());
+  neorv32_clint_mtimecmp_set(neorv32_clint_mtimecmp_get() + neorv32_sysinfo_clockspeed());
 
   // toggle output port bit 0
   neorv32_gpio_pin_toggle(0);

@@ -66,7 +66,7 @@ void neorv32_wdt_setup(uint32_t timeout, int lock);
 int  neorv32_wdt_disable(void);
 void neorv32_wdt_feed(uint32_t password);
 void neorv32_wdt_force_hwreset(void);
-int  neorv32_wdt_get_cause(void);
+int  neorv32_wdt_cause(void);
 /**@}*/
 
 #endif // NEORV32_WDT_H

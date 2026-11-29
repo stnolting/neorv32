@@ -58,7 +58,7 @@ int main() {
   neorv32_uart0_printf("\n\n<<< NEORV32 1-Wire Interface (ONEWIRE) Demo Program >>>\n\n");
 
   // info
-  neorv32_uart0_printf("ONEWIRE FIFO depth: %u entries\n", neorv32_onewire_get_fifo_depth());
+  neorv32_uart0_printf("ONEWIRE FIFO depth: %u entries\n", neorv32_onewire_fifo_depth());
 
   // configure ONEWIRE base time
   neorv32_uart0_printf("Configuring ONEWIRE time base...\n");

@@ -191,7 +191,7 @@ int main() {
   neorv32_clint_time_set(0);
 
   // get number of implemented PMP regions
-  pmp_num_regions = neorv32_cpu_pmp_get_num_regions();
+  pmp_num_regions = neorv32_cpu_pmp_num_regions();
 
   // fancy intro
   // -----------------------------------------------
@@ -225,7 +225,7 @@ int main() {
   PRINT("[%i] HPM setup ", cnt_test);
   neorv32_cpu_csr_write(CSR_MCAUSE, trap_never_c);
 
-  num_hpm_cnts_global = neorv32_cpu_hpm_get_num_counters();
+  num_hpm_cnts_global = neorv32_cpu_hpm_num_counters();
 
   if (num_hpm_cnts_global != 0) {
     cnt_test++;
@@ -394,7 +394,7 @@ int main() {
   // ----------------------------------------------------------
   PRINT("[%i] OCD-JTAG access (sim) ", cnt_test);
 
-  if (neorv32_sysinfo_is_sim()) {
+  if (neorv32_sysinfo_sim()) {
     neorv32_cpu_csr_write(CSR_MCAUSE, trap_never_c);
     cnt_test++;
 
@@ -596,7 +596,7 @@ int main() {
   // ----------------------------------------------------------
   PRINT("[%i] Ext. memory (@0x%x) ", cnt_test, (uint32_t)EXT_FMEM_DATA_BASE);
 
-  if (((NEORV32_SYSINFO->SOC >> SYSINFO_SOC_XBUS) & 1U) && neorv32_sysinfo_is_sim()) {
+  if (((NEORV32_SYSINFO->SOC >> SYSINFO_SOC_XBUS) & 1U) && neorv32_sysinfo_sim()) {
     neorv32_cpu_csr_write(CSR_MCAUSE, trap_never_c);
     cnt_test++;
 
@@ -636,7 +636,7 @@ int main() {
   // ----------------------------------------------------------
   PRINT("[%i] D-cache write-back error ", cnt_test);
 
-  if (((NEORV32_SYSINFO->SOC >> SYSINFO_SOC_DCACHE) & 1U) && neorv32_sysinfo_is_sim()) {
+  if (((NEORV32_SYSINFO->SOC >> SYSINFO_SOC_DCACHE) & 1U) && neorv32_sysinfo_sim()) {
     cnt_test++;
     tmp_a = 0;
 
@@ -773,7 +773,7 @@ int main() {
   // ----------------------------------------------------------
   PRINT("[%i] IF access EXC ", cnt_test);
 
-  if (neorv32_sysinfo_is_sim()) {
+  if (neorv32_sysinfo_sim()) {
     neorv32_cpu_csr_write(CSR_MCAUSE, trap_never_c);
     cnt_test++;
 
@@ -801,7 +801,7 @@ int main() {
 
   // skip if C ISA is not implemented
   if (((neorv32_cpu_csr_read(CSR_MISA) >> CSR_MISA_C) & 1U) &&
-      ((NEORV32_SYSINFO->SOC >> SYSINFO_SOC_XBUS) & 1U) && neorv32_sysinfo_is_sim()) {
+      ((NEORV32_SYSINFO->SOC >> SYSINFO_SOC_XBUS) & 1U) && neorv32_sysinfo_sim()) {
     neorv32_cpu_csr_write(CSR_MCAUSE, trap_never_c);
     cnt_test++;
 
@@ -904,7 +904,7 @@ int main() {
   PRINT("[%i] BREAK EXC ", cnt_test);
 
   // skip on real hardware since ebreak will make problems when running this test program via gdb
-  if (neorv32_sysinfo_is_sim()) {
+  if (neorv32_sysinfo_sim()) {
     neorv32_cpu_csr_write(CSR_MCAUSE, trap_never_c);
     cnt_test++;
 
@@ -1126,7 +1126,7 @@ int main() {
   // ----------------------------------------------------------
   PRINT("[%i] MEI (sim) IRQ ", cnt_test);
 
-  if (neorv32_sysinfo_is_sim()) {
+  if (neorv32_sysinfo_sim()) {
     neorv32_cpu_csr_write(CSR_MCAUSE, trap_never_c);
     cnt_test++;
 
@@ -1272,7 +1272,7 @@ int main() {
   // ----------------------------------------------------------
   PRINT("[%i] Vectored IRQ (sim) ", cnt_test);
 
-  if (neorv32_sysinfo_is_sim()) {
+  if (neorv32_sysinfo_sim()) {
     neorv32_cpu_csr_write(CSR_MCAUSE, trap_never_c);
     cnt_test++;
 
@@ -1554,7 +1554,7 @@ int main() {
     cnt_test++;
 
     // configure SPI
-    neorv32_spi_setup(CLK_PRSC_8, 0, 1, 1);
+    neorv32_spi_setup(CLK_PRSC_8, 0, 0, 0);
 
     // setup SPI transmissions
     neorv32_spi_cs_en_nonblocking(0); // testbench -> local echo
@@ -1642,7 +1642,7 @@ int main() {
     neorv32_gpio_port_set(gpio_pattern);
 
     // test GPIO input readback via simulation loopback
-    neorv32_aux_delay_ms(neorv32_sysinfo_get_clk(), 1);
+    neorv32_aux_delay_ms(neorv32_sysinfo_clockspeed(), 1);
     // output-configured pins read back pattern, input-configured pins read 0/L (simulation pull-down)
     if (neorv32_gpio_port_get() != (gpio_pattern & gpio_dir)) {
       dir_test_err = 1;
@@ -1888,7 +1888,7 @@ int main() {
     // issue ONEWIRE reset command
     neorv32_onewire_reset();
     // fill FIFO with commands
-    tmp_a = (uint32_t)neorv32_onewire_get_fifo_depth() - 1;
+    tmp_a = (uint32_t)neorv32_onewire_fifo_depth() - 1;
     while (tmp_a--) {
       neorv32_onewire_read_bit();
     }
@@ -2082,7 +2082,7 @@ int main() {
   // ----------------------------------------------------------
   PRINT("[%i] SMC PSRAM ", cnt_test);
 
-  if ((neorv32_smc_available()) &&  neorv32_sysinfo_is_sim()) {
+  if ((neorv32_smc_available()) &&  neorv32_sysinfo_sim()) {
     neorv32_cpu_csr_write(CSR_MCAUSE, trap_never_c);
     cnt_test++;
 
@@ -2097,7 +2097,7 @@ int main() {
       0x996600       // initialization sequence: 1. NOP (0x00), 2. RESET-EN (0x66), 3. RESET (0x99)
     );
 
-    tmp_a = neorv32_smc_get_baseaddr();
+    tmp_a = neorv32_smc_baseaddr();
 
     // write word to PSRAM-0
     neorv32_cpu_store_unsigned_word(tmp_a + 0 + 0, 0xfeedcafe);
@@ -2481,7 +2481,7 @@ int main() {
   // ----------------------------------------------------------
   PRINT("[%i] SMP dual-core test ", cnt_test);
 
-  if ((neorv32_sysinfo_get_numcores() > 1) && // we need two cores
+  if ((neorv32_sysinfo_numcores() > 1) && // we need two cores
       (neorv32_clint_available() != 0)) { // we need the CLINT
     neorv32_cpu_csr_write(CSR_MCAUSE, trap_never_c);
     cnt_test++;

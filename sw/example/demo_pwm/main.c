@@ -31,7 +31,7 @@
  * @param[in] time_ms Time in ms to wait (unsigned 32-bit).
  **************************************************************************/
 void delay_ms(uint32_t time_ms) {
-  neorv32_aux_delay_ms(neorv32_sysinfo_get_clk(), time_ms);
+  neorv32_aux_delay_ms(neorv32_sysinfo_clockspeed(), time_ms);
 }
 
 /**********************************************************************//**
@@ -66,7 +66,7 @@ int main() {
 
   // get number of implemented PWM channels
   if (neorv32_uart0_available()) {
-    neorv32_uart0_printf("Implemented PWM channels: %i\n\n", neorv32_pwm_get_num_channels());
+    neorv32_uart0_printf("Implemented PWM channels: %i\n\n", neorv32_pwm_num_channels());
   }
 
   // setup PWM

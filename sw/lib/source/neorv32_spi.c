@@ -47,7 +47,7 @@ void neorv32_spi_setup(int prsc, int cdiv, int clk_phase, int clk_polarity) {
  * Get configured clock speed in Hz.
  * @return Actual configured SPI clock speed in Hz.
  **************************************************************************/
-uint32_t neorv32_spi_get_clock_speed(void) {
+uint32_t neorv32_spi_clock_speed(void) {
 
   const uint16_t PRSC_LUT[8] = {2, 4, 8, 64, 128, 1024, 2048, 4096};
 
@@ -56,14 +56,14 @@ uint32_t neorv32_spi_get_clock_speed(void) {
   uint32_t clock_div = (ctrl >> SPI_CTRL_CDIV0) & 0xfU;
 
   uint32_t tmp = 2 * PRSC_LUT[prsc_sel] * (1 + clock_div);
-  return neorv32_sysinfo_get_clk() / tmp;
+  return neorv32_sysinfo_clockspeed() / tmp;
 }
 
 /**********************************************************************//**
  * Get SPI FIFO depth.
- * @return FIFO depth (number of entries), zero if no FIFO implemented
+ * @return FIFO depth (number of entries).
  **************************************************************************/
-int neorv32_spi_get_fifo_depth(void) {
+int neorv32_spi_fifo_depth(void) {
 
   uint32_t tmp = (NEORV32_SPI->CTRL >> SPI_CTRL_FIFO0) & 0x0fU;
   return (int)(1U << tmp);

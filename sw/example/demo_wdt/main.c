@@ -52,7 +52,7 @@ int main() {
 
   // show cause of the last processor reset
   neorv32_uart0_puts("Cause of last processor reset: ");
-  switch (neorv32_wdt_get_cause()) {
+  switch (neorv32_wdt_cause()) {
     case WDT_RCAUSE_EXT: neorv32_uart0_puts("External reset\n\n"); break;
     case WDT_RCAUSE_OCD: neorv32_uart0_puts("On-chip debugger reset\n\n"); break;
     case WDT_RCAUSE_TMO: neorv32_uart0_puts("Watchdog timeout\n\n"); break;
@@ -61,7 +61,7 @@ int main() {
   }
 
   // compute WDT timeout value; the WDT counter increments at f_wdt = f_main / 4096
-  uint32_t timeout = WDT_TIMEOUT_SEC * (neorv32_sysinfo_get_clk() / 4096);
+  uint32_t timeout = WDT_TIMEOUT_SEC * (neorv32_sysinfo_clockspeed() / 4096);
   if (timeout & 0xFF000000U) { // check if timeout value fits into 24-bit
     neorv32_uart0_puts("Timeout value does not fit into 24-bit!\n");
     return -1;
@@ -81,7 +81,7 @@ int main() {
   neorv32_uart0_puts("Resetting WDT 5 times...\n");
   int i;
   for (i=0; i<5; i++) {
-    neorv32_aux_delay_ms(neorv32_sysinfo_get_clk(), 750);
+    neorv32_aux_delay_ms(neorv32_sysinfo_clockspeed(), 750);
     neorv32_wdt_feed(WDT_PASSWORD); // reset internal counter using the access password
     neorv32_uart0_puts("WDT reset.\n");
   }

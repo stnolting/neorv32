@@ -98,7 +98,7 @@ int main(void) {
   neorv32_uart0_printf("\n<< NEORV32 SMP Dual-Core Prime Numbers >>\n\n");
 
   // check hardware/software configuration
-  if (neorv32_sysinfo_get_numcores() < 2) { // two cores available?
+  if (neorv32_sysinfo_numcores() < 2) { // two cores available?
     neorv32_uart0_printf("[ERROR] dual-core option not enabled!\n");
     return -1;
   }

@@ -37,10 +37,10 @@ void trap_handler_mtmi(void) {
   // compute next interrupt time
   uint64_t next_irq_time = neorv32_clint_time_get(); // current system time from CLINT.MTIME
   if (core_id == 0) {
-    next_irq_time += 1 * neorv32_sysinfo_get_clk(); // 1 second for core 0
+    next_irq_time += 1 * neorv32_sysinfo_clockspeed(); // 1 second for core 0
   }
   else {
-    next_irq_time += 2 * neorv32_sysinfo_get_clk(); // 2 seconds for core 0
+    next_irq_time += 2 * neorv32_sysinfo_clockspeed(); // 2 seconds for core 0
   }
 
   // this is automatically mapped to the current core's MTIMECMP register
@@ -152,7 +152,7 @@ int main(void) {
   neorv32_uart0_printf("\n<< NEORV32 SMP Dual-Core RTE Demo >>\n\n");
 
   // check hardware/software configuration
-  if (neorv32_sysinfo_get_numcores() < 2) { // two cores available?
+  if (neorv32_sysinfo_numcores() < 2) { // two cores available?
     neorv32_uart0_printf("[ERROR] dual-core option not enabled!\n");
     return -1;
   }
