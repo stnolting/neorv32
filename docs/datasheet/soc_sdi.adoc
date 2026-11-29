@@ -27,10 +27,10 @@
 
 **Overview**
 
-The SDI provides a **device-side** SPI-compatible interface. The external host generates the serial clock
-and controls chip-select. The CTRL register configures the module and reports its status. Optional RX and
-TX FIFOs can be configured via the `IO_SDI_FIFO` generic. Reading or writing the DATA register accesses
-the RX or TX FIFO, respectively.
+The SDI module provides a **device-side** SPI-compatible interface. The external host generates the serial clock
+and controls chip-select. The CTRL register configures the module and reports its status. Optional RX and TX FIFOs
+can be configured via the `IO_SDI_FIFO` generic. Reading or writing the DATA register accesses the RX or TX FIFO,
+respectively.
 
 .Device-Mode Only
 [NOTE]
@@ -40,16 +40,19 @@ The NEORV32 SDI module only supports _device mode_. A _host-mode_ device is also
 
 **Theory of Operation**
 
-The receiver (RX) and transceiver (TX) are enabled individually by the `SDI_CTRL_RX_EN` and `SDI_CTRL_TX_EN`
+Receiver (RX) and transceiver (TX) are enabled individually by the `SDI_CTRL_RX_EN` and `SDI_CTRL_TX_EN`
 control register bits. The serial engine is enabled if either bit is set. Clearing the `SDI_CTRL_RX_EN` will
 reset the RX FIFO; received data will be discarded and no RX interrupt condition can trigger. Clearing the
 `SDI_CTRL_TX_EN` will reset the TX FIFO; zero-bytes will be received by the host and no TX interrupt
 condition can trigger.
 
-Data is transferred in bytes with MSB-first. When the chip-select line (`sdi_csn_i`) is active (= low), the
-SDI serial engine pops and loads a TX byte at the start of each byte transfer. If the TX FIFO is empty or if
-the transmitter is disabled, zero is loaded. A complete received byte is pushed to the RX FIFO (if the receiver
-is enabled). An empty RX FIFO read returns zero.
+Data is transferred in byte quantities with MSB-first. When the chip-select line (`sdi_csn_i`) is active (= low),
+the serial engine pops a byte from the TX FIFO at the start of each transfer. If the TX FIFO is empty or if
+the transmitter is disabled, zero is transmitted. A complete received byte is pushed to the RX FIFO if the receiver
+is enabled.
+
+Note that `sdi_dat_o` is always actively driven by the SDI module. If several devices are connected to the same serial
+bus a tri-state driver (controlled by the chip-enable line) might be needed on top level.
 
 De-asserting the chip-select line before a byte completes aborts reception, but the TX byte has already been popped.
 While chip-select remains active, the next byte transfer starts after the preceding byte completes. `SDI_CTRL_CS_EN`
@@ -60,22 +63,7 @@ reports the current chip-select state.
 
 The SDI module supports both SPI clock polarity modes ("CPOL"), but only "CPHA=0"-clock-phase is supported yet,
 All SDI operations are clocked by the external `sdi_clk_i` signal. This signal is synchronized to the processor's
-clock domain to simplify timing behavior. This clock synchronization requires the external SDI clock (`sdi_clk_i`)
-to **not exceed 1/4 of the processor's main clock**.
-
-
-**Tristate Driver**
-
-The TWI controller requires two tristate drivers (actually: open-drain drivers - signals can only be actively
-driven low) for the SDA and SCL bus lines. These drivers have to be implemented by the user in the setup's top
-module / IO ring. A generic VHDL example is shown below (here, `sda_io` and `scl_io` are the actual I²C bus
-lines, which are of type `std_logic`).
-
-.SDI Data Output Tristate Driver Example (VHDL)
-[source,VHDL]
-----
-sdo_o <= sdi_dat_o when (sdi_oe_o = '1') else 'Z';
-----
+and must **not exceed 1/4 of the processor's main clock**.
 
 
 **SDI Interrupt**
@@ -83,7 +71,7 @@ sdo_o <= sdi_dat_o when (sdi_oe_o = '1') else 'Z';
 The SDI module provides a single interrupt. The actual trigger conditions is selected by the  `SDI_CTRL_IRQ_SEL`
 bits. The interrupt is level-sensitive: it remains asserted while the selected condition matches. The CPU interrupt
 is gated by the according RX or TX enable bits. An interrupt handler must remove the condition or disable the
-corresponding interrupt selection to prevent repeated interrupts.
+corresponding interrupt configuration to prevent repeated interrupts.
 
 .SDI Interrupt Trigger Select (and provided bit field C-macros)
 [cols="^1,^6,^6"]
