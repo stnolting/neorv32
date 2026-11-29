@@ -277,7 +277,7 @@ void neorv32_aux_print_hw_config(void) {
   if (neorv32_uart0_available() == 0) {
     return; // cannot output anything if UART0 is not implemented
   }
-  neorv32_uart0_printf("\n\n<< NEORV32 Processor Configuration >>\n\n");
+  neorv32_uart0_printf("\n\n<< NEORV32 Configuration >>\n\n");
 
   uint32_t misa   = neorv32_cpu_csr_read(CSR_MISA);
   uint32_t mxisa  = neorv32_cpu_csr_read(CSR_MXISA);
