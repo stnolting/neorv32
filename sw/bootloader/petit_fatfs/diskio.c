@@ -14,7 +14,7 @@
 
 /* test if CS is low */
 int is_cs_low(void) {
-  return (int)(NEORV32_SPI->CTRL & (1 << SPI_CS_ACTIVE));
+  return (int)((NEORV32_SPI->CTRL >> SPI_CTRL_CS_EN) & 1U);
 }
 
 /* delay 1ms */
