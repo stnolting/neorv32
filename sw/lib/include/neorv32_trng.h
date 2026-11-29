@@ -23,8 +23,8 @@
 /**@{*/
 /** TRNG module prototype */
 typedef volatile struct __attribute__((packed,aligned(4))) {
-  uint32_t       CTRL; /**< offset 0: control register (#NEORV32_TRNG_CTRL_enum) */
-  const uint32_t DATA; /**< offset 4: random data register (#NEORV32_TRNG_DATA_enum) */
+  uint32_t       CTRL; /**< control register (#NEORV32_TRNG_CTRL_enum) */
+  const uint32_t DATA; /**< random data register (#NEORV32_TRNG_DATA_enum) */
 } neorv32_trng_t;
 
 /** TRNG module hardware handle (#neorv32_trng_t) */

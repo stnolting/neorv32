@@ -23,8 +23,8 @@
 /**@{*/
 /** TWD module prototype */
 typedef volatile struct __attribute__((packed,aligned(4))) {
-  uint32_t CTRL; /**< offset 0: control register (#NEORV32_TWD_CTRL_enum) */
-  uint32_t DATA; /**< offset 4: data register (#NEORV32_TWD_DATA_enum) */
+  uint32_t CTRL; /**< control register (#NEORV32_TWD_CTRL_enum) */
+  uint32_t DATA; /**< data register (#NEORV32_TWD_DATA_enum) */
 } neorv32_twd_t;
 
 /** TWD module hardware handle (#neorv32_twd_t) */

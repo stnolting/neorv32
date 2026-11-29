@@ -23,8 +23,8 @@
 /**@{*/
 /** WDT module prototype */
 typedef volatile struct __attribute__((packed,aligned(4))) {
-  uint32_t CTRL;  /**< offset 0: control register (#NEORV32_WDT_CTRL_enum) */
-  uint32_t RESET; /**< offset 4: WDT reset trigger (write password to "feed" watchdog) */
+  uint32_t CTRL;  /**< control register (#NEORV32_WDT_CTRL_enum) */
+  uint32_t RESET; /**< WDT reset trigger (write password to "feed" watchdog) */
 } neorv32_wdt_t;
 
 /** WDT module hardware handle (#neorv32_wdt_t) */
