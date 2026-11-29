@@ -971,6 +971,7 @@
               <bitRange>[9:6]</bitRange>
               <description>SPI clock divider</description>
             </field>
+
             <field>
               <name>SPI_CTRL_RX_AVAIL</name>
               <bitRange>[16:16]</bitRange>
@@ -990,22 +991,29 @@
               <description>TX FIFO is full</description>
             </field>
             <field>
-              <name>SPI_CTRL_FIFO</name>
-              <bitRange>[27:24]</bitRange>
+              <name>SPI_CTRL_TX_BUSY</name>
+              <bitRange>[19:19]</bitRange>
               <access>read-only</access>
-              <description>log2(FIFO size)</description>
+              <description>TX FIFO not empty of serial engine busy</description>
             </field>
+
             <field>
-              <name>SPI_CS_ACTIVE</name>
-              <bitRange>[30:30]</bitRange>
+              <name>SPI_CTRL_CS_EN</name>
+              <bitRange>[24:24]</bitRange>
               <access>read-only</access>
               <description>Set if a chip-select line is active</description>
             </field>
             <field>
-              <name>SPI_CTRL_BUSY</name>
-              <bitRange>[31:31]</bitRange>
+              <name>SPI_CTRL_CS_SEL</name>
+              <bitRange>[27:25]</bitRange>
               <access>read-only</access>
-              <description>SPI busy flag (transmission in progress and TX FIFO not empty)</description>
+              <description>Currently selected CS line(valid if SPI_CTRL_CS_EN is set)</description>
+            </field>
+            <field>
+              <name>SPI_CTRL_FIFO</name>
+              <bitRange>[31:28]</bitRange>
+              <access>read-only</access>
+              <description>log2(FIFO size)</description>
             </field>
           </fields>
         </register>
