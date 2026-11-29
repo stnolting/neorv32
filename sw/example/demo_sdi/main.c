@@ -62,7 +62,7 @@ int main() {
                        "Type 'help' to see the help menu.\n\n");
 
   // setup SDI module
-  neorv32_sdi_setup(0); // no interrupts
+  neorv32_sdi_setup(1, 1, SDI_IRQ_RX_AVAIL); // enable RX and TX, ignore interrupt
 
   // Main menu
   for (;;) {

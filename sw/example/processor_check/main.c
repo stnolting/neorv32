@@ -1556,9 +1556,9 @@ int main() {
     // configure SPI
     neorv32_spi_setup(CLK_PRSC_8, 0, 0, 0);
 
-    // setup SPI transmission
-    neorv32_spi_cs_en_nonblocking(0);
-    neorv32_spi_put_rtx_nonblocking(0xa9);
+    // setup SPI transmissions
+    neorv32_spi_cs_en_nonblocking(0); // testbench -> local echo
+    neorv32_spi_put_rtx_nonblocking(0xa9); // non-blocking
     neorv32_spi_cs_dis_nonblocking();
 
     // enable SPI interrupt
