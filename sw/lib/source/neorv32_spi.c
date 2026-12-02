@@ -34,11 +34,11 @@ void neorv32_spi_setup(int prsc, int cdiv, int clk_phase, int clk_polarity) {
   NEORV32_SPI->CTRL = 0; // reset
 
   uint32_t tmp = 0;
-  tmp |= (uint32_t)(1U           & 0x01U) << SPI_CTRL_EN;
-  tmp |= (uint32_t)(clk_phase    & 0x01U) << SPI_CTRL_CPHA;
-  tmp |= (uint32_t)(clk_polarity & 0x01U) << SPI_CTRL_CPOL;
-  tmp |= (uint32_t)(prsc         & 0x07U) << SPI_CTRL_PRSC0;
-  tmp |= (uint32_t)(cdiv         & 0x0fU) << SPI_CTRL_CDIV0;
+  tmp |= (uint32_t)(1U           & 0x1U) << SPI_CTRL_EN;
+  tmp |= (uint32_t)(clk_phase    & 0x1U) << SPI_CTRL_CPHA;
+  tmp |= (uint32_t)(clk_polarity & 0x1U) << SPI_CTRL_CPOL;
+  tmp |= (uint32_t)(prsc         & 0x7U) << SPI_CTRL_PRSC0;
+  tmp |= (uint32_t)(cdiv         & 0xfU) << SPI_CTRL_CDIV0;
 
   NEORV32_SPI->CTRL = tmp;
 }
@@ -47,7 +47,7 @@ void neorv32_spi_setup(int prsc, int cdiv, int clk_phase, int clk_polarity) {
  * Get configured clock speed in Hz.
  * @return Actual configured SPI clock speed in Hz.
  **************************************************************************/
-uint32_t neorv32_spi_get_clock_speed(void) {
+uint32_t neorv32_spi_clock_speed(void) {
 
   const uint16_t PRSC_LUT[8] = {2, 4, 8, 64, 128, 1024, 2048, 4096};
 
@@ -56,28 +56,27 @@ uint32_t neorv32_spi_get_clock_speed(void) {
   uint32_t clock_div = (ctrl >> SPI_CTRL_CDIV0) & 0xfU;
 
   uint32_t tmp = 2 * PRSC_LUT[prsc_sel] * (1 + clock_div);
-  return neorv32_sysinfo_get_clk() / tmp;
+  return neorv32_sysinfo_clockspeed() / tmp;
 }
 
 /**********************************************************************//**
  * Get SPI FIFO depth.
- * @return FIFO depth (number of entries), zero if no FIFO implemented
+ * @return FIFO depth (number of entries).
  **************************************************************************/
-int neorv32_spi_get_fifo_depth(void) {
+int neorv32_spi_fifo_depth(void) {
 
-  uint32_t tmp = (NEORV32_SPI->CTRL >> SPI_CTRL_FIFO_LSB) & 0x0fU;
+  uint32_t tmp = (NEORV32_SPI->CTRL >> SPI_CTRL_FIFO0) & 0x0fU;
   return (int)(1U << tmp);
 }
 
 /**********************************************************************//**
  * Activate single SPI chip select signal.
- * @note The SPI chip select output lines are LOW when activated.
  * @note This function is blocking.
  * @param cs Chip select line to activate (0..7).
  **************************************************************************/
 void neorv32_spi_cs_en(int cs) {
 
-  while ((NEORV32_SPI->CTRL >> SPI_CTRL_TX_FULL) & 1U); // wait for free space in TX FIFO
+  while (neorv32_spi_tx_full()); // wait for free space in TX FIFO
   neorv32_spi_cs_en_nonblocking(cs);
 }
 
@@ -88,67 +87,34 @@ void neorv32_spi_cs_en(int cs) {
  **************************************************************************/
 void neorv32_spi_cs_dis(void) {
 
-  while ((NEORV32_SPI->CTRL >> SPI_CTRL_TX_FULL) & 1U); // wait for free space in TX FIFO
+  while (neorv32_spi_tx_full()); // wait for free space in TX FIFO
   neorv32_spi_cs_dis_nonblocking();
 }
 
 /**********************************************************************//**
- * Perform a single SPI data transfer.
+ * Perform a single SPI data transfer (send a byte while receiving a byte).
  * @note This function is blocking.
  * @param tx_data Transmit data (8-bit, LSB-aligned).
  * @return Receive data (8-bit, LSB-aligned).
  **************************************************************************/
-uint8_t neorv32_spi_transfer(uint8_t tx_data) {
+uint8_t neorv32_spi_transfer(uint8_t data) {
 
-  neorv32_spi_put_nonblocking(tx_data);
+  while (neorv32_spi_tx_full()); // wait for free space in TX FIFO
+  neorv32_spi_put_rtx_nonblocking(data);
   while (neorv32_spi_busy()); // wait for current transfer to finish
-  return neorv32_spi_get_nonblocking();
+  return neorv32_spi_get_rx_nonblocking();
 }
 
 /**********************************************************************//**
- * Put SPI TX data (non-blocking).
- * @param tx_data Transmit data (8-bit, LSB-aligned).
+ * Send byte via SPI and discard received data.
+ * @note This function is blocking.
+ * @param data Transmit data (8-bit, LSB-aligned).
  **************************************************************************/
-void neorv32_spi_put_nonblocking(uint8_t tx_data) {
+void neorv32_spi_send(uint8_t data) {
 
-  NEORV32_SPI->DATA = (0U << SPI_DATA_CMD) | ((uint32_t)tx_data); // put data into TX FIFO
-}
-
-/**********************************************************************//**
- * Get SPI RX data (non-blocking).
- * @return Receive data (8-bit, LSB-aligned).
- **************************************************************************/
-uint8_t neorv32_spi_get_nonblocking(void) {
-
-  return (uint8_t)NEORV32_SPI->DATA;
-}
-
-/**********************************************************************//**
- * Activate single SPI chip select signal (non-blocking).
- * @note The SPI chip select output lines are LOW when activated.
- * @param cs Chip select line to activate (0..7).
- **************************************************************************/
-void neorv32_spi_cs_en_nonblocking(int cs) {
-
-  NEORV32_SPI->DATA = (1U << SPI_DATA_CMD) | ((1U << SPI_DATA_CSEN) + (cs & 7U)); // put CS command into TX FIFO
-}
-
-/**********************************************************************//**
- * Deactivate currently active SPI chip select signal (non-blocking).
- * @note The SPI chip select output lines are HIGH when deactivated.
- **************************************************************************/
-void neorv32_spi_cs_dis_nonblocking(void) {
-
-  NEORV32_SPI->DATA = (1U << SPI_DATA_CMD) | 0; // put CS command into TX FIFO
-}
-
-/**********************************************************************//**
- * Check if any chip-select line is active.
- * @return Zero if no CS lines are active, non-zero if a CS line is active.
- **************************************************************************/
-int neorv32_spi_check_cs(void) {
-
-  return (int)((NEORV32_SPI->CTRL >> SPI_CS_ACTIVE) & 1U);
+  while (neorv32_spi_tx_full()); // wait for free space in TX FIFO
+  neorv32_spi_put_tx_nonblocking(data);
+  while (neorv32_spi_busy()); // wait for current transfer to finish
 }
 
 /**********************************************************************//**
@@ -184,5 +150,5 @@ int neorv32_spi_tx_full(void) {
  **************************************************************************/
 int neorv32_spi_busy(void) {
 
-  return (int)((NEORV32_SPI->CTRL >> SPI_CTRL_BUSY) & 1U);
+  return (int)((NEORV32_SPI->CTRL >> SPI_CTRL_TX_BUSY) & 1U);
 }

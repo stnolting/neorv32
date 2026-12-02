@@ -152,7 +152,6 @@ begin
 
 end architecture;
 
-
 -- ================================================================================ --
 -- NEORV32 SoC - Processor Bus Infrastructure: Bus Register Stage                   --
 -- -------------------------------------------------------------------------------- --
@@ -215,7 +214,6 @@ begin
   end process;
 
 end architecture;
-
 
 -- ================================================================================ --
 -- NEORV32 SoC - Processor Bus Infrastructure: Bus Gateway                          --
@@ -480,7 +478,6 @@ begin
     "[NEORV32] External bus timeout disabled! Can cause permanent system stall!" severity warning;
 
 end architecture;
-
 
 -- ================================================================================ --
 -- NEORV32 SoC - Processor Bus Infrastructure: IO Switch                            --
@@ -756,7 +753,6 @@ begin
 
 end architecture;
 
-
 -- ================================================================================ --
 -- NEORV32 SoC - Processor Bus Infrastructure: Atomic Memory Operations Controller  --
 -- -------------------------------------------------------------------------------- --
@@ -921,7 +917,6 @@ begin
   cmp_res  <= cmp_opa(31 downto 0) when ((cmp_less xor arbiter.cmd(0)) = '1') else cmp_opb(31 downto 0);
 
 end architecture;
-
 
 -- ================================================================================ --
 -- NEORV32 SoC - Processor Bus Infrastructure: Reservation Station                  --

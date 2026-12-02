@@ -12,7 +12,7 @@ void platform_init(void) {
 
 // Simple busy-wait delay function
 void delay_ms(uint32_t time_ms) {
-  neorv32_aux_delay_ms(neorv32_sysinfo_get_clk(), time_ms);
+  neorv32_aux_delay_ms(neorv32_sysinfo_clockspeed(), time_ms);
 }
 
 // Main function

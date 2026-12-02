@@ -67,11 +67,11 @@ int main() {
   );
 
   // get configured PSRAM clock speed in Hz
-  uint32_t psram_fclk = neorv32_smc_get_clockspeed();
+  uint32_t psram_fclk = neorv32_smc_clockspeed();
   neorv32_uart0_printf("PSRAM clock: %u Hz\n", psram_fclk);
 
   // get PSRAM base address (configured via top generic)
-  uint32_t psram_base = neorv32_smc_get_baseaddr();
+  uint32_t psram_base = neorv32_smc_baseaddr();
   neorv32_uart0_printf("PSRAM base:  0x%x\n", psram_base);
 
   // ----------------------------------------------------------
@@ -178,7 +178,7 @@ int main() {
   }
 
   // reports
-  uint64_t clock = (uint64_t)neorv32_sysinfo_get_clk(); // clock speed in Hz
+  uint64_t clock = (uint64_t)neorv32_sysinfo_clockspeed(); // clock speed in Hz
   time_wr = time_wr / (psram_size / 1024); // write: cycles per kB
   time_rd = time_rd / (psram_size / 1024); // read: cycles per kB
   time_wr = clock / time_wr; // write: kB per second

@@ -277,7 +277,7 @@ void neorv32_aux_print_hw_config(void) {
   if (neorv32_uart0_available() == 0) {
     return; // cannot output anything if UART0 is not implemented
   }
-  neorv32_uart0_printf("\n\n<< NEORV32 Processor Configuration >>\n\n");
+  neorv32_uart0_printf("\n\n<< NEORV32 Configuration >>\n\n");
 
   uint32_t misa   = neorv32_cpu_csr_read(CSR_MISA);
   uint32_t mxisa  = neorv32_cpu_csr_read(CSR_MXISA);
@@ -290,15 +290,15 @@ void neorv32_aux_print_hw_config(void) {
   // ----------------------------------
 
   neorv32_uart0_printf("Is simulation:       %s", ((soc >> SYSINFO_SOC_SIM) & 1U) ? "yes\n" : "no\n");
-  neorv32_uart0_printf("CPU cores (harts):   %u\n", neorv32_sysinfo_get_numcores());
-  neorv32_uart0_printf("Clock speed:         %u Hz\n", neorv32_sysinfo_get_clk());
+  neorv32_uart0_printf("CPU cores (harts):   %u\n", neorv32_sysinfo_numcores());
+  neorv32_uart0_printf("Clock speed:         %u Hz\n", neorv32_sysinfo_clockspeed());
   neorv32_uart0_printf("On-chip debugger:    ");
   if ((soc >> SYSINFO_SOC_OCD) & 1U) {
     neorv32_uart0_printf("enabled");
     if ((soc >> SYSINFO_SOC_OCD_AUTH) & 1U) {
       neorv32_uart0_printf(", authenticator");
     }
-    neorv32_uart0_printf(", %u HW trigger(s)\n", neorv32_cpu_hwtrig_get_number());
+    neorv32_uart0_printf(", %u HW trigger(s)\n", neorv32_cpu_hwtrig_num_triggers());
   }
   else {
     neorv32_uart0_printf("disabled\n");
@@ -363,8 +363,8 @@ void neorv32_aux_print_hw_config(void) {
 
   // physical memory protection
   neorv32_uart0_printf("\nPhys. Memory Prot.:  ");
-  if (neorv32_cpu_pmp_get_num_regions() != 0)  {
-    neorv32_uart0_printf("%u region(s), %u bytes granularity, modes =", neorv32_cpu_pmp_get_num_regions(), neorv32_cpu_pmp_get_granularity());
+  if (neorv32_cpu_pmp_num_regions() != 0)  {
+    neorv32_uart0_printf("%u region(s), %u bytes granularity, modes =", neorv32_cpu_pmp_num_regions(), neorv32_cpu_pmp_granularity());
     neorv32_cpu_csr_write(CSR_PMPCFG0, (PMP_OFF << PMPCFG_A0)); // try to set mode "OFF"
     if ((neorv32_cpu_csr_read(CSR_PMPCFG0) & 0xffU) == (PMP_OFF << PMPCFG_A0)) { neorv32_uart0_printf(" OFF"); }
     neorv32_cpu_csr_write(CSR_PMPCFG0, (PMP_TOR << PMPCFG_A0)); // try to set mode "TOR"
@@ -381,8 +381,8 @@ void neorv32_aux_print_hw_config(void) {
 
   // hardware performance monitors
   neorv32_uart0_printf("\nHPM counters:        ");
-  if (neorv32_cpu_hpm_get_num_counters() != 0) {
-    neorv32_uart0_printf("%u counter(s), %u-bit wide", neorv32_cpu_hpm_get_num_counters(), neorv32_cpu_hpm_get_size());
+  if (neorv32_cpu_hpm_num_counters() != 0) {
+    neorv32_uart0_printf("%u counter(s), %u-bit wide", neorv32_cpu_hpm_num_counters(), neorv32_cpu_hpm_size());
   }
   else {
     neorv32_uart0_printf("none");
@@ -393,7 +393,7 @@ void neorv32_aux_print_hw_config(void) {
   // ----------------------------------
 
   neorv32_uart0_printf("\nBoot configuration:  ");
-  switch (neorv32_sysinfo_get_bootmode()) {
+  switch (neorv32_sysinfo_bootmode()) {
     case 0:  neorv32_uart0_printf("boot via bootloader (0)\n"); break;
     case 1:  neorv32_uart0_printf("boot from custom address (1)\n"); break;
     case 2:  neorv32_uart0_printf("boot from pre-initialized IMEM (2)\n"); break;
@@ -402,7 +402,7 @@ void neorv32_aux_print_hw_config(void) {
 
   neorv32_uart0_printf("Internal IMEM:       ");
   if ((soc >> SYSINFO_SOC_IMEM) & 1U) {
-    neorv32_uart0_printf("%u bytes\n", neorv32_sysinfo_get_imemsize());
+    neorv32_uart0_printf("%u bytes\n", neorv32_sysinfo_imemsize());
   }
   else {
     neorv32_uart0_printf("none\n");
@@ -410,7 +410,7 @@ void neorv32_aux_print_hw_config(void) {
 
   neorv32_uart0_printf("Internal DMEM:       ");
   if ((soc >> SYSINFO_SOC_DMEM) & 1U) {
-    neorv32_uart0_printf("%u bytes\n", neorv32_sysinfo_get_dmemsize());
+    neorv32_uart0_printf("%u bytes\n", neorv32_sysinfo_dmemsize());
   }
   else {
     neorv32_uart0_printf("none\n");
@@ -418,7 +418,7 @@ void neorv32_aux_print_hw_config(void) {
 
   neorv32_uart0_printf("Serial MEM ctrl.:    ");
   if ((soc >> SYSINFO_SOC_SMC) & 1U) {
-    neorv32_uart0_printf("enabled, memory base: 0x%x\n", neorv32_smc_get_baseaddr());
+    neorv32_uart0_printf("enabled, memory base: 0x%x\n", neorv32_smc_baseaddr());
   }
   else {
     neorv32_uart0_printf("none\n");
@@ -433,8 +433,8 @@ void neorv32_aux_print_hw_config(void) {
     neorv32_uart0_printf("none\n");
   }
 
-  neorv32_uart0_printf("Bus timeout (int):   %u cycles\n", neorv32_sysinfo_get_intbustimeout());
-  neorv32_uart0_printf("Bus timeout (ext):   %u cycles\n", neorv32_sysinfo_get_extbustimeout());
+  neorv32_uart0_printf("Bus timeout (int):   %u cycles\n", neorv32_sysinfo_intbustimeout());
+  neorv32_uart0_printf("Bus timeout (ext):   %u cycles\n", neorv32_sysinfo_extbustimeout());
 
   // ----------------------------------
   // Caches

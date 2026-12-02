@@ -68,7 +68,7 @@ void neorv32_twd_irq_config(int enable, uint32_t irq_mask) {
  * Get TWD RX FIFO depth.
  * @return RX FIFO depth (number of entries), zero if no RX FIFO implemented
  **************************************************************************/
-int neorv32_twd_get_rx_fifo_depth(void) {
+int neorv32_twd_rx_fifo_depth(void) {
 
   uint32_t tmp = (NEORV32_TWD->CTRL >> TWD_CTRL_RX_FIFO0) & 0xfU;
   return (int)(1U << tmp);
@@ -79,7 +79,7 @@ int neorv32_twd_get_rx_fifo_depth(void) {
  *
  * @return TX FIFO depth (number of entries), zero if no TX FIFO implemented
  **************************************************************************/
-int neorv32_twd_get_tx_fifo_depth(void) {
+int neorv32_twd_tx_fifo_depth(void) {
 
   uint32_t tmp = (NEORV32_TWD->CTRL >> TWD_CTRL_TX_FIFO0) & 0xfU;
   return (int)(1U << tmp);

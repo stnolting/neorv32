@@ -167,7 +167,7 @@ void set_clock(void) {
   neorv32_twi_setup(prsc, cdiv);
 
   // print new clock frequency
-  uint32_t twi_clock = neorv32_twi_get_clock();
+  uint32_t twi_clock = neorv32_twi_clock();
   neorv32_uart0_printf("\nNew I2C clock: %u Hz\n", twi_clock);
 
   // check if bus lines are OK

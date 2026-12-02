@@ -23,8 +23,8 @@
 /**@{*/
 /** TWD module prototype */
 typedef volatile struct __attribute__((packed,aligned(4))) {
-  uint32_t CTRL; /**< offset 0: control register (#NEORV32_TWD_CTRL_enum) */
-  uint32_t DATA; /**< offset 4: data register (#NEORV32_TWD_DATA_enum) */
+  uint32_t CTRL; /**< control register (#NEORV32_TWD_CTRL_enum) */
+  uint32_t DATA; /**< data register (#NEORV32_TWD_DATA_enum) */
 } neorv32_twd_t;
 
 /** TWD module hardware handle (#neorv32_twd_t) */
@@ -71,8 +71,8 @@ enum NEORV32_TWD_DATA_enum {
 int     neorv32_twd_available(void);
 void    neorv32_twd_setup(int device_addr, int fsel, uint32_t irq_mask);
 void    neorv32_twd_irq_config(int enable, uint32_t irq_mask);
-int     neorv32_twd_get_rx_fifo_depth(void);
-int     neorv32_twd_get_tx_fifo_depth(void);
+int     neorv32_twd_rx_fifo_depth(void);
+int     neorv32_twd_tx_fifo_depth(void);
 void    neorv32_twd_clear_rx(void);
 void    neorv32_twd_clear_tx(void);
 int     neorv32_twd_com_state(void);

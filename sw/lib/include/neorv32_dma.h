@@ -98,7 +98,7 @@ enum NEORV32_DMA_STATUS_enum {
  **************************************************************************/
 /**@{*/
 int  neorv32_dma_available(void);
-int  neorv32_dma_get_descriptor_fifo_depth(void);
+int  neorv32_dma_descriptor_fifo_depth(void);
 int  neorv32_dma_descriptor_fifo_full(void);
 int  neorv32_dma_descriptor_fifo_empty(void);
 void neorv32_dma_enable(void);

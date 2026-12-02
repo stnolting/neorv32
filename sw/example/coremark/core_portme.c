@@ -111,7 +111,7 @@ CORE_TICKS get_time(void) {
  * Default implementation implemented by the EE_TICKS_PER_SEC macro above.
  */
 secs_ret time_in_secs(CORE_TICKS ticks) {
-  secs_ret retval = (secs_ret)(((CORE_TICKS)ticks) / ((CORE_TICKS)neorv32_sysinfo_get_clk()));
+  secs_ret retval = (secs_ret)(((CORE_TICKS)ticks) / ((CORE_TICKS)neorv32_sysinfo_clockspeed()));
   return retval;
 }
 
@@ -163,8 +163,8 @@ void portable_init(core_portable *p, int *argc, char *argv[]) {
   }
   p->portable_id = 1;
 
-  neorv32_uart0_printf("Processor clock = %u Hz\n", (uint32_t)neorv32_sysinfo_get_clk());
-  neorv32_uart0_printf("Running coremark (%u iterations)...\n\n", (uint32_t)ITERATIONS);
+  neorv32_uart0_printf("CPU clock = %u Hz\n", (uint32_t)neorv32_sysinfo_clockspeed());
+  neorv32_uart0_printf("Running CoreMark (%u iterations)...\n\n", (uint32_t)ITERATIONS);
 }
 
 

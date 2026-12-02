@@ -23,8 +23,8 @@
 /**@{*/
 /** ONEWIRE module prototype */
 typedef volatile struct __attribute__((packed,aligned(4))) {
-  uint32_t CTRL; /**< offset 0: control register (#NEORV32_ONEWIRE_CTRL_enum) */
-  uint32_t DCMD; /**< offset 4: command and data register (#NEORV32_ONEWIRE_DCMD_enum) */
+  uint32_t CTRL; /**< control register (#NEORV32_ONEWIRE_CTRL_enum) */
+  uint32_t DCMD; /**< command and data register (#NEORV32_ONEWIRE_DCMD_enum) */
 } neorv32_onewire_t;
 
 /** ONEWIRE module hardware handle (#neorv32_onewire_t) */
@@ -73,7 +73,7 @@ enum NEORV32_ONEWIRE_DCMD_enum {
  **************************************************************************/
 /**@{*/
 int     neorv32_onewire_available(void);
-int     neorv32_onewire_get_fifo_depth(void);
+int     neorv32_onewire_fifo_depth(void);
 int     neorv32_onewire_setup(uint32_t t_base);
 void    neorv32_onewire_flush(void);
 int     neorv32_onewire_sense(void);

@@ -1,6 +1,6 @@
 /*-------------------------------------------------------------------------*/
 /* PFF - Low level disk control module for AVR            (C)ChaN, 2014    */
-/* Based on the AVR reference, ported for NEORV32 by Stephan Nolting       */
+/* NEORV32-port based on the AVR reference                                 */
 /*-------------------------------------------------------------------------*/
 
 #include "diskio.h"
@@ -14,20 +14,13 @@
 
 /* test if CS is low */
 int is_cs_low(void) {
-  return (int)(NEORV32_SPI->CTRL & (1 << SPI_CS_ACTIVE));
+  return (int)((NEORV32_SPI->CTRL >> SPI_CTRL_CS_EN) & 1U);
 }
 
 /* delay 1ms */
 void dly_1ms(void) {
-  neorv32_aux_delay_ms(neorv32_sysinfo_get_clk(), 1);
+  neorv32_aux_delay_ms(neorv32_sysinfo_clockspeed(), 1);
 }
-
-
-/*--------------------------------------------------------------------------
-
-   Module Private Functions
-
----------------------------------------------------------------------------*/
 
 /* Definitions for MMC/SDC command */
 #define CMD0   (0x40+0)  /* GO_IDLE_STATE */
@@ -92,13 +85,6 @@ static BYTE send_cmd (
   return res; /* Return with the response value */
 }
 
-
-/*--------------------------------------------------------------------------
-
-   Public Functions
-
----------------------------------------------------------------------------*/
-
 /*-----------------------------------------------------------------------*/
 /* Initialize Disk Drive                                                 */
 /*-----------------------------------------------------------------------*/
@@ -143,7 +129,6 @@ DSTATUS disk_initialize (void)
 
   return ty ? 0 : STA_NOINIT;
 }
-
 
 /*-----------------------------------------------------------------------*/
 /* Read partial sector                                                   */
@@ -201,7 +186,6 @@ DRESULT disk_readp (
 
   return res;
 }
-
 
 /*-----------------------------------------------------------------------*/
 /* Write partial sector                                                  */

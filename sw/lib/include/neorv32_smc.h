@@ -85,8 +85,8 @@ void     neorv32_smc_setup(int dual, int msize, int cdiv, int rwait, uint8_t rcm
 int      neorv32_smc_busy(void);
 void     neorv32_smc_pins_enable(void);
 void     neorv32_smc_pins_disable(void);
-uint32_t neorv32_smc_get_clockspeed(void);
-uint32_t neorv32_smc_get_baseaddr(void);
+uint32_t neorv32_smc_clockspeed(void);
+uint32_t neorv32_smc_baseaddr(void);
 /**@}*/
 
 #endif // NEORV32_SMC_H
