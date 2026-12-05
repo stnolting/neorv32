@@ -28,6 +28,7 @@ mimpid = 0x01040312 -> Version 01.04.03.12 -> v1.4.3.12
 
 | Date | Version | Comment | Ticket |
 |:----:|:-------:|:--------|:------:|
+| 02.12.2026 | 1.13.8.8 | rework register file module to make it compliant with both regular and floating point logic | [#1703](https://github.com/stnolting/neorv32/pull/1703) |
 | 29.11.2026 | 1.13.8.7 | :warning: rework SPI and SDI modules | [#1708](https://github.com/stnolting/neorv32/pull/1708) |
 | 28.11.2026 | 1.13.8.6 | CFU: add context status; `mstatus` CSR: add `XS` and `SD` bits | [#1706](https://github.com/stnolting/neorv32/pull/1706) |
 | 22.11.2026 | 1.13.8.5 | HPMs: add i-cache and d-cache miss events (for runtime cache performance benchmarking) | [#1701](https://github.com/stnolting/neorv32/pull/1701) |

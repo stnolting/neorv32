@@ -20,7 +20,7 @@ package neorv32_package is
 
   -- Architecture Constants -----------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  constant hw_version_c  : std_ulogic_vector(31 downto 0) := x"01130807"; -- hardware version
+  constant hw_version_c  : std_ulogic_vector(31 downto 0) := x"01130808"; -- hardware version
   constant int_bus_tmo_c : natural := 16; -- internal bus timeout window; has to be a power of two
   constant alu_cp_tmo_c  : natural := 9;  -- log2 of max ALU co-processor execution cycles
 
@@ -1267,8 +1267,10 @@ package neorv32_package is
   component neorv32_cpu_regfile
   generic (
     AWIDTH  : natural range 4 to 5;
+    DWIDTH  : natural;
     ARCHSEL : natural range 0 to 3;
-    RS3_EN  : boolean
+    RS3_EN  : boolean;
+    R0_ZERO : boolean
   );
   port (
     clk_i      : in  std_ulogic;
@@ -1276,13 +1278,13 @@ package neorv32_package is
     zero_i     : in  std_ulogic;
     rd_we_i    : in  std_ulogic;
     rd_addr_i  : in  std_ulogic_vector(4 downto 0);
-    rd_data_i  : in  std_ulogic_vector(31 downto 0);
+    rd_data_i  : in  std_ulogic_vector(DWIDTH-1 downto 0);
     rs1_addr_i : in  std_ulogic_vector(4 downto 0);
-    rs1_data_o : out std_ulogic_vector(31 downto 0);
+    rs1_data_o : out std_ulogic_vector(DWIDTH-1 downto 0);
     rs2_addr_i : in  std_ulogic_vector(4 downto 0);
-    rs2_data_o : out std_ulogic_vector(31 downto 0);
+    rs2_data_o : out std_ulogic_vector(DWIDTH-1 downto 0);
     rs3_addr_i : in  std_ulogic_vector(4 downto 0);
-    rs3_data_o : out std_ulogic_vector(31 downto 0)
+    rs3_data_o : out std_ulogic_vector(DWIDTH-1 downto 0)
   );
   end component;
 
