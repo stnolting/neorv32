@@ -1054,7 +1054,7 @@ package neorv32_package is
     IO_CFS_EN           : boolean                        := false;
     -- Smart LED interface (NEOLED) --
     IO_NEOLED_EN        : boolean                        := false;
-    IO_NEOLED_TX_FIFO   : natural range 1 to 32768       := 1;
+    IO_NEOLED_FIFO      : natural range 1 to 32768       := 1;
     -- General-Purpose Timer (GPTMR) --
     IO_GPTMR_NUM        : natural range 0 to 16          := 0;
     -- 1-Wire Interface (ONEWIRE) --

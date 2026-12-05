@@ -204,7 +204,7 @@ can be determined via the <<_system_configuration_information_memory_sysinfo, SY
 | `IO_CFS_EN`           | boolean   | false         | Implement CFS.
 4+^| **<<_smart_led_interface_neoled>>**
 | `IO_NEOLED_EN`        | boolean   | false         | Implement NEOLED controller.
-| `IO_NEOLED_TX_FIFO`   | natural   | 1             | TX FIFO depth of the NEOLED controller. Has to be a power of two, min 1, max 32768.
+| `IO_NEOLED_FIFO`      | natural   | 1             | TX FIFO depth of the NEOLED controller. Has to be a power of two, min 1, max 32768.
 4+^| **<<_general_purpose_timer_gptmr>>**
 | `IO_GPTMR_NUM`        | natural   | 0             | Number of individual GPTMR timer slices (0..16).
 4+^| **<<_one_wire_serial_interface_controller_onewire>>**

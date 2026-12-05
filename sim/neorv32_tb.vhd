@@ -370,7 +370,7 @@ begin
     IO_CFS_EN           => true,
     -- Smart LED interface (NEOLED) --
     IO_NEOLED_EN        => true,
-    IO_NEOLED_TX_FIFO   => 8,
+    IO_NEOLED_FIFO      => 8,
     -- General-Purpose Timer (GPTMR) --
     IO_GPTMR_NUM        => 4,
     -- 1-Wire Interface (ONEWIRE) --
