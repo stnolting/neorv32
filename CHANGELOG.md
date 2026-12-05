@@ -16,6 +16,9 @@ which encodes the version as 8x4-bit BCD digits:
 mimpid = 0x01040312 -> Version 01.04.03.12 -> v1.4.3.12
 ```
 
+> [!NOTE]
+> This is a shortened version of the full change log. A link at the end of the list points to older log entries.
+
 ### Version History
 
 * :bug: bug-fix
