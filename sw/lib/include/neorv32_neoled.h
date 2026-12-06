@@ -24,9 +24,9 @@
 /** NEOLED module prototype */
 typedef volatile struct __attribute__((packed,aligned(4))) {
   uint32_t CTRL;   /**< control register (#NEORV32_NEOLED_CTRL_enum) */
-  uint32_t DATA24; /**< data register for 24-bit LED data */
-  uint32_t DATA32; /**< data register for 32-bit LED data */
-  uint32_t STROBE; /**< data register for STROBE command */
+  uint32_t DATA24; /**< send 24-bit LED data */
+  uint32_t DATA32; /**< send 32-bit LED data */
+  uint32_t STROBE; /**< send STROBE command */
 } neorv32_neoled_t;
 
 /** NEOLED module hardware handle (#neorv32_neoled_t) */
@@ -34,21 +34,30 @@ typedef volatile struct __attribute__((packed,aligned(4))) {
 
 /** NEOLED control register bits */
 enum NEORV32_NEOLED_CTRL_enum {
-  NEOLED_CTRL_EN     =  0, /**< NEOLED control register(0)  (r/w): NEOLED global enable */
-  NEOLED_CTRL_PRSC0  =  1, /**< NEOLED control register(1)  (r/w): Clock prescaler select bit, 0 */
-  NEOLED_CTRL_PRSC2  =  3, /**< NEOLED control register(3)  (r/w): Clock prescaler select bit, 2 */
-  NEOLED_CTRL_T_TOT0 =  4, /**< NEOLED control register(4)  (r/w): pulse-clock ticks per total period, bit 0 */
-  NEOLED_CTRL_T_TOT4 =  8, /**< NEOLED control register(8)  (r/w): pulse-clock ticks per total period, bit 4 */
-  NEOLED_CTRL_T_0H0  =  9, /**< NEOLED control register(9)  (r/w): pulse-clock ticks per ZERO high-time, bit 0 */
-  NEOLED_CTRL_T_0H4  = 13, /**< NEOLED control register(13) (r/w): pulse-clock ticks per ZERO high-time, bit 4 */
-  NEOLED_CTRL_T_1H0  = 14, /**< NEOLED control register(14) (r/w): pulse-clock ticks per ONE high-time, bit 0 */
-  NEOLED_CTRL_T_1H4  = 18, /**< NEOLED control register(18) (r/w): pulse-clock ticks per ONE high-time, bit 4 */
+  NEOLED_CTRL_EN      =  0, /**< NEOLED control register(0) (r/w): global enable */
+  NEOLED_CTRL_IRQ_SEL =  1, /**< NEOLED control register(1) (r/w): interrupt trigger select (#NEORV32_NEOLED_IRQ_SEL_enum) */
 
-  NEOLED_CTRL_FIFO0    = 25, /**< NEOLED control register(25) (r/-): log2(TX FIFO size), bit 0 */
-  NEOLED_CTRL_FIFO3    = 28, /**< NEOLED control register(28) (r/-): log2(TX FIFO size), bit 3 */
-  NEOLED_CTRL_TX_EMPTY = 29, /**< NEOLED control register(29) (r/-): TX FIFO is empty */
-  NEOLED_CTRL_TX_FULL  = 30, /**< NEOLED control register(30) (r/-): TX FIFO is full */
-  NEOLED_CTRL_TX_BUSY  = 31  /**< NEOLED control register(31) (r/-): serial PHY busy or TX FIFO not empty yet */
+  NEOLED_CTRL_PRSC0   =  4, /**< NEOLED control register(4)  (r/w): Clock prescaler select bit, 0 */
+  NEOLED_CTRL_PRSC2   =  6, /**< NEOLED control register(6)  (r/w): Clock prescaler select bit, 2 */
+  NEOLED_CTRL_T_TOT0  =  7, /**< NEOLED control register(7)  (r/w): pulse-clock ticks per total period, bit 0 */
+  NEOLED_CTRL_T_TOT4  = 11, /**< NEOLED control register(11) (r/w): pulse-clock ticks per total period, bit 4 */
+  NEOLED_CTRL_T_0H0   = 12, /**< NEOLED control register(12) (r/w): pulse-clock ticks per ZERO high-time, bit 0 */
+  NEOLED_CTRL_T_0H4   = 16, /**< NEOLED control register(16) (r/w): pulse-clock ticks per ZERO high-time, bit 4 */
+  NEOLED_CTRL_T_1H0   = 17, /**< NEOLED control register(17) (r/w): pulse-clock ticks per ONE high-time, bit 0 */
+  NEOLED_CTRL_T_1H4   = 21, /**< NEOLED control register(21) (r/w): pulse-clock ticks per ONE high-time, bit 4 */
+
+  NEOLED_CTRL_EMPTY   = 24, /**< NEOLED control register(24) (r/-): FIFO is empty */
+  NEOLED_CTRL_HALF    = 25, /**< NEOLED control register(25) (r/-): FIFO is at least half-full */
+  NEOLED_CTRL_FULL    = 26, /**< NEOLED control register(26) (r/-): FIFO is full */
+  NEOLED_CTRL_BUSY    = 27, /**< NEOLED control register(27) (r/-): serial engine busy or FIFO not empty */
+  NEOLED_CTRL_FIFO0   = 28, /**< NEOLED control register(28) (r/-): log2(FIFO size), bit 0 */
+  NEOLED_CTRL_FIFO3   = 31  /**< NEOLED control register(31) (r/-): log2(FIFO size), bit 3 */
+};
+
+/** interrupt select */
+enum NEORV32_NEOLED_IRQ_SEL_enum {
+  NEOLED_IRQ_EMPTY = 0, /**< 0: interrupt if FIFO is empty */
+  NEOLED_IRQ_NHALF = 1  /**< 1: interrupt if FIFO is less than half full */
 };
 /**@}*/
 
@@ -57,18 +66,46 @@ enum NEORV32_NEOLED_CTRL_enum {
  **************************************************************************/
 /**@{*/
 int  neorv32_neoled_available(void);
-void neorv32_neoled_setup(uint32_t prsc, uint32_t t_total, uint32_t t_high_zero, uint32_t t_high_one);
-void neorv32_neoled_setup_ws2812(void);
-void neorv32_neoled_strobe_blocking(void);
-void neorv32_neoled_strobe_nonblocking(void);
-void neorv32_neoled_write32_blocking(uint32_t data);
-void neorv32_neoled_write32_nonblocking(uint32_t data);
-void neorv32_neoled_write24_blocking(uint32_t data);
-void neorv32_neoled_write24_nonblocking(uint32_t data);
+void neorv32_neoled_setup(uint32_t prsc, uint32_t t_total, uint32_t t_high_zero, uint32_t t_high_one, int irq_sel);
+void neorv32_neoled_setup_ws2812(int irq_sel);
 int  neorv32_neoled_fifo_depth(void);
-int  neorv32_neoled_fifo_full(void);
-int  neorv32_neoled_fifo_empty(void);
-int  neorv32_neoled_busy(void);
+void neorv32_neoled_strobe(void);
+void neorv32_neoled_send24(uint32_t data);
+void neorv32_neoled_send32(uint32_t data);
 /**@}*/
+
+/**********************************************************************//**
+ * Send strobe command ("RESET").
+ * @note Non-blocking function.
+ **************************************************************************/
+static inline void __attribute__((always_inline)) neorv32_neoled_strobe_nonblocking(void) {
+  NEORV32_NEOLED->STROBE = 0; // just write any data
+}
+
+/**********************************************************************//**
+ * Send single RGBW data word to NEOLED module.
+ * @note Non-blocking function.
+ * @param[in] 32-bit RGBW data
+ **************************************************************************/
+static inline void __attribute__((always_inline)) neorv32_neoled_send24_nonblocking(uint32_t data) {
+  NEORV32_NEOLED->DATA24 = data;
+}
+
+/**********************************************************************//**
+ * Send single RGB data word to NEOLED module.
+ * @note Non-blocking function.
+ * @param[in] LSB-aligned 24-bit RGBW data (LSB-aligned).
+ **************************************************************************/
+static inline void __attribute__((always_inline)) neorv32_neoled_send32_nonblocking(uint32_t data) {
+  NEORV32_NEOLED->DATA32 = data;
+}
+
+/**********************************************************************//**
+ * Check if FIFO is full.
+ * @return Non-zero if FIFO is full, zero if FIFO is not full.
+ **************************************************************************/
+static inline int __attribute__((always_inline)) neorv32_neoled_full(void) {
+  return (int)((NEORV32_NEOLED->CTRL >> NEOLED_CTRL_FULL) & 1U);
+}
 
 #endif // NEORV32_NEOLED_H
