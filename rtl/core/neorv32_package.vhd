@@ -911,10 +911,8 @@ package neorv32_package is
   constant cnt_event_dcmiss_c   : natural := 10; -- d-cache miss
   constant cnt_event_width_c    : natural := 11; -- length of this list in bits
 
--- **********************************************************************************************************
--- Helper Functions
--- **********************************************************************************************************
-
+  -- Helper Functions -----------------------------------------------------------------------
+  -- -------------------------------------------------------------------------------------------
   function index_size_f     (n : natural                          ) return natural;
   function sel_natural_f    (c : boolean; t, f : natural          ) return natural;
   function sel_suv_f        (c : boolean; t, f : std_ulogic_vector) return std_ulogic_vector;
@@ -1312,7 +1310,7 @@ package body neorv32_package is
 -- Helper Functions
 -- **********************************************************************************************************
 
-  -- Minimal required number of bits to represent <input> numbers ---------------------------
+  -- Minimal required number of bits to represent n states ----------------------------------
   -- -------------------------------------------------------------------------------------------
   function index_size_f(n : natural) return natural is
   begin
