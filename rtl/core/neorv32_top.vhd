@@ -140,7 +140,7 @@ entity neorv32_top is
     IO_CFS_EN           : boolean                        := false;         -- implement custom functions subsystem (CFS)
     -- Smart LED interface (NEOLED) --
     IO_NEOLED_EN        : boolean                        := false;         -- implement NeoPixel-compatible smart LED interface (NEOLED)
-    IO_NEOLED_TX_FIFO   : natural range 1 to 32768       := 1;             -- NEOLED FIFO depth, has to be a power of two
+    IO_NEOLED_FIFO      : natural range 1 to 32768       := 1;             -- NEOLED FIFO depth, has to be a power of two
     -- General-Purpose Timer (GPTMR) --
     IO_GPTMR_NUM        : natural range 0 to 16          := 0;             -- number of GPTMR timer slices to implement (0..16)
     -- 1-Wire Interface (ONEWIRE) --
@@ -1366,13 +1366,13 @@ begin
       firq(FIRQ_TRNG)       <= '0';
     end generate;
 
-    -- Smart LED (WS2811/WS2812) Interface (NEOLED) -------------------------------------------
+    -- Smart LED Interface (NEOLED) -----------------------------------------------------------
     -- -------------------------------------------------------------------------------------------
     neoled_enabled:
     if IO_NEOLED_EN generate
       neoled_inst: entity neorv32.neorv32_neoled
       generic map (
-        FIFO_DEPTH => IO_NEOLED_TX_FIFO
+        FIFO_DEPTH => IO_NEOLED_FIFO
       )
       port map (
         clk_i     => clk_i,

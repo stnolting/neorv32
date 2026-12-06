@@ -29,7 +29,7 @@
 uint32_t hsv2rgb(int h, int v);
 
 /**********************************************************************//**
- * Simple bus-wait helper.
+ * Simple busy-wait helper.
  *
  * @param[in] time_ms Time in ms to wait (unsigned 32-bit).
  **************************************************************************/
@@ -59,15 +59,13 @@ int main() {
   }
 
   // illustrate setup
-  neorv32_uart0_printf("\n\n<<< NEORV32 NeoPixel Controller (NEOLED) Demo Program >>>\n"
-                       "(TM) 'NeoPixel' is a trademark of Adafruit Industries.\n\n"
+  neorv32_uart0_printf("\n\n<<< NEORV32 NeoPixel(TM) Controller (NEOLED) Demo Program >>>\n"
                        "This demo uses the following LED setup:\n"
-                       "NEORV32.neoled_o -> %u RGB-LEDs (WS2812, 24-bit)\n\n", (uint32_t)NUM_LEDS_24BIT);
+                       "NEORV32.neoled_o -> %u 24-bit RGB-LEDs\n\n", (uint32_t)NUM_LEDS_24BIT);
 
-  // use the "neorv32_neoled_setup_ws2812()" setup function here instead the raw "neorv32_neoled_setup()"
-  // neorv32_neoled_setup_ws2812() will configure all timing parameters according to the WS2812 specs.
-  // for the current processor clock speed
-  neorv32_neoled_setup_ws2812();
+  // use "neorv32_neoled_setup_ws2812()" function here instead of the raw "neorv32_neoled_setup()"
+  // to configure all timing parameters according to the WS2812 specs
+  neorv32_neoled_setup_ws2812(NEOLED_IRQ_EMPTY);
 
   // check NEOLED configuration
   neorv32_uart0_printf("Hardware FIFO size: %u entries\n\n", neorv32_neoled_fifo_depth());
@@ -76,25 +74,23 @@ int main() {
   neorv32_uart0_printf("Clearing all LEDs...\n");
   int i;
   for (i=0; i<NUM_LEDS_24BIT; i++) {
-    neorv32_neoled_write24_blocking(0);
+    neorv32_neoled_send24(0);
   }
   delay_ms(500);
 
   // a simple animation example: rotating rainbow
-  // this example uses BLOCKING NEOLED functions that check the FIFO flags before writing new data
-  // non-blocking functions should only be used when checking the FIFO flags (half-full) in advance
-  // (for example using the NEOLED interrupt)
+  // this example uses BLOCKING functions that check the FIFO flags before writing new data
   neorv32_uart0_printf("Starting animation...\n");
 
   int angle = 0, led_id = 0;
   while (1) {
     for (led_id=0; led_id<NUM_LEDS_24BIT; led_id++) {
       // give every LED a different color
-      neorv32_neoled_write24_blocking(hsv2rgb(angle + (360/NUM_LEDS_24BIT) * led_id, MAX_INTENSITY));
+      neorv32_neoled_send24(hsv2rgb(angle + (360/NUM_LEDS_24BIT) * led_id, MAX_INTENSITY));
     }
     angle++; // rotation increment per frame
 
-    neorv32_neoled_strobe_blocking(); // send strobe ("RESET") command
+    neorv32_neoled_strobe(); // send strobe ("RESET") command
     delay_ms(10); // delay between frames
   }
 

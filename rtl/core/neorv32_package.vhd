@@ -20,7 +20,7 @@ package neorv32_package is
 
   -- Architecture Constants -----------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  constant hw_version_c  : std_ulogic_vector(31 downto 0) := x"01130808"; -- hardware version
+  constant hw_version_c  : std_ulogic_vector(31 downto 0) := x"01130809"; -- hardware version
   constant int_bus_tmo_c : natural := 16; -- internal bus timeout window; has to be a power of two
   constant alu_cp_tmo_c  : natural := 9;  -- log2 of max ALU co-processor execution cycles
 
@@ -1054,7 +1054,7 @@ package neorv32_package is
     IO_CFS_EN           : boolean                        := false;
     -- Smart LED interface (NEOLED) --
     IO_NEOLED_EN        : boolean                        := false;
-    IO_NEOLED_TX_FIFO   : natural range 1 to 32768       := 1;
+    IO_NEOLED_FIFO      : natural range 1 to 32768       := 1;
     -- General-Purpose Timer (GPTMR) --
     IO_GPTMR_NUM        : natural range 0 to 16          := 0;
     -- 1-Wire Interface (ONEWIRE) --

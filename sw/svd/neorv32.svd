@@ -1534,51 +1534,64 @@
             <field>
               <name>NEOLED_CTRL_EN</name>
               <bitRange>[0:0]</bitRange>
-              <description>NEOLED enable flag</description>
+              <description>Module enable</description>
             </field>
             <field>
+              <name>NEOLED_CTRL_IRQ_SEL</name>
+              <bitRange>[1:1]</bitRange>
+              <description>Interrupt trigger select</description>
+            </field>
+
+            <field>
               <name>NEOLED_CTRL_PRSC</name>
-              <bitRange>[3:1]</bitRange>
+              <bitRange>[6:4]</bitRange>
               <description>Clock prescaler select</description>
             </field>
             <field>
               <name>NEOLED_CTRL_T_TOT</name>
-              <bitRange>[8:4]</bitRange>
+              <bitRange>[11:7]</bitRange>
               <description>pulse-clock ticks per total period bit</description>
             </field>
             <field>
               <name>NEOLED_CTRL_T_0H</name>
-              <bitRange>[13:9]</bitRange>
+              <bitRange>[16:12]</bitRange>
               <description>pulse-clock ticks per ZERO high-time</description>
             </field>
             <field>
               <name>NEOLED_CTRL_T_1H</name>
-              <bitRange>[18:14]</bitRange>
+              <bitRange>[21:17]</bitRange>
               <description>pulse-clock ticks per ONE high-time</description>
             </field>
+
             <field>
-              <name>NEOLED_CTRL_FIFO</name>
-              <bitRange>[28:25]</bitRange>
+              <name>NEOLED_CTRL_EMPTY</name>
+              <bitRange>[24:24]</bitRange>
               <access>read-only</access>
-              <description>log2(TX FIFO size)</description>
+              <description>FIFO is empty</description>
             </field>
             <field>
-              <name>NEOLED_CTRL_TX_EMPTY</name>
-              <bitRange>[29:29]</bitRange>
+              <name>NEOLED_CTRL_HALF</name>
+              <bitRange>[25:25]</bitRange>
               <access>read-only</access>
-              <description>TX FIFO is empty</description>
+              <description>FIFO is at least half full</description>
             </field>
             <field>
-              <name>NEOLED_CTRL_TX_FULL</name>
-              <bitRange>[30:30]</bitRange>
+              <name>NEOLED_CTRL_FULL</name>
+              <bitRange>[26:26]</bitRange>
               <access>read-only</access>
-              <description>TX FIFO is full</description>
+              <description>FIFO is full</description>
             </field>
             <field>
               <name>NEOLED_CTRL_TX_BUSY</name>
-              <bitRange>[31:31]</bitRange>
+              <bitRange>[27:27]</bitRange>
               <access>read-only</access>
               <description>busy flag</description>
+            </field>
+            <field>
+              <name>NEOLED_CTRL_FIFO</name>
+              <bitRange>[31:28]</bitRange>
+              <access>read-only</access>
+              <description>log2(FIFO depth)</description>
             </field>
           </fields>
         </register>
@@ -1596,7 +1609,7 @@
         </register>
         <register>
           <name>STROBE</name>
-          <description>Write any value to send STROBE command</description>
+          <description>Write any value to send strobe/reset command</description>
           <access>write-only</access>
           <addressOffset>0x0C</addressOffset>
         </register>
