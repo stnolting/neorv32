@@ -101,11 +101,35 @@ static inline void __attribute__((always_inline)) neorv32_neoled_send32_nonblock
 }
 
 /**********************************************************************//**
+ * Check if FIFO is empty.
+ * @return Non-zero if FIFO is empty, zero if FIFO is not empty.
+ **************************************************************************/
+static inline int __attribute__((always_inline)) neorv32_neoled_empty(void) {
+  return (int)((NEORV32_NEOLED->CTRL >> NEOLED_CTRL_EMPTY) & 1U);
+}
+
+/**********************************************************************//**
+ * Check if FIFO is at least half full.
+ * @return Non-zero if FIFO is at least half full, zero if FIFO is not.
+ **************************************************************************/
+static inline int __attribute__((always_inline)) neorv32_neoled_half(void) {
+  return (int)((NEORV32_NEOLED->CTRL >> NEOLED_CTRL_HALF) & 1U);
+}
+
+/**********************************************************************//**
  * Check if FIFO is full.
  * @return Non-zero if FIFO is full, zero if FIFO is not full.
  **************************************************************************/
 static inline int __attribute__((always_inline)) neorv32_neoled_full(void) {
   return (int)((NEORV32_NEOLED->CTRL >> NEOLED_CTRL_FULL) & 1U);
+}
+
+/**********************************************************************//**
+ * Check if serial engine is busy.
+ * @return Non-zero if busy, zero if not busy.
+ **************************************************************************/
+static inline int __attribute__((always_inline)) neorv32_neoled_busy(void) {
+  return (int)((NEORV32_NEOLED->CTRL >> NEOLED_CTRL_BUSY) & 1U);
 }
 
 #endif // NEORV32_NEOLED_H
