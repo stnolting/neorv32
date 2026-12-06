@@ -1152,7 +1152,7 @@ int main() {
   }
 
   // ----------------------------------------------------------
-  // Test immediate interrupt entry [#1682]
+  // Test immediate interrupt entry (#1682)
   // ----------------------------------------------------------
   PRINT("[%i] IRQ entry timing ", cnt_test);
 
@@ -1696,12 +1696,12 @@ int main() {
     cnt_test++;
 
     // configure NEOLED
-    neorv32_neoled_setup(CLK_PRSC_8, 0, 0, 0);
+    neorv32_neoled_setup_ws2812(NEOLED_IRQ_EMPTY);
 
     // program data sequence
-    neorv32_neoled_write24_nonblocking(0x00123456);
-    neorv32_neoled_write32_nonblocking(0xab12cd78);
-    neorv32_neoled_write32_nonblocking(0xcdef0088);
+    neorv32_neoled_send24_nonblocking(0x00abcdef);
+    neorv32_neoled_send32_nonblocking(0x12345678);
+    neorv32_neoled_strobe_nonblocking();
 
     // enable fast interrupt
     neorv32_cpu_csr_write(CSR_MIE, 1 << NEOLED_FIRQ_ENABLE);
@@ -1710,9 +1710,7 @@ int main() {
     neorv32_cpu_sleep();
     neorv32_cpu_csr_write(CSR_MIE, 0);
 
-    if ((neorv32_cpu_csr_read(CSR_MCAUSE) ==NEOLED_TRAP_CODE) &&
-        (neorv32_neoled_fifo_empty() != 0) &&
-        (neorv32_neoled_busy() == 0)) {
+    if ((neorv32_cpu_csr_read(CSR_MCAUSE) == NEOLED_TRAP_CODE) && (neorv32_neoled_empty())) {
       test_ok();
     }
     else {

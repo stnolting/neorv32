@@ -123,7 +123,6 @@ void neorv32_neoled_send24(uint32_t data) {
   neorv32_neoled_send24_nonblocking(data);
 }
 
-
 /**********************************************************************//**
  * Send single RGBW data word to NEOLED module.
  * @param[in] 32-bit RGBW data
