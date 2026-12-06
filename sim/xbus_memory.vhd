@@ -52,7 +52,7 @@ architecture xbus_memory_rtl of xbus_memory is
     mem_v := (others => (others => '0'));
     if (file_name /= "") then
       if (byte_sel = 0) then -- only print once
-        report "[xbus_memory] Initializing memory from file '" & file_name & "'" severity warning;
+        report "[xbus_memory] Initializing memory from file '" & file_name & "'" severity note;
       end if;
       file_open(hex_file, file_name, read_mode);
       index_v := 0;
