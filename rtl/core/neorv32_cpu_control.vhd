@@ -337,12 +337,12 @@ begin
 
             -- ALU core operation --
             case funct3_v is
-              when funct3_sadd_c => ctrl_nxt.alu_op <= alu_op_add_c; -- ADD(I), SUB
-              when funct3_slt_c  => ctrl_nxt.alu_op <= alu_op_slt_c; -- SLT(I)
-              when funct3_sltu_c => ctrl_nxt.alu_op <= alu_op_slt_c; -- SLTU(I)
-              when funct3_xor_c  => ctrl_nxt.alu_op <= alu_op_xor_c; -- XOR(I)
-              when funct3_or_c   => ctrl_nxt.alu_op <= alu_op_or_c;  -- OR(I)
-              when funct3_and_c  => ctrl_nxt.alu_op <= alu_op_and_c; -- AND(I)
+              when funct3_sadd_c => ctrl_nxt.alu_op <= alu_op_add_c;
+              when funct3_slt_c  => ctrl_nxt.alu_op <= alu_op_slt_c;
+              when funct3_sltu_c => ctrl_nxt.alu_op <= alu_op_slt_c;
+              when funct3_xor_c  => ctrl_nxt.alu_op <= alu_op_xor_c;
+              when funct3_or_c   => ctrl_nxt.alu_op <= alu_op_or_c;
+              when funct3_and_c  => ctrl_nxt.alu_op <= alu_op_and_c;
               when others        => ctrl_nxt.alu_op <= alu_op_zero_c;
             end case;
 
@@ -430,10 +430,10 @@ begin
       when S_FENCE => -- wait for fences to complete
       -- ------------------------------------------------------------
         if (fenced = '1') then
-          if (exec.ir(instr_funct3_lsb_c) = '1') then
-            exec_nxt.state <= S_RESTART; -- fence.i: reset instruction fetch & IPB via branch to next-PC
-          else
-            exec_nxt.state <= S_DISPATCH; -- fence
+          if (exec.ir(instr_funct3_lsb_c) = '1') then -- fence.i
+            exec_nxt.state <= S_RESTART; -- reset instruction fetch & IPB via branch to next-PC
+          else -- fence
+            exec_nxt.state <= S_DISPATCH;
           end if;
         end if;
 
@@ -958,6 +958,10 @@ begin
   -- exception program counter: async. interrupt or sync. exception? --
   epc <= exec.pc2 when (ecause(6) = '1') else exec.pc;
 
+  -- ****************************************************************************************************************************
+  -- On-Chip Debugger: CPU Debug-Mode
+  -- ****************************************************************************************************************************
+
   -- Debug-Mode Control ---------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   debug_mode_enabled:
@@ -999,7 +1003,7 @@ begin
   -- Debug Control and Status Register (dcsr) - Read-Back -----------------------------------
   -- -------------------------------------------------------------------------------------------
   dcsr_rdata(31 downto 28) <= "0100"; -- xdebugver: external debug support compatible to spec. version 1.0
-  dcsr_rdata(27 downto 16) <= (others => '0'); -- reserved
+  dcsr_rdata(27 downto 16) <= (others => '0'); -- not implemented
   dcsr_rdata(15)           <= csr.dcsr_ebreakm; -- ebreakm: what happens on ebreak in m-mode? (normal trap OR debug-enter)
   dcsr_rdata(14)           <= '0'; -- reserved
   dcsr_rdata(13)           <= '0'; -- ebreaks: supervisor mode not implemented
@@ -1008,7 +1012,7 @@ begin
   dcsr_rdata(10)           <= '1'; -- stopcount: standard counters and HPMs are stopped when in debug mode
   dcsr_rdata(9)            <= '0'; -- stoptime: timers increment as usual
   dcsr_rdata(8 downto 6)   <= csr.dcsr_cause; -- debug mode entry cause
-  dcsr_rdata(5)            <= '0'; -- reserved
+  dcsr_rdata(5)            <= '0'; -- v: virtualization not supported
   dcsr_rdata(4)            <= '1'; -- mprven: mstatus.mprv is also evaluated in debug mode
   dcsr_rdata(3)            <= '0'; -- nmip: no pending non-maskable interrupt
   dcsr_rdata(2)            <= csr.dcsr_step; -- step: single-step mode
