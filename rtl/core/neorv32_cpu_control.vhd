@@ -863,7 +863,7 @@ begin
       irq_buf(irq_mei_irq_c) <= (irq_pnd(irq_mei_irq_c) and csr.mie_mei) or (env_pend and irq_buf(irq_mei_irq_c));
       irq_buf(irq_mti_irq_c) <= (irq_pnd(irq_mti_irq_c) and csr.mie_mti) or (env_pend and irq_buf(irq_mti_irq_c));
       for i in 0 to 15 loop
-        irq_buf(irq_firq_0_c+i) <= (irq_pnd(irq_firq_0_c+i) and csr.mie_firq(i)) or (env_pend and irq_buf(irq_firq_0_c+i));
+        irq_buf(irq_firq0_c+i) <= (irq_pnd(irq_firq0_c+i) and csr.mie_firq(i)) or (env_pend and irq_buf(irq_firq0_c+i));
       end loop;
       -- exception buffer: accumulate exception requests; clear all requests at once when trap environment starts --
       exc_buf(exc_iaccess_c) <= (exc_buf(exc_iaccess_c) or instr_be)              and (not env_enter);
@@ -905,7 +905,7 @@ begin
 
   -- any system interrupt? --
   irq_fire(0) <= '1' when
-    (or_reduce_f(irq_buf(irq_firq_15_c downto irq_msi_irq_c)) = '1') and -- pending system IRQ
+    (or_reduce_f(irq_buf(irq_firq15_c downto irq_msi_irq_c)) = '1') and -- pending system IRQ
     ((csr.mstatus_mie = '1') or (csr.prv_level = priv_mode_u_c)) and -- IRQ only when in M-mode and MIE=1 OR when in U-mode
     (debug_ctrl.run = '0') and (csr.dcsr_step = '0') else '0'; -- no system IRQs when in debug-mode / during single-stepping
 
@@ -931,22 +931,22 @@ begin
     trap_db_brkp_c when (exc_buf(exc_db_brkp_c) = '1') and RISCV_ISA_Sdext  else -- breakpoint
     trap_db_step_c when (exc_buf(exc_db_step_c) = '1') and RISCV_ISA_Sdext  else -- single stepping
     -- NEORV32-specific fast interrupts --
-    trap_firq0_c   when (irq_buf(irq_firq_0_c)  = '1') else -- fast interrupt channel 0
-    trap_firq1_c   when (irq_buf(irq_firq_1_c)  = '1') else -- fast interrupt channel 1
-    trap_firq2_c   when (irq_buf(irq_firq_2_c)  = '1') else -- fast interrupt channel 2
-    trap_firq3_c   when (irq_buf(irq_firq_3_c)  = '1') else -- fast interrupt channel 3
-    trap_firq4_c   when (irq_buf(irq_firq_4_c)  = '1') else -- fast interrupt channel 4
-    trap_firq5_c   when (irq_buf(irq_firq_5_c)  = '1') else -- fast interrupt channel 5
-    trap_firq6_c   when (irq_buf(irq_firq_6_c)  = '1') else -- fast interrupt channel 6
-    trap_firq7_c   when (irq_buf(irq_firq_7_c)  = '1') else -- fast interrupt channel 7
-    trap_firq8_c   when (irq_buf(irq_firq_8_c)  = '1') else -- fast interrupt channel 8
-    trap_firq9_c   when (irq_buf(irq_firq_9_c)  = '1') else -- fast interrupt channel 9
-    trap_firq10_c  when (irq_buf(irq_firq_10_c) = '1') else -- fast interrupt channel 10
-    trap_firq11_c  when (irq_buf(irq_firq_11_c) = '1') else -- fast interrupt channel 11
-    trap_firq12_c  when (irq_buf(irq_firq_12_c) = '1') else -- fast interrupt channel 12
-    trap_firq13_c  when (irq_buf(irq_firq_13_c) = '1') else -- fast interrupt channel 13
-    trap_firq14_c  when (irq_buf(irq_firq_14_c) = '1') else -- fast interrupt channel 14
-    trap_firq15_c  when (irq_buf(irq_firq_15_c) = '1') else -- fast interrupt channel 15
+    trap_firq0_c   when (irq_buf(irq_firq0_c)   = '1') else -- fast interrupt channel 0
+    trap_firq1_c   when (irq_buf(irq_firq1_c)   = '1') else -- fast interrupt channel 1
+    trap_firq2_c   when (irq_buf(irq_firq2_c)   = '1') else -- fast interrupt channel 2
+    trap_firq3_c   when (irq_buf(irq_firq3_c)   = '1') else -- fast interrupt channel 3
+    trap_firq4_c   when (irq_buf(irq_firq4_c)   = '1') else -- fast interrupt channel 4
+    trap_firq5_c   when (irq_buf(irq_firq5_c)   = '1') else -- fast interrupt channel 5
+    trap_firq6_c   when (irq_buf(irq_firq6_c)   = '1') else -- fast interrupt channel 6
+    trap_firq7_c   when (irq_buf(irq_firq7_c)   = '1') else -- fast interrupt channel 7
+    trap_firq8_c   when (irq_buf(irq_firq8_c)   = '1') else -- fast interrupt channel 8
+    trap_firq9_c   when (irq_buf(irq_firq9_c)   = '1') else -- fast interrupt channel 9
+    trap_firq10_c  when (irq_buf(irq_firq10_c)  = '1') else -- fast interrupt channel 10
+    trap_firq11_c  when (irq_buf(irq_firq11_c)  = '1') else -- fast interrupt channel 11
+    trap_firq12_c  when (irq_buf(irq_firq12_c)  = '1') else -- fast interrupt channel 12
+    trap_firq13_c  when (irq_buf(irq_firq13_c)  = '1') else -- fast interrupt channel 13
+    trap_firq14_c  when (irq_buf(irq_firq14_c)  = '1') else -- fast interrupt channel 14
+    trap_firq15_c  when (irq_buf(irq_firq15_c)  = '1') else -- fast interrupt channel 15
     -- standard RISC-V interrupts --
     trap_mei_c     when (irq_buf(irq_mei_irq_c) = '1') else -- machine external interrupt (MEI)
     trap_msi_c     when (irq_buf(irq_msi_irq_c) = '1') else -- machine software interrupt (MSI)
@@ -1288,7 +1288,7 @@ begin
             csr_rdata(3)  <= irq_pnd(irq_msi_irq_c);
             csr_rdata(7)  <= irq_pnd(irq_mti_irq_c);
             csr_rdata(11) <= irq_pnd(irq_mei_irq_c);
-            csr_rdata(31 downto 16) <= irq_pnd(irq_firq_15_c downto irq_firq_0_c);
+            csr_rdata(31 downto 16) <= irq_pnd(irq_firq15_c downto irq_firq0_c);
 
           -- --------------------------------------------------------------------
           -- machine information
