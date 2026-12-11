@@ -858,10 +858,10 @@ begin
       irq_pnd(irq_firq15_c downto irq_firq0_c)    <= irq_fast_i;
       irq_pnd(irq_mei_irq_c downto irq_msi_irq_c) <= irq_machine_i;
       -- interrupt buffer: local feedback to ensure requests stay active until trap environment has started --
-      irq_buf(irq_db_halt_c) <=  irq_pnd(irq_db_halt_c)                  or (env_pend and irq_buf(irq_db_halt_c));
-      irq_buf(irq_msi_irq_c) <= (irq_pnd(irq_msi_irq_c) and csr.mie_msi) or (env_pend and irq_buf(irq_msi_irq_c));
-      irq_buf(irq_mei_irq_c) <= (irq_pnd(irq_mei_irq_c) and csr.mie_mei) or (env_pend and irq_buf(irq_mei_irq_c));
-      irq_buf(irq_mti_irq_c) <= (irq_pnd(irq_mti_irq_c) and csr.mie_mti) or (env_pend and irq_buf(irq_mti_irq_c));
+      irq_buf(irq_db_halt_c) <= (irq_pnd(irq_db_halt_c) and (not debug_ctrl.run)) or (env_pend and irq_buf(irq_db_halt_c));
+      irq_buf(irq_msi_irq_c) <= (irq_pnd(irq_msi_irq_c) and csr.mie_msi)          or (env_pend and irq_buf(irq_msi_irq_c));
+      irq_buf(irq_mei_irq_c) <= (irq_pnd(irq_mei_irq_c) and csr.mie_mei)          or (env_pend and irq_buf(irq_mei_irq_c));
+      irq_buf(irq_mti_irq_c) <= (irq_pnd(irq_mti_irq_c) and csr.mie_mti)          or (env_pend and irq_buf(irq_mti_irq_c));
       for i in 0 to 15 loop
         irq_buf(irq_firq0_c+i) <= (irq_pnd(irq_firq0_c+i) and csr.mie_firq(i)) or (env_pend and irq_buf(irq_firq0_c+i));
       end loop;
