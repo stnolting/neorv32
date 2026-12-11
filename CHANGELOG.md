@@ -31,6 +31,7 @@ mimpid = 0x01040312 -> Version 01.04.03.12 -> v1.4.3.12
 
 | Date | Version | Comment | Ticket |
 |:----:|:-------:|:--------|:------:|
+| 11.12.2026 | 1.13.9.1 | minor rtl edits and cleanups | [#1723](https://github.com/stnolting/neorv32/pull/1723) |
 | 06.12.2026 | [**1.13.9**](https://github.com/stnolting/neorv32/releases/tag/v1.13.9) | :rocket: **New release** | |
 | 06.12.2026 | 1.13.8.9 | :warning: rework NEOLED module | [#1717](https://github.com/stnolting/neorv32/pull/1717) |
 | 02.12.2026 | 1.13.8.8 | rework register file module to make it compliant with both regular and floating point logic | [#1703](https://github.com/stnolting/neorv32/pull/1703) |
