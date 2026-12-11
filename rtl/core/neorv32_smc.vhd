@@ -57,22 +57,22 @@ architecture neorv32_smc_rtl of neorv32_smc is
   constant log2_fifo_size_c : natural := sel_natural_f(BURST_EN, index_size_f(BURST_SIZE/4), 0);
 
   -- CSR0 register layout --
-  constant csr0_enable_c    : natural :=  0; -- r/w: SMC enable
-  constant csr0_ioen_c      : natural :=  1; -- r/w: smc_ioen_o IO pin-enable
---constant csr0_mode_c      : natural :=  2; -- r/w: mode: 0=SPI, 1=QPI [TODO]
-  constant csr0_dual_c      : natural :=  3; -- r/w: dual-memory mode enable
-  constant csr0_busy_c      : natural :=  4; -- r/-: SMC busy
+  constant csr0_enable_c : natural :=  0; -- r/w: SMC enable
+  constant csr0_ioen_c   : natural :=  1; -- r/w: smc_ioen_o IO pin-enable
+--constant csr0_mode_c   : natural :=  2; -- r/w: mode: 0=SPI, 1=QPI [TODO]
+  constant csr0_dual_c   : natural :=  3; -- r/w: dual-memory mode enable
+  constant csr0_busy_c   : natural :=  4; -- r/-: SMC busy
   --
-  constant csr0_msize_lsb_c : natural :=  7; -- r/w: memory size select, 2-bit, LSB
-  constant csr0_msize_msb_c : natural :=  8; -- r/w: memory size select, 2-bit, MSB
-  constant csr0_cdiv_lsb_c  : natural :=  9; -- r/w: clock divider, 3-bit, LSB
-  constant csr0_cdiv_msb_c  : natural := 11; -- r/w: clock divider, 3-bit, MSB
-  constant csr0_rwait_lsb_c : natural := 12; -- r/w: read access wait/dummy cycles, 4-bit, LSB
-  constant csr0_rwait_msb_c : natural := 15; -- r/w: read access wait/dummy cycles, 4-bit, MSB
-  constant csr0_rcmd_lsb_c  : natural := 16; -- r/w: memory read command, 8-bit, LSB
-  constant csr0_rcmd_msb_c  : natural := 23; -- r/w: memory read command, 8-bit, MSB
-  constant csr0_wcmd_lsb_c  : natural := 24; -- r/w: memory write command, 8bit, LSB
-  constant csr0_wcmd_msb_c  : natural := 31; -- r/w: memory write command, 8bit, MSB
+  constant csr0_msize0_c : natural :=  7; -- r/w: memory size select, 2-bit, LSB
+  constant csr0_msize1_c : natural :=  8; -- r/w: memory size select, 2-bit, MSB
+  constant csr0_cdiv0_c  : natural :=  9; -- r/w: clock divider, 3-bit, LSB
+  constant csr0_cdiv2_c  : natural := 11; -- r/w: clock divider, 3-bit, MSB
+  constant csr0_rwait0_c : natural := 12; -- r/w: read access wait/dummy cycles, 4-bit, LSB
+  constant csr0_rwait3_c : natural := 15; -- r/w: read access wait/dummy cycles, 4-bit, MSB
+  constant csr0_rcmd0_c  : natural := 16; -- r/w: memory read command, 8-bit, LSB
+  constant csr0_rcmd7_c  : natural := 23; -- r/w: memory read command, 8-bit, MSB
+  constant csr0_wcmd0_c  : natural := 24; -- r/w: memory write command, 8bit, LSB
+  constant csr0_wcmd7_c  : natural := 31; -- r/w: memory write command, 8bit, MSB
 
   -- configuration registers --
   type csr_t is record
@@ -205,11 +205,11 @@ begin
           csr.enable <= ctrl_req_i.data(csr0_enable_c);
           csr.ioen   <= ctrl_req_i.data(csr0_ioen_c);
           csr.dual   <= ctrl_req_i.data(csr0_dual_c);
-          csr.msize  <= ctrl_req_i.data(csr0_msize_msb_c downto csr0_msize_lsb_c);
-          csr.cdiv   <= ctrl_req_i.data(csr0_cdiv_msb_c  downto csr0_cdiv_lsb_c);
-          csr.rwait  <= ctrl_req_i.data(csr0_rwait_msb_c downto csr0_rwait_lsb_c);
-          csr.cmd_rd <= ctrl_req_i.data(csr0_rcmd_msb_c  downto csr0_rcmd_lsb_c);
-          csr.cmd_wr <= ctrl_req_i.data(csr0_wcmd_msb_c  downto csr0_wcmd_lsb_c);
+          csr.msize  <= ctrl_req_i.data(csr0_msize1_c downto csr0_msize0_c);
+          csr.cdiv   <= ctrl_req_i.data(csr0_cdiv2_c  downto csr0_cdiv0_c);
+          csr.rwait  <= ctrl_req_i.data(csr0_rwait3_c downto csr0_rwait0_c);
+          csr.cmd_rd <= ctrl_req_i.data(csr0_rcmd7_c  downto csr0_rcmd0_c);
+          csr.cmd_wr <= ctrl_req_i.data(csr0_wcmd7_c  downto csr0_wcmd0_c);
         else -- CSR1
           csr.icmd <= ctrl_req_i.data(23 downto 0);
         end if;
@@ -223,15 +223,15 @@ begin
     ctrl_rdata <= (others => '0');
     if (ctrl_rden = '1') then -- output gating
       if (ctrl_req_i.addr(2) = '0') then -- CSR0
-        ctrl_rdata(csr0_enable_c)                            <= csr.enable;
-        ctrl_rdata(csr0_ioen_c)                              <= csr.ioen;
-        ctrl_rdata(csr0_dual_c)                              <= csr.dual;
-        ctrl_rdata(csr0_busy_c)                              <= busy;
-        ctrl_rdata(csr0_msize_msb_c downto csr0_msize_lsb_c) <= csr.msize;
-        ctrl_rdata(csr0_cdiv_msb_c  downto csr0_cdiv_lsb_c)  <= csr.cdiv;
-        ctrl_rdata(csr0_rwait_msb_c downto csr0_rwait_lsb_c) <= csr.rwait;
-        ctrl_rdata(csr0_rcmd_msb_c  downto csr0_rcmd_lsb_c)  <= csr.cmd_rd;
-        ctrl_rdata(csr0_wcmd_msb_c  downto csr0_wcmd_lsb_c)  <= csr.cmd_wr;
+        ctrl_rdata(csr0_enable_c)                      <= csr.enable;
+        ctrl_rdata(csr0_ioen_c)                        <= csr.ioen;
+        ctrl_rdata(csr0_dual_c)                        <= csr.dual;
+        ctrl_rdata(csr0_busy_c)                        <= busy;
+        ctrl_rdata(csr0_msize1_c downto csr0_msize0_c) <= csr.msize;
+        ctrl_rdata(csr0_cdiv2_c  downto csr0_cdiv0_c)  <= csr.cdiv;
+        ctrl_rdata(csr0_rwait3_c downto csr0_rwait0_c) <= csr.rwait;
+        ctrl_rdata(csr0_rcmd7_c  downto csr0_rcmd0_c)  <= csr.cmd_rd;
+        ctrl_rdata(csr0_wcmd7_c  downto csr0_wcmd0_c)  <= csr.cmd_wr;
       else -- CSR1
         ctrl_rdata(23 downto 0)  <= csr.icmd;
         ctrl_rdata(31 downto 28) <= MEM_BASE(31 downto 28);
