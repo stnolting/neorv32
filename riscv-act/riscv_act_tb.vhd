@@ -160,7 +160,7 @@ begin
   -- -------------------------------------------------------------------------------------------
   trace_enable:
   if TRACE_EN and (TRACE_LOG /= "") generate
-    neorv32_cpu_trace_simlog_inst: entity neorv32.neorv32_cpu_trace_simlog
+    cpu_trace_simlog_inst: entity neorv32.neorv32_cpu_trace_simlog
     generic map (
       LOG_FILE => TRACE_LOG
     )

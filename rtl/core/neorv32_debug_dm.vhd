@@ -612,7 +612,7 @@ begin
   -- authenticator module --
   authenticator_enabled:
   if AUTHENTICATOR generate
-    neorv32_debug_auth_inst: entity neorv32.neorv32_debug_auth
+    debug_auth_inst: entity neorv32.neorv32_debug_auth
     port map (
       -- global control --
       clk_i    => clk_i,

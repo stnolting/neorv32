@@ -20,7 +20,7 @@ package neorv32_package is
 
   -- Architecture Constants -----------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  constant hw_version_c  : std_ulogic_vector(31 downto 0) := x"01130900"; -- hardware version
+  constant hw_version_c  : std_ulogic_vector(31 downto 0) := x"01130901"; -- hardware version
   constant int_bus_tmo_c : natural := 16; -- internal bus timeout window; has to be a power of two
   constant alu_cp_tmo_c  : natural := 9;  -- log2 of max ALU co-processor execution cycles
 
@@ -872,22 +872,22 @@ package neorv32_package is
   constant irq_msi_irq_c : natural :=  0; -- machine software interrupt
   constant irq_mti_irq_c : natural :=  1; -- machine timer interrupt
   constant irq_mei_irq_c : natural :=  2; -- machine external interrupt
-  constant irq_firq_0_c  : natural :=  3; -- fast interrupt channel 0
-  constant irq_firq_1_c  : natural :=  4; -- fast interrupt channel 1
-  constant irq_firq_2_c  : natural :=  5; -- fast interrupt channel 2
-  constant irq_firq_3_c  : natural :=  6; -- fast interrupt channel 3
-  constant irq_firq_4_c  : natural :=  7; -- fast interrupt channel 4
-  constant irq_firq_5_c  : natural :=  8; -- fast interrupt channel 5
-  constant irq_firq_6_c  : natural :=  9; -- fast interrupt channel 6
-  constant irq_firq_7_c  : natural := 10; -- fast interrupt channel 7
-  constant irq_firq_8_c  : natural := 11; -- fast interrupt channel 8
-  constant irq_firq_9_c  : natural := 12; -- fast interrupt channel 9
-  constant irq_firq_10_c : natural := 13; -- fast interrupt channel 10
-  constant irq_firq_11_c : natural := 14; -- fast interrupt channel 11
-  constant irq_firq_12_c : natural := 15; -- fast interrupt channel 12
-  constant irq_firq_13_c : natural := 16; -- fast interrupt channel 13
-  constant irq_firq_14_c : natural := 17; -- fast interrupt channel 14
-  constant irq_firq_15_c : natural := 18; -- fast interrupt channel 15
+  constant irq_firq0_c   : natural :=  3; -- fast interrupt channel 0
+  constant irq_firq1_c   : natural :=  4; -- fast interrupt channel 1
+  constant irq_firq2_c   : natural :=  5; -- fast interrupt channel 2
+  constant irq_firq3_c   : natural :=  6; -- fast interrupt channel 3
+  constant irq_firq4_c   : natural :=  7; -- fast interrupt channel 4
+  constant irq_firq5_c   : natural :=  8; -- fast interrupt channel 5
+  constant irq_firq6_c   : natural :=  9; -- fast interrupt channel 6
+  constant irq_firq7_c   : natural := 10; -- fast interrupt channel 7
+  constant irq_firq8_c   : natural := 11; -- fast interrupt channel 8
+  constant irq_firq9_c   : natural := 12; -- fast interrupt channel 9
+  constant irq_firq10_c  : natural := 13; -- fast interrupt channel 10
+  constant irq_firq11_c  : natural := 14; -- fast interrupt channel 11
+  constant irq_firq12_c  : natural := 15; -- fast interrupt channel 12
+  constant irq_firq13_c  : natural := 16; -- fast interrupt channel 13
+  constant irq_firq14_c  : natural := 17; -- fast interrupt channel 14
+  constant irq_firq15_c  : natural := 18; -- fast interrupt channel 15
   constant irq_db_halt_c : natural := 19; -- enter debug mode via external halt request
   constant irq_width_c   : natural := 20; -- length of this list in bits
 

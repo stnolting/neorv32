@@ -328,7 +328,7 @@ begin
     csr_rdata_o   => csr_rdata,   -- CSR read data
     xcsr_rdata_i  => xcsr_res,    -- external CSR read data
     -- interrupts --
-    irq_dbg_i     => dbi_i,       -- debug mode (halt) request
+    irq_debug_i   => dbi_i,       -- debug mode (halt) request
     irq_machine_i => irq_machine, -- RISC-V interrupts
     irq_fast_i    => firq_i,      -- fast interrupts
     -- load/store unit interface --

@@ -84,7 +84,7 @@ entity neorv32_cpu_control is
     csr_rdata_o   : out std_ulogic_vector(31 downto 0); -- CSR read data
     xcsr_rdata_i  : in  std_ulogic_vector(31 downto 0); -- external CSR read data
     -- interrupts --
-    irq_dbg_i     : in  std_ulogic;                     -- debug mode (halt) request
+    irq_debug_i   : in  std_ulogic;                     -- debug mode (halt) request
     irq_machine_i : in  std_ulogic_vector(2 downto 0);  -- RISC-V interrupts
     irq_fast_i    : in  std_ulogic_vector(15 downto 0); -- fast interrupts
     -- load/store unit interface --
@@ -337,12 +337,12 @@ begin
 
             -- ALU core operation --
             case funct3_v is
-              when funct3_sadd_c => ctrl_nxt.alu_op <= alu_op_add_c; -- ADD(I), SUB
-              when funct3_slt_c  => ctrl_nxt.alu_op <= alu_op_slt_c; -- SLT(I)
-              when funct3_sltu_c => ctrl_nxt.alu_op <= alu_op_slt_c; -- SLTU(I)
-              when funct3_xor_c  => ctrl_nxt.alu_op <= alu_op_xor_c; -- XOR(I)
-              when funct3_or_c   => ctrl_nxt.alu_op <= alu_op_or_c;  -- OR(I)
-              when funct3_and_c  => ctrl_nxt.alu_op <= alu_op_and_c; -- AND(I)
+              when funct3_sadd_c => ctrl_nxt.alu_op <= alu_op_add_c;
+              when funct3_slt_c  => ctrl_nxt.alu_op <= alu_op_slt_c;
+              when funct3_sltu_c => ctrl_nxt.alu_op <= alu_op_slt_c;
+              when funct3_xor_c  => ctrl_nxt.alu_op <= alu_op_xor_c;
+              when funct3_or_c   => ctrl_nxt.alu_op <= alu_op_or_c;
+              when funct3_and_c  => ctrl_nxt.alu_op <= alu_op_and_c;
               when others        => ctrl_nxt.alu_op <= alu_op_zero_c;
             end case;
 
@@ -430,10 +430,10 @@ begin
       when S_FENCE => -- wait for fences to complete
       -- ------------------------------------------------------------
         if (fenced = '1') then
-          if (exec.ir(instr_funct3_lsb_c) = '1') then
-            exec_nxt.state <= S_RESTART; -- fence.i: reset instruction fetch & IPB via branch to next-PC
-          else
-            exec_nxt.state <= S_DISPATCH; -- fence
+          if (exec.ir(instr_funct3_lsb_c) = '1') then -- fence.i
+            exec_nxt.state <= S_RESTART; -- reset instruction fetch & IPB via branch to next-PC
+          else -- fence
+            exec_nxt.state <= S_DISPATCH;
           end if;
         end if;
 
@@ -854,14 +854,16 @@ begin
       exc_buf <= (others => '0');
     elsif rising_edge(clk_i) then
       -- interrupt pending: synchronize requests --
-      irq_pnd <= debug_ctrl.trig_halt & irq_fast_i & irq_machine_i;
+      irq_pnd(irq_db_halt_c)                      <= irq_debug_i;
+      irq_pnd(irq_firq15_c downto irq_firq0_c)    <= irq_fast_i;
+      irq_pnd(irq_mei_irq_c downto irq_msi_irq_c) <= irq_machine_i;
       -- interrupt buffer: local feedback to ensure requests stay active until trap environment has started --
-      irq_buf(irq_db_halt_c) <=  irq_pnd(irq_db_halt_c)                  or (env_pend and irq_buf(irq_db_halt_c));
-      irq_buf(irq_msi_irq_c) <= (irq_pnd(irq_msi_irq_c) and csr.mie_msi) or (env_pend and irq_buf(irq_msi_irq_c));
-      irq_buf(irq_mei_irq_c) <= (irq_pnd(irq_mei_irq_c) and csr.mie_mei) or (env_pend and irq_buf(irq_mei_irq_c));
-      irq_buf(irq_mti_irq_c) <= (irq_pnd(irq_mti_irq_c) and csr.mie_mti) or (env_pend and irq_buf(irq_mti_irq_c));
+      irq_buf(irq_db_halt_c) <= (irq_pnd(irq_db_halt_c) and (not debug_ctrl.run)) or (env_pend and irq_buf(irq_db_halt_c));
+      irq_buf(irq_msi_irq_c) <= (irq_pnd(irq_msi_irq_c) and csr.mie_msi)          or (env_pend and irq_buf(irq_msi_irq_c));
+      irq_buf(irq_mei_irq_c) <= (irq_pnd(irq_mei_irq_c) and csr.mie_mei)          or (env_pend and irq_buf(irq_mei_irq_c));
+      irq_buf(irq_mti_irq_c) <= (irq_pnd(irq_mti_irq_c) and csr.mie_mti)          or (env_pend and irq_buf(irq_mti_irq_c));
       for i in 0 to 15 loop
-        irq_buf(irq_firq_0_c+i) <= (irq_pnd(irq_firq_0_c+i) and csr.mie_firq(i)) or (env_pend and irq_buf(irq_firq_0_c+i));
+        irq_buf(irq_firq0_c+i) <= (irq_pnd(irq_firq0_c+i) and csr.mie_firq(i)) or (env_pend and irq_buf(irq_firq0_c+i));
       end loop;
       -- exception buffer: accumulate exception requests; clear all requests at once when trap environment starts --
       exc_buf(exc_iaccess_c) <= (exc_buf(exc_iaccess_c) or instr_be)              and (not env_enter);
@@ -903,7 +905,7 @@ begin
 
   -- any system interrupt? --
   irq_fire(0) <= '1' when
-    (or_reduce_f(irq_buf(irq_firq_15_c downto irq_msi_irq_c)) = '1') and -- pending system IRQ
+    (or_reduce_f(irq_buf(irq_firq15_c downto irq_msi_irq_c)) = '1') and -- pending system IRQ
     ((csr.mstatus_mie = '1') or (csr.prv_level = priv_mode_u_c)) and -- IRQ only when in M-mode and MIE=1 OR when in U-mode
     (debug_ctrl.run = '0') and (csr.dcsr_step = '0') else '0'; -- no system IRQs when in debug-mode / during single-stepping
 
@@ -929,22 +931,22 @@ begin
     trap_db_brkp_c when (exc_buf(exc_db_brkp_c) = '1') and RISCV_ISA_Sdext  else -- breakpoint
     trap_db_step_c when (exc_buf(exc_db_step_c) = '1') and RISCV_ISA_Sdext  else -- single stepping
     -- NEORV32-specific fast interrupts --
-    trap_firq0_c   when (irq_buf(irq_firq_0_c)  = '1') else -- fast interrupt channel 0
-    trap_firq1_c   when (irq_buf(irq_firq_1_c)  = '1') else -- fast interrupt channel 1
-    trap_firq2_c   when (irq_buf(irq_firq_2_c)  = '1') else -- fast interrupt channel 2
-    trap_firq3_c   when (irq_buf(irq_firq_3_c)  = '1') else -- fast interrupt channel 3
-    trap_firq4_c   when (irq_buf(irq_firq_4_c)  = '1') else -- fast interrupt channel 4
-    trap_firq5_c   when (irq_buf(irq_firq_5_c)  = '1') else -- fast interrupt channel 5
-    trap_firq6_c   when (irq_buf(irq_firq_6_c)  = '1') else -- fast interrupt channel 6
-    trap_firq7_c   when (irq_buf(irq_firq_7_c)  = '1') else -- fast interrupt channel 7
-    trap_firq8_c   when (irq_buf(irq_firq_8_c)  = '1') else -- fast interrupt channel 8
-    trap_firq9_c   when (irq_buf(irq_firq_9_c)  = '1') else -- fast interrupt channel 9
-    trap_firq10_c  when (irq_buf(irq_firq_10_c) = '1') else -- fast interrupt channel 10
-    trap_firq11_c  when (irq_buf(irq_firq_11_c) = '1') else -- fast interrupt channel 11
-    trap_firq12_c  when (irq_buf(irq_firq_12_c) = '1') else -- fast interrupt channel 12
-    trap_firq13_c  when (irq_buf(irq_firq_13_c) = '1') else -- fast interrupt channel 13
-    trap_firq14_c  when (irq_buf(irq_firq_14_c) = '1') else -- fast interrupt channel 14
-    trap_firq15_c  when (irq_buf(irq_firq_15_c) = '1') else -- fast interrupt channel 15
+    trap_firq0_c   when (irq_buf(irq_firq0_c)   = '1') else -- fast interrupt channel 0
+    trap_firq1_c   when (irq_buf(irq_firq1_c)   = '1') else -- fast interrupt channel 1
+    trap_firq2_c   when (irq_buf(irq_firq2_c)   = '1') else -- fast interrupt channel 2
+    trap_firq3_c   when (irq_buf(irq_firq3_c)   = '1') else -- fast interrupt channel 3
+    trap_firq4_c   when (irq_buf(irq_firq4_c)   = '1') else -- fast interrupt channel 4
+    trap_firq5_c   when (irq_buf(irq_firq5_c)   = '1') else -- fast interrupt channel 5
+    trap_firq6_c   when (irq_buf(irq_firq6_c)   = '1') else -- fast interrupt channel 6
+    trap_firq7_c   when (irq_buf(irq_firq7_c)   = '1') else -- fast interrupt channel 7
+    trap_firq8_c   when (irq_buf(irq_firq8_c)   = '1') else -- fast interrupt channel 8
+    trap_firq9_c   when (irq_buf(irq_firq9_c)   = '1') else -- fast interrupt channel 9
+    trap_firq10_c  when (irq_buf(irq_firq10_c)  = '1') else -- fast interrupt channel 10
+    trap_firq11_c  when (irq_buf(irq_firq11_c)  = '1') else -- fast interrupt channel 11
+    trap_firq12_c  when (irq_buf(irq_firq12_c)  = '1') else -- fast interrupt channel 12
+    trap_firq13_c  when (irq_buf(irq_firq13_c)  = '1') else -- fast interrupt channel 13
+    trap_firq14_c  when (irq_buf(irq_firq14_c)  = '1') else -- fast interrupt channel 14
+    trap_firq15_c  when (irq_buf(irq_firq15_c)  = '1') else -- fast interrupt channel 15
     -- standard RISC-V interrupts --
     trap_mei_c     when (irq_buf(irq_mei_irq_c) = '1') else -- machine external interrupt (MEI)
     trap_msi_c     when (irq_buf(irq_msi_irq_c) = '1') else -- machine software interrupt (MSI)
@@ -955,6 +957,10 @@ begin
 
   -- exception program counter: async. interrupt or sync. exception? --
   epc <= exec.pc2 when (ecause(6) = '1') else exec.pc;
+
+  -- ****************************************************************************************************************************
+  -- On-Chip Debugger: CPU Debug-Mode
+  -- ****************************************************************************************************************************
 
   -- Debug-Mode Control ---------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -976,7 +982,7 @@ begin
     end process;
 
     -- debug mode entry triggers --
-    debug_ctrl.trig_halt  <= irq_dbg_i and (not debug_ctrl.run); -- external halt request (if not halted already)
+    debug_ctrl.trig_halt  <= irq_debug_i and (not debug_ctrl.run); -- external halt request (if not halted already)
     debug_ctrl.trig_step  <= (csr.dcsr_step and (not debug_ctrl.run)) when (exec.state = S_EXECUTE) else '0'; -- single-step mode
     debug_ctrl.trig_hw    <= hwtrig_i and (not debug_ctrl.run); -- enter debug-mode by HW trigger module
     debug_ctrl.trig_break <= ebreak and (debug_ctrl.run or ((    csr.prv_level) and csr.dcsr_ebreakm) or -- debug on M-ebreak
@@ -997,7 +1003,7 @@ begin
   -- Debug Control and Status Register (dcsr) - Read-Back -----------------------------------
   -- -------------------------------------------------------------------------------------------
   dcsr_rdata(31 downto 28) <= "0100"; -- xdebugver: external debug support compatible to spec. version 1.0
-  dcsr_rdata(27 downto 16) <= (others => '0'); -- reserved
+  dcsr_rdata(27 downto 16) <= (others => '0'); -- not implemented
   dcsr_rdata(15)           <= csr.dcsr_ebreakm; -- ebreakm: what happens on ebreak in m-mode? (normal trap OR debug-enter)
   dcsr_rdata(14)           <= '0'; -- reserved
   dcsr_rdata(13)           <= '0'; -- ebreaks: supervisor mode not implemented
@@ -1006,7 +1012,7 @@ begin
   dcsr_rdata(10)           <= '1'; -- stopcount: standard counters and HPMs are stopped when in debug mode
   dcsr_rdata(9)            <= '0'; -- stoptime: timers increment as usual
   dcsr_rdata(8 downto 6)   <= csr.dcsr_cause; -- debug mode entry cause
-  dcsr_rdata(5)            <= '0'; -- reserved
+  dcsr_rdata(5)            <= '0'; -- v: virtualization not supported
   dcsr_rdata(4)            <= '1'; -- mprven: mstatus.mprv is also evaluated in debug mode
   dcsr_rdata(3)            <= '0'; -- nmip: no pending non-maskable interrupt
   dcsr_rdata(2)            <= csr.dcsr_step; -- step: single-step mode
@@ -1286,7 +1292,7 @@ begin
             csr_rdata(3)  <= irq_pnd(irq_msi_irq_c);
             csr_rdata(7)  <= irq_pnd(irq_mti_irq_c);
             csr_rdata(11) <= irq_pnd(irq_mei_irq_c);
-            csr_rdata(31 downto 16) <= irq_pnd(irq_firq_15_c downto irq_firq_0_c);
+            csr_rdata(31 downto 16) <= irq_pnd(irq_firq15_c downto irq_firq0_c);
 
           -- --------------------------------------------------------------------
           -- machine information
