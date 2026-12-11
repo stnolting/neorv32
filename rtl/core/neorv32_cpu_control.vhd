@@ -84,7 +84,7 @@ entity neorv32_cpu_control is
     csr_rdata_o   : out std_ulogic_vector(31 downto 0); -- CSR read data
     xcsr_rdata_i  : in  std_ulogic_vector(31 downto 0); -- external CSR read data
     -- interrupts --
-    irq_dbg_i     : in  std_ulogic;                     -- debug mode (halt) request
+    irq_debug_i   : in  std_ulogic;                     -- debug mode (halt) request
     irq_machine_i : in  std_ulogic_vector(2 downto 0);  -- RISC-V interrupts
     irq_fast_i    : in  std_ulogic_vector(15 downto 0); -- fast interrupts
     -- load/store unit interface --
@@ -854,7 +854,9 @@ begin
       exc_buf <= (others => '0');
     elsif rising_edge(clk_i) then
       -- interrupt pending: synchronize requests --
-      irq_pnd <= debug_ctrl.trig_halt & irq_fast_i & irq_machine_i;
+      irq_pnd(irq_db_halt_c)                      <= irq_debug_i;
+      irq_pnd(irq_firq15_c downto irq_firq0_c)    <= irq_fast_i;
+      irq_pnd(irq_mei_irq_c downto irq_msi_irq_c) <= irq_machine_i;
       -- interrupt buffer: local feedback to ensure requests stay active until trap environment has started --
       irq_buf(irq_db_halt_c) <=  irq_pnd(irq_db_halt_c)                  or (env_pend and irq_buf(irq_db_halt_c));
       irq_buf(irq_msi_irq_c) <= (irq_pnd(irq_msi_irq_c) and csr.mie_msi) or (env_pend and irq_buf(irq_msi_irq_c));
