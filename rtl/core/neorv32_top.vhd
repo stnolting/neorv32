@@ -402,7 +402,7 @@ begin
 
     -- simulation notifier --
     assert not is_simulation_c report
-      "[NEORV32] Assuming this is a simulation." severity warning;
+      "[NEORV32] Assuming this is a simulation." severity note;
 
     -- clock speed not defined --
     assert (CLOCK_FREQUENCY > 0) report
@@ -996,7 +996,7 @@ begin
     -- [NOTE] Use component instantiation here to allow easy replacement by external (Verilog) IP.
     bootrom_enabled:
     if bootrom_en_c generate
-      boot_rom_inst: neorv32_bootrom -- component declaration in package file
+      bootrom_inst: neorv32_bootrom -- component declaration in package file
       port map (
         clk_i      => clk_i,
         req_addr_i => iodev_req(IODEV_BOOTROM).addr(15 downto 0),
