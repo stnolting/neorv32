@@ -75,7 +75,7 @@ begin
 
   -- MTIME - Global Machine Timer -----------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  neorv32_clint_mtime_inst: entity neorv32.neorv32_prim_cnt
+  mtime_inst: entity neorv32.neorv32_prim_cnt
   generic map (
     CWIDTH => 64
   )
@@ -103,10 +103,10 @@ begin
 
   -- MTIMECMP - Per-Hart Time Comparator / Interrupt Generator ------------------------------
   -- -------------------------------------------------------------------------------------------
-  neorv32_clint_mtimecmp_gen:
+  mtimecmp_gen:
   for i in 0 to NUM_HARTS-1 generate
 
-    neorv32_clint_mtimecmp_inst: neorv32_clint_mtimecmp
+    mtimecmp_inst: neorv32_clint_mtimecmp
     port map (
       clk_i   => clk_i,
       rstn_i  => rstn_i,
@@ -128,7 +128,7 @@ begin
 
   -- MSWI - Per-Hart Machine Software Interrupt Trigger -------------------------------------
   -- -------------------------------------------------------------------------------------------
-  neorv32_clint_swi_gen:
+  swi_gen:
   for i in 0 to NUM_HARTS-1 generate
 
     mswi_reg: process(rstn_i, clk_i)

@@ -662,7 +662,7 @@ begin
 
   -- In/Out Register Stages -----------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  neorv32_bus_reg_inst: entity neorv32.neorv32_bus_reg
+  bus_reg_inst: entity neorv32.neorv32_bus_reg
   port map (
     -- global control --
     clk_i        => clk_i,

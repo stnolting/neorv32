@@ -661,7 +661,7 @@ begin
 
   -- Convert: Float to [unsigned] Integer (FCVT.S.W) ----------------------------------------
   -- -------------------------------------------------------------------------------------------
-  neorv32_cpu_alu_fpu_f2i_inst: neorv32_cpu_alu_fpu_f2i
+  f2i_inst: neorv32_cpu_alu_fpu_f2i
   generic map (
     -- FPU-specific options --
     FPU_SUBNORMAL_SUPPORT => FPU_SUBNORMAL_SUPPORT -- Implemented sub-normal support, default false
@@ -805,7 +805,7 @@ begin
   end process;
 
   -- integer multiplier (unsigned only) --
-  multiplier_core_inst: entity neorv32.neorv32_prim_mul
+  multiplier_inst: entity neorv32.neorv32_prim_mul
   generic map (
     DWIDTH   => 24,
     NUM_REGS => 1
@@ -1433,7 +1433,7 @@ begin
 
   -- Normalizer & Rounding Unit -------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  neorv32_cpu_alu_fpu_normalizer_inst: neorv32_cpu_alu_fpu_normalizer
+  normalizer_inst: neorv32_cpu_alu_fpu_normalizer
   generic map (
     FPU_SUBNORMAL_SUPPORT => FPU_SUBNORMAL_SUPPORT -- implemented sub-normal support, default false
   )

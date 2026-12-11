@@ -141,7 +141,7 @@ begin
   -- -------------------------------------------------------------------------------------------
   timer_slice_gen:
   for i in 0 to NUM_SLICES-1 generate
-    neorv32_gptmr_slice_inst: neorv32_gptmr_slice
+    gptmr_slice_inst: neorv32_gptmr_slice
     port map (
       -- global control --
       clk_i   => clk_i,

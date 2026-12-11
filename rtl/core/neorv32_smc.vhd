@@ -386,7 +386,7 @@ begin
 
   -- MAC - Memory Access Controller ---------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  neorv32_smc_mac_inst: neorv32_smc_mac
+  smc_mac_inst: neorv32_smc_mac
   port map (
     -- global control --
     clk_i       => clk_i,
@@ -417,7 +417,7 @@ begin
 
   -- PHY - Physical Interface ---------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  neorv32_smc_phy_inst: neorv32_smc_phy
+  smc_phy_inst: neorv32_smc_phy
   port map (
     -- global control --
     rstn_i  => rstn_i,
