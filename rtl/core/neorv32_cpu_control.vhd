@@ -76,7 +76,8 @@ entity neorv32_cpu_control is
     fenced_i      : in  std_ulogic;                     -- fence operation completed
     ic_miss_i     : in  std_ulogic;                     -- instruction cache miss
     dc_miss_i     : in  std_ulogic;                     -- data cache miss
-    xs_i          : in  std_ulogic_vector(1 downto 0);  -- custom extensions context status
+    ctx_fs_i      : in  std_ulogic_vector(1 downto 0);  -- F extension context status
+    ctx_xs_i      : in  std_ulogic_vector(1 downto 0);  -- custom extensions context status
     -- data path interface --
     alu_cp_done_i : in  std_ulogic;                     -- ALU iterative operation done
     alu_cmp_i     : in  std_ulogic_vector(1 downto 0);  -- comparator status
@@ -135,6 +136,7 @@ architecture neorv32_cpu_control_rtl of neorv32_cpu_control is
     mstatus_mpie : std_ulogic; -- previous machine-mode IRQ enable
     mstatus_mpp  : std_ulogic; -- machine previous privilege mode
     mstatus_mprv : std_ulogic; -- effective privilege level for load/stores
+    mstatus_fs   : std_ulogic_vector(1 downto 0); -- F ISA extension state
     mstatus_tw   : std_ulogic; -- do not allow user mode to execute WFI instruction when set
     mie_msi      : std_ulogic; -- machine software interrupt enable
     mie_mei      : std_ulogic; -- machine external interrupt enable
@@ -645,7 +647,7 @@ begin
 
       -- floating-point-unit CSRs --
       when csr_fflags_c | csr_frm_c | csr_fcsr_c =>
-        csr_valid(2) <= bool_to_ulogic_f(RISCV_ISA_F or RISCV_ISA_Zfinx);
+        csr_valid(2) <= (or_reduce_f(csr.mstatus_fs) and bool_to_ulogic_f(RISCV_ISA_F)) or bool_to_ulogic_f(RISCV_ISA_Zfinx);
 
       -- machine trap setup/handling, environment/information registers, etc. --
       when csr_mstatus_c       | csr_mstatush_c  | csr_misa_c    | csr_mie_c    | csr_mtvec_c | csr_mhartid_c    |
@@ -798,7 +800,7 @@ begin
 
       -- FPU memory load/store --
       when opcode_fload_c | opcode_fstore_c =>
-        if RISCV_ISA_F and (exec.ir(instr_funct3_msb_c downto instr_funct3_lsb_c) = "010") then -- word-quantity only
+        if RISCV_ISA_F and (csr.mstatus_fs /= "00") and (exec.ir(instr_funct3_msb_c downto instr_funct3_lsb_c) = "010") then -- word-quantity only
           illegal_cmd <= '0';
         end if;
 
@@ -813,9 +815,14 @@ begin
           end case;
         end if;
 
-      -- ALU[I] / FPU / OP32 / custom operations --
-      when opcode_alu_c | opcode_alui_c  | opcode_op32_c  | opcode_op32i_c  | opcode_cust0_c | opcode_cust1_c |
-           opcode_fpu_c | opcode_fmadd_c | opcode_fmsub_c | opcode_fnmadd_c | opcode_fnmsub_c =>
+      -- FPU operations --
+      when opcode_fpu_c | opcode_fmadd_c | opcode_fmsub_c | opcode_fnmadd_c | opcode_fnmsub_c =>
+        if ((csr.mstatus_fs /= "00") and RISCV_ISA_F) or RISCV_ISA_Zfinx then
+          illegal_cmd <= '0';
+        end if;
+
+      -- ALU[I] / OP32 / custom operations --
+      when opcode_alu_c | opcode_alui_c | opcode_op32_c | opcode_op32i_c | opcode_cust0_c | opcode_cust1_c =>
         illegal_cmd <= '0'; -- [NOTE] valid if not terminated/invalidated by the "instruction execution monitor"
 
       -- memory ordering --
@@ -1082,6 +1089,7 @@ begin
       csr.mstatus_mpie <= '0';
       csr.mstatus_mpp  <= '0';
       csr.mstatus_mprv <= '0';
+      csr.mstatus_fs   <= (others => '0');
       csr.mstatus_tw   <= '0';
       csr.mie_msi      <= '0';
       csr.mie_mei      <= '0';
@@ -1101,6 +1109,10 @@ begin
       csr.dpc          <= (others => '0');
       csr.dscratch0    <= (others => '0');
     elsif rising_edge(clk_i) then
+      -- --------------------------------------------------------------------
+      -- Automatic CSR update
+      -- --------------------------------------------------------------------
+      csr.mstatus_fs <= csr.mstatus_fs or ctx_fs_i;
 
       -- --------------------------------------------------------------------
       -- Software CSR access
@@ -1113,6 +1125,7 @@ begin
             csr.mstatus_mpie <= csr_wdata(7);
             csr.mstatus_mpp  <= and_reduce_f(csr_wdata(12 downto 11)); -- everything != M will fall back to U
             csr.mstatus_mprv <= csr_wdata(17);
+            csr.mstatus_fs   <= csr_wdata(14 downto 13);
             csr.mstatus_tw   <= csr_wdata(21);
 
           when csr_mie_c => -- machine interrupt enable
@@ -1253,6 +1266,10 @@ begin
         csr.mepc(1) <= '0'; -- xPC[1] is masked when IALIGN == 32
         csr.dpc(1)  <= '0';
       end if;
+      -- no F extension --
+      if not RISCV_ISA_F then
+        csr.mstatus_fs <= (others => '0');
+      end if;
 
     end if;
   end process;
@@ -1274,11 +1291,13 @@ begin
             csr_rdata(7)  <= csr.mstatus_mpie;
             csr_rdata(11) <= csr.mstatus_mpp;
             csr_rdata(12) <= csr.mstatus_mpp;
-            csr_rdata(15) <= xs_i(0) and bool_to_ulogic_f(RISCV_ISA_Xcfu);
-            csr_rdata(16) <= xs_i(1) and bool_to_ulogic_f(RISCV_ISA_Xcfu);
+            csr_rdata(13) <= csr.mstatus_fs(0) and bool_to_ulogic_f(RISCV_ISA_F);
+            csr_rdata(14) <= csr.mstatus_fs(1) and bool_to_ulogic_f(RISCV_ISA_F);
+            csr_rdata(15) <= ctx_xs_i(0) and bool_to_ulogic_f(RISCV_ISA_Xcfu);
+            csr_rdata(16) <= ctx_xs_i(1) and bool_to_ulogic_f(RISCV_ISA_Xcfu);
             csr_rdata(17) <= csr.mstatus_mprv;
             csr_rdata(21) <= csr.mstatus_tw and bool_to_ulogic_f(RISCV_ISA_U);
-            csr_rdata(31) <= and_reduce_f(xs_i) and bool_to_ulogic_f(RISCV_ISA_Xcfu);
+            csr_rdata(31) <= (and_reduce_f(ctx_xs_i) and bool_to_ulogic_f(RISCV_ISA_Xcfu)) or (and_reduce_f(csr.mstatus_fs) and bool_to_ulogic_f(RISCV_ISA_F));
 
           when csr_misa_c => -- ISA and extensions
             csr_rdata(0)  <= bool_to_ulogic_f(RISCV_ISA_A);
