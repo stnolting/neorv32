@@ -3,7 +3,7 @@
 /* -------------------------------------------------------------------------------- */
 /* The NEORV32 RISC-V Processor - https://github.com/stnolting/neorv32              */
 /* Copyright (c) NEORV32 contributors.                                              */
-/* Copyright (c) 2020 - 2026 Stephan Nolting. All rights reserved.                  */
+/* Copyright (c) Stephan Nolting. All rights reserved.                              */
 /* Licensed under the BSD-3-Clause license, see LICENSE for details.                */
 /* SPDX-License-Identifier: BSD-3-Clause                                            */
 /* ================================================================================ */
@@ -232,3 +232,15 @@ SECTIONS
   PROVIDE(__crt0_ram_base            = ORIGIN(ram));
   PROVIDE(__crt0_ram_size            = LENGTH(ram));
 }
+
+/* ************************************************************************************************* */
+/* Assertions                                                                                        */
+/* ************************************************************************************************* */
+
+ASSERT((ORIGIN(rom) & 3) == 0, "ROM base must be 4-byte aligned!")
+ASSERT((ORIGIN(ram) & 3) == 0, "RAM base must be 4-byte aligned!")
+ASSERT((LOADADDR(.data) & 3) == 0, ".data load address must be 4-byte aligned!")
+ASSERT((ADDR(.data) & 3) == 0, ".data runtime address must be 4-byte aligned!")
+ASSERT((SIZEOF(.data) & 3) == 0, ".data size must be a multiple of 4!")
+ASSERT((ADDR(.bss) & 3) == 0, ".bss address must be 4-byte aligned!")
+ASSERT((SIZEOF(.bss) & 3) == 0, ".bss size must be a multiple of 4!")
