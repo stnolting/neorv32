@@ -152,7 +152,8 @@ architecture neorv32_cpu_rtl of neorv32_cpu is
   signal lsu_wait    : std_ulogic;                     -- wait for current data bus access
   signal csr_rdata   : std_ulogic_vector(31 downto 0); -- CSR read data
   signal irq_machine : std_ulogic_vector(2 downto 0);  -- RISC-V standard machine-level interrupts
-  signal xs          : std_ulogic_vector(1 downto 0);  -- custom extensions context status
+  signal ctx_fs      : std_ulogic_vector(1 downto 0);  -- F extension context status
+  signal ctx_xs      : std_ulogic_vector(1 downto 0);  -- custom extensions context status
   signal trace       : trace_port_t;                   -- execution trace port
 
   -- external CSR interface read-back --
@@ -330,7 +331,8 @@ begin
     fenced_i      => fenced_i,    -- fence operation completed
     ic_miss_i     => ic_miss_i,   -- instruction cache miss
     dc_miss_i     => dc_miss_i,   -- data cache miss
-    xs_i          => xs,          -- custom extensions context status
+    ctx_fs_i      => ctx_fs,      -- F extension context status
+    ctx_xs_i      => ctx_xs,      -- custom extensions context status
     -- data path interface --
     alu_cp_done_i => alu_cp_done, -- ALU iterative operation done
     alu_cmp_i     => alu_cmp,     -- comparator status
@@ -508,7 +510,8 @@ begin
     csr_o  => xcsr_alu,   -- CSR read data
     frs2_o => rs2_fpu,    -- fpu register source 2
     -- status --
-    xs_o   => xs,         -- custom extensions context status
+    fs_o   => ctx_fs,     -- F extension context status
+    xs_o   => ctx_xs,     -- custom extensions context status
     done_o => alu_cp_done -- iterative processing units done?
   );
 

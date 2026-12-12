@@ -50,6 +50,7 @@ entity neorv32_cpu_alu_fpu is
     rs2_i       : in  std_ulogic_vector(31 downto 0); -- rf source 2
     rs3_i       : in  std_ulogic_vector(31 downto 0); -- rf source 3
     -- result and status --
+    status_o    : out std_ulogic_vector(1 downto 0);  -- context status
     res_o       : out std_ulogic_vector(31 downto 0); -- operation result
     valid_o     : out std_ulogic                      -- data output valid
   );
@@ -452,6 +453,18 @@ begin
 
   -- operation done / valid output --
   valid_o <= ctrl_engine.valid;
+
+
+  -- Context Status -------------------------------------------------------------------------
+  -- -------------------------------------------------------------------------------------------
+  context_state: process(rstn_i, clk_i)
+  begin
+    if (rstn_i = '0') then
+      status_o <= (others => '0');
+    elsif rising_edge(clk_i) then
+      status_o <= (others => '0'); -- TODO
+    end if;
+  end process;
 
 
   -- Functional Unit Interface (operation-start trigger) ------------------------------------

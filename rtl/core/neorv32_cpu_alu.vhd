@@ -60,6 +60,7 @@ entity neorv32_cpu_alu is
     csr_o  : out std_ulogic_vector(31 downto 0); -- CSR read data
     frs2_o : out std_ulogic_vector(31 downto 0); -- fpu register source 2
     -- status --
+    fs_o   : out std_ulogic_vector(1 downto 0); -- F extension context status
     xs_o   : out std_ulogic_vector(1 downto 0); -- custom extensions context status
     done_o : out std_ulogic                     -- co-processor operation done?
   );
@@ -316,6 +317,7 @@ begin
       rs2_i       => fpu_rs2,                     -- register source 2
       rs3_i       => fpu_rs3,                     -- register source 3
       -- result and status --
+      status_o    => fs_o,                        -- context status
       res_o       => cp_result(3),                -- operation result
       valid_o     => cp_valid(3)                  -- data output valid
     );
@@ -331,6 +333,7 @@ begin
     fpu_csr_en   <= '0';
     fpu_csr_we   <= '0';
     fpu_csr_rd   <= (others => '0');
+    fs_o         <= (others => '0');
     csr_o        <= (others => '0');
     cp_result(3) <= (others => '0');
     cp_valid(3)  <= '0';
