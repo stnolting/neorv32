@@ -46,8 +46,6 @@ entity neorv32_cpu_alu_fpu is
     csr_wdata_i : in  std_ulogic_vector(31 downto 0); -- write data
     csr_rdata_o : out std_ulogic_vector(31 downto 0); -- read data
     -- data input --
-    equal_i     : in  std_ulogic;                     -- compare equal
-    less_i      : in  std_ulogic;                     -- compare less
     rs1_i       : in  std_ulogic_vector(31 downto 0); -- rf source 1
     rs2_i       : in  std_ulogic_vector(31 downto 0); -- rf source 2
     rs3_i       : in  std_ulogic_vector(31 downto 0); -- rf source 3
@@ -408,8 +406,16 @@ begin
         when S_IDLE => -- waiting for operation trigger
         -- ------------------------------------------------------------
           funct_ff <= cmd.funct; -- actual operation to execute
-          equal_ff <= equal_i;
-          less_ff  <= less_i;
+          if (rs1_i = rs2_i) then
+            equal_ff <= '1';
+          end if;
+            equal_ff <= '0';
+          end if;
+          if (signed(rs1_i) < signed(rs2_i)) then
+            less_ff <= '1';
+          end if;
+            less_ff <= '0';
+          end if;
           -- rounding mode --
           -- "round to nearest, ties to max magnitude" (0b100) is now supported
           if (ctrl_i.ir_funct3 = "111") then

@@ -316,8 +316,6 @@ begin
       csr_wdata_i => ctrl_i.csr_wdata,            -- write data
       csr_rdata_o => fpu_csr_rd,                  -- read data
       -- data input --
-      equal_i     => cmp_eq,                      -- compare equal
-      less_i      => cmp_lt,                      -- compare less
       rs1_i       => fpu_rs1,                     -- register source 1
       rs2_i       => fpu_rs2,                     -- register source 2
       rs3_i       => fpu_rs3,                     -- register source 3
