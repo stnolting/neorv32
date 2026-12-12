@@ -250,12 +250,12 @@ begin
 
     -- immediate --
     case opcode_v is
-      when opcode_store_c | opcode_store_f  => ctrl_nxt.alu_imm <= replicate_f(exec.ir(31), 21) & exec.ir(30 downto 25) & exec.ir(11 downto 7); -- S-type
-      when opcode_branch_c => ctrl_nxt.alu_imm <= replicate_f(exec.ir(31), 20) & exec.ir(7) & exec.ir(30 downto 25) & exec.ir(11 downto 8) & '0'; -- B-type
-      when opcode_lui_c | opcode_auipc_c => ctrl_nxt.alu_imm <= exec.ir(31 downto 12) & x"000"; -- U-type
-      when opcode_jal_c    => ctrl_nxt.alu_imm <= replicate_f(exec.ir(31), 12) & exec.ir(19 downto 12) & exec.ir(20) & exec.ir(30 downto 21) & '0'; -- J-type
-      when opcode_amo_c    => ctrl_nxt.alu_imm <= (others => '0'); -- atomic memory access
-      when others          => ctrl_nxt.alu_imm <= replicate_f(exec.ir(31), 21) & exec.ir(30 downto 21) & exec.ir(20); -- I-type
+      when opcode_store_c | opcode_fstore_c => ctrl_nxt.alu_imm <= replicate_f(exec.ir(31), 21) & exec.ir(30 downto 25) & exec.ir(11 downto 7); -- S-type
+      when opcode_branch_c                  => ctrl_nxt.alu_imm <= replicate_f(exec.ir(31), 20) & exec.ir(7) & exec.ir(30 downto 25) & exec.ir(11 downto 8) & '0'; -- B-type
+      when opcode_lui_c | opcode_auipc_c    => ctrl_nxt.alu_imm <= exec.ir(31 downto 12) & x"000"; -- U-type
+      when opcode_jal_c                     => ctrl_nxt.alu_imm <= replicate_f(exec.ir(31), 12) & exec.ir(19 downto 12) & exec.ir(20) & exec.ir(30 downto 21) & '0'; -- J-type
+      when opcode_amo_c                     => ctrl_nxt.alu_imm <= (others => '0'); -- atomic memory access
+      when others                           => ctrl_nxt.alu_imm <= replicate_f(exec.ir(31), 21) & exec.ir(30 downto 21) & exec.ir(20); -- I-type
     end case;
 
     -- ALU sign control --
@@ -383,7 +383,7 @@ begin
             exec_nxt.state    <= S_DISPATCH;
 
           -- memory access --
-          when opcode_load_c | opcode_store_c | opcode_amo_c | opcode_load_f | opcode_store_f =>
+          when opcode_load_c | opcode_store_c | opcode_amo_c | opcode_fload_c | opcode_fstore_c =>
             if RISCV_ISA_Zaamo and (opcode_v(3) = opcode_amo_c(3)) and (exec.ir(instr_funct5_lsb_c+1) = '0') then -- atomic read-modify-write operation
               ctrl_nxt.lsu_rd <= '1';
               ctrl_nxt.lsu_wr <= '1';
@@ -414,15 +414,9 @@ begin
             end if;
 
           -- FPU: floating-point operations --
-          when opcode_fpu_c =>
+          when opcode_fpu_c | opcode_fmadd_c | opcode_fmsub_c | opcode_fnmadd_c | opcode_fnmsub_c =>
             ctrl_nxt.alu_cp_fpu <= '1';
             exec_nxt.state      <= S_ALU_WAIT; -- will be aborted by monitor timeout if FPU is not implemented
-
-          when opcode_fmadd | opcode_fmsub | opcode_fnmadd | opcode_fnmsub =>
-            if RISCV_ISA_F then
-              ctrl_nxt.alu_cp_fpu <= '1';
-              exec_nxt.state      <= S_ALU_WAIT;
-            end if;
 
           -- CFU: custom / extended RISC-V instructions --
           when opcode_cust0_c | opcode_cust1_c | opcode_op32_c | opcode_op32i_c =>
