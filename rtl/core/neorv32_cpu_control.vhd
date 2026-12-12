@@ -171,7 +171,8 @@ architecture neorv32_cpu_control_rtl of neorv32_cpu_control is
   signal csr_valid    : std_ulogic_vector(2 downto 0); -- CSR access: [2] implemented, [1] r/w access, [0] privilege
   signal illegal_cmd  : std_ulogic; -- illegal instruction check
   signal cnt_event    : std_ulogic_vector(cnt_event_width_c-1 downto 0); -- counter events
-  signal ebreak_trig  : std_ulogic; -- environment break exception trigger
+  signal ebreak_exc   : std_ulogic; -- environment break exception trigger
+  signal step_done    : std_ulogic; -- debug-entry due to single-step completion
   signal trap_env     : std_ulogic_vector(6 downto 0); -- environment call cause-value helper
   signal retire_start : std_ulogic; -- start of instruction retire tracking
   signal retire_done  : std_ulogic; -- end of instruction retire tracking
@@ -870,24 +871,27 @@ begin
         irq_buf(irq_firq0_c+i) <= (irq_pnd(irq_firq0_c+i) and csr.mie_firq(i)) or (env_pend and irq_buf(irq_firq0_c+i));
       end loop;
       -- exception buffer: accumulate exception requests; clear all requests at once when trap environment starts --
-      exc_buf(exc_iaccess_c) <= (exc_buf(exc_iaccess_c) or instr_be)              and (not env_enter);
-      exc_buf(exc_illegal_c) <= (exc_buf(exc_illegal_c) or instr_il)              and (not env_enter);
-      exc_buf(exc_ialign_c)  <= (exc_buf(exc_ialign_c)  or instr_ma)              and (not env_enter);
-      exc_buf(exc_ecall_c)   <= (exc_buf(exc_ecall_c)   or ecall)                 and (not env_enter);
-      exc_buf(exc_ebreak_c)  <= (exc_buf(exc_ebreak_c)  or ebreak_trig)           and (not env_enter);
-      exc_buf(exc_salign_c)  <= (exc_buf(exc_salign_c)  or lsu_err_i(2))          and (not env_enter);
-      exc_buf(exc_lalign_c)  <= (exc_buf(exc_lalign_c)  or lsu_err_i(0))          and (not env_enter);
-      exc_buf(exc_saccess_c) <= (exc_buf(exc_saccess_c) or lsu_err_i(3))          and (not env_enter);
-      exc_buf(exc_laccess_c) <= (exc_buf(exc_laccess_c) or lsu_err_i(1))          and (not env_enter);
-      exc_buf(exc_db_brkp_c) <= (exc_buf(exc_db_brkp_c) or debug_ctrl.trig_break) and (not env_enter);
-      exc_buf(exc_db_trig_c) <= (exc_buf(exc_db_trig_c) or debug_ctrl.trig_hw)    and (not env_enter);
-      exc_buf(exc_db_step_c) <= (exc_buf(exc_db_step_c) or debug_ctrl.trig_step)  and (not env_enter);
+      exc_buf(exc_iaccess_c) <= (exc_buf(exc_iaccess_c) or instr_be)          and (not env_enter);
+      exc_buf(exc_illegal_c) <= (exc_buf(exc_illegal_c) or instr_il)          and (not env_enter);
+      exc_buf(exc_ialign_c)  <= (exc_buf(exc_ialign_c)  or instr_ma)          and (not env_enter);
+      exc_buf(exc_ecall_c)   <= (exc_buf(exc_ecall_c)   or ecall)             and (not env_enter);
+      exc_buf(exc_ebreak_c)  <= (exc_buf(exc_ebreak_c)  or ebreak_exc)        and (not env_enter);
+      exc_buf(exc_salign_c)  <= (exc_buf(exc_salign_c)  or lsu_err_i(2))      and (not env_enter);
+      exc_buf(exc_lalign_c)  <= (exc_buf(exc_lalign_c)  or lsu_err_i(0))      and (not env_enter);
+      exc_buf(exc_saccess_c) <= (exc_buf(exc_saccess_c) or lsu_err_i(3))      and (not env_enter);
+      exc_buf(exc_laccess_c) <= (exc_buf(exc_laccess_c) or lsu_err_i(1))      and (not env_enter);
+      exc_buf(exc_db_brkp_c) <= (exc_buf(exc_db_brkp_c) or debug_ctrl.ebreak) and (not env_enter);
+      exc_buf(exc_db_trig_c) <= (exc_buf(exc_db_trig_c) or debug_ctrl.hwtrig) and (not env_enter);
+      exc_buf(exc_db_step_c) <= (exc_buf(exc_db_step_c) or debug_ctrl.step)   and (not step_done); -- keep active until we're back in debug-mode
     end if;
   end process;
 
   -- environment break exception trigger --
-  ebreak_trig <= (ebreak and (    csr.prv_level) and (not csr.dcsr_ebreakm) and (not debug_ctrl.run)) or -- M-mode trap on M-ebreak
-                 (ebreak and (not csr.prv_level) and (not csr.dcsr_ebreaku) and (not debug_ctrl.run));   -- M-mode trap on U-ebreak
+  ebreak_exc <= (ebreak and (    csr.prv_level) and (not csr.dcsr_ebreakm) and (not debug_ctrl.run)) or -- M-mode trap on M-ebreak
+                (ebreak and (not csr.prv_level) and (not csr.dcsr_ebreaku) and (not debug_ctrl.run));   -- M-mode trap on U-ebreak
+
+  -- debug-mode entry due to single-step completion --
+  step_done <= (debug_ctrl.run or (env_enter and ecause(5))) when RISCV_ISA_Sdext else '1';
 
   -- Trap Triggers --------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
