@@ -158,7 +158,10 @@ architecture neorv32_cpu_control_rtl of neorv32_cpu_control is
 
   -- debug-mode controller --
   type debug_ctrl_t is record
-    run, trig_halt, trig_hw, trig_break, trig_step : std_ulogic;
+    run    : std_ulogic; -- set when CPU is in debug mode
+    hwtrig : std_ulogic; -- enter debug: hardware trigger request
+    ebreak : std_ulogic; -- enter debug: break instruction
+    step   : std_ulogic; -- enter debug: single-step completion
   end record;
   signal debug_ctrl : debug_ctrl_t;
 
@@ -911,7 +914,7 @@ begin
     (debug_ctrl.run = '0') and (csr.dcsr_step = '0') else '0'; -- no system IRQs when in debug-mode / during single-stepping
 
   -- debug halt request interrupt? --
-  irq_fire(1) <= irq_buf(irq_db_halt_c) when RISCV_ISA_Sdext else '0';
+  irq_fire(1) <= (irq_buf(irq_db_halt_c) and (not debug_ctrl.run)) when RISCV_ISA_Sdext else '0'; -- block when already in debug mode
 
   -- Trap Priority Encoder ------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -974,7 +977,7 @@ begin
       if (rstn_i = '0') then
         debug_ctrl.run <= '0';
       elsif rising_edge(clk_i) then
-        if (debug_ctrl.run = '0') and (env_enter = '1') and (ecause(5) = '1') then -- entry event
+        if (env_enter = '1') and (ecause(5) = '1') then -- entry event
           debug_ctrl.run <= '1';
         elsif (env_exit = '1') then -- exit event
           debug_ctrl.run <= '0';
@@ -983,22 +986,20 @@ begin
     end process;
 
     -- debug mode entry triggers --
-    debug_ctrl.trig_halt  <= irq_debug_i and (not debug_ctrl.run); -- external halt request (if not halted already)
-    debug_ctrl.trig_step  <= (csr.dcsr_step and (not debug_ctrl.run)) when (exec.state = S_EXECUTE) else '0'; -- single-step mode
-    debug_ctrl.trig_hw    <= hwtrig_i and (not debug_ctrl.run); -- enter debug-mode by HW trigger module
-    debug_ctrl.trig_break <= ebreak and (debug_ctrl.run or ((    csr.prv_level) and csr.dcsr_ebreakm) or -- debug on M-ebreak
-                                                           ((not csr.prv_level) and csr.dcsr_ebreaku));  -- debug on U-ebreak
+    debug_ctrl.step   <= (csr.dcsr_step and (not debug_ctrl.run)) when (exec.state = S_EXECUTE) else '0'; -- single-step mode
+    debug_ctrl.hwtrig <= hwtrig_i and (not debug_ctrl.run); -- enter debug-mode by HW trigger module
+    debug_ctrl.ebreak <= ebreak and (debug_ctrl.run or ((    csr.prv_level) and csr.dcsr_ebreakm) or -- debug on M-ebreak
+                                                       ((not csr.prv_level) and csr.dcsr_ebreaku));  -- debug on U-ebreak
 
   end generate;
 
   -- Sdext ISA extension not enabled --
   debug_mode_disabled:
   if not RISCV_ISA_Sdext generate
-    debug_ctrl.run        <= '0';
-    debug_ctrl.trig_halt  <= '0';
-    debug_ctrl.trig_step  <= '0';
-    debug_ctrl.trig_hw    <= '0';
-    debug_ctrl.trig_break <= '0';
+    debug_ctrl.run    <= '0';
+    debug_ctrl.step   <= '0';
+    debug_ctrl.hwtrig <= '0';
+    debug_ctrl.ebreak <= '0';
   end generate;
 
   -- Debug Control and Status Register (dcsr) - Read-Back -----------------------------------
