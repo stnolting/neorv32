@@ -1202,7 +1202,7 @@ begin
         csr.mstatus_mprv <= '0';
         csr.mstatus_tw   <= '0';
         csr.dcsr_ebreaku <= '0';
-        csr.dcsr_prv     <= '0';
+        csr.dcsr_prv     <= priv_mode_m_c;
         csr.mcounteren   <= (others => '0');
       end if;
       -- no debug mode --
