@@ -111,21 +111,21 @@ architecture neorv32_cpu_control_rtl of neorv32_cpu_control is
   signal ctrl, ctrl_nxt : ctrl_bus_t; -- CPU control bus
 
   -- trap logic --
-  signal exc_buf   : std_ulogic_vector(exc_width_c-1 downto 0); -- synchronous exception buffer (one bit per exception)
-  signal exc_fire  : std_ulogic;                                -- set if there is a valid source in the exception buffer
-  signal irq_pnd   : std_ulogic_vector(irq_width_c-1 downto 0); -- pending interrupt
-  signal irq_buf   : std_ulogic_vector(irq_width_c-1 downto 0); -- asynchronous exception/interrupt buffer (one bit per interrupt)
-  signal irq_fire  : std_ulogic_vector(1 downto 0);             -- set if an interrupt is actually kicking in
-  signal env_pend  : std_ulogic; -- pending start of trap environment
-  signal env_enter : std_ulogic; -- enter trap environment
-  signal env_exit  : std_ulogic; -- leave trap environment
-  signal instr_be  : std_ulogic; -- instruction fetch bus error
-  signal instr_ma  : std_ulogic; -- instruction fetch misaligned address
-  signal instr_il  : std_ulogic; -- illegal instruction
-  signal ecall     : std_ulogic; -- ecall instruction
-  signal ebreak    : std_ulogic; -- ebreak instruction
-  signal epc       : std_ulogic_vector(31 downto 0); -- trap program counter
-  signal ecause    : std_ulogic_vector(6 downto 0);  -- trap ID for cause CSRs
+  signal exc_buf    : std_ulogic_vector(exc_width_c-1 downto 0); -- synchronous exception buffer (one bit per exception)
+  signal exc_fire   : std_ulogic;                                -- set if there is a valid source in the exception buffer
+  signal irq_pnd    : std_ulogic_vector(irq_width_c-1 downto 0); -- pending interrupt
+  signal irq_buf    : std_ulogic_vector(irq_width_c-1 downto 0); -- asynchronous exception/interrupt buffer (one bit per interrupt)
+  signal irq_fire   : std_ulogic_vector(1 downto 0);             -- set if an interrupt is actually kicking in
+  signal trap_pend  : std_ulogic; -- pending start of trap environment
+  signal trap_enter : std_ulogic; -- enter trap environment
+  signal trap_exit  : std_ulogic; -- leave trap environment
+  signal instr_be   : std_ulogic; -- instruction fetch bus error
+  signal instr_ma   : std_ulogic; -- instruction fetch misaligned address
+  signal instr_il   : std_ulogic; -- illegal instruction
+  signal ecall      : std_ulogic; -- ecall instruction
+  signal ebreak     : std_ulogic; -- ebreak instruction
+  signal epc        : std_ulogic_vector(31 downto 0); -- trap program counter
+  signal ecause     : std_ulogic_vector(6 downto 0);  -- trap ID for cause CSRs
 
   -- control and status registers (CSR) --
   type csr_t is record
@@ -223,7 +223,7 @@ begin
 
   -- Execution Micro Sequencer Comb ---------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  exec_comb: process(exec, fenced, env_pend, exc_fire, ecause, exc_buf, irq_buf, debug_ctrl, hwtrig_i,
+  exec_comb: process(exec, fenced, trap_pend, exc_fire, ecause, exc_buf, irq_buf, debug_ctrl, hwtrig_i,
                      frontend_i, csr, ctrl, alu_cp_done_i, lsu_wait_i, alu_add_i, branch_taken)
     variable opcode_v : std_ulogic_vector(6 downto 0);
     variable funct7_v : std_ulogic_vector(6 downto 0);
@@ -236,8 +236,8 @@ begin
 
     -- defaults --
     exec_nxt          <= exec;
-    env_enter         <= '0';
-    env_exit          <= '0';
+    trap_enter        <= '0';
+    trap_exit         <= '0';
     instr_be          <= '0';
     instr_ma          <= '0';
     ecall             <= '0';
@@ -292,7 +292,7 @@ begin
           ctrl_nxt.alu_imm <= x"00000004";
         end if;
         -- dispatch instruction --
-        if (env_pend = '1') or (exc_fire = '1') then -- pending trap or pending exception (fast)
+        if (trap_pend = '1') or (exc_fire = '1') then -- pending trap or pending exception (fast)
           exec_nxt.state <= S_TRAP_ENTER;
         elsif (frontend_i.valid = '1') and (hwtrig_i = '0') then -- new instruction word available and no pending HW trigger
           instr_be       <= frontend_i.fault; -- access fault during instruction fetch
@@ -307,7 +307,7 @@ begin
           ctrl_nxt.csr_addr <= frontend_i.i32(instr_imm12_msb_c downto instr_imm12_lsb_c);
         end if;
 
-      when S_TRAP_ENTER => -- enter trap environment and jump to trap vector
+      when S_TRAP_ENTER => -- enter trap and jump to trap vector
       -- ------------------------------------------------------------
         if (ecause(5) = '1') and RISCV_ISA_Sdext then -- debug mode entry
           exec_nxt.pc2 <= DEBUG_PARK_ADDR(31 downto 2) & "00"; -- start at "parking loop" <normal_entry>
@@ -318,17 +318,17 @@ begin
         else -- M-mode trap: direct mode
           exec_nxt.pc2 <= csr.mtvec(31 downto 2) & "00"; -- PC = mtvec
         end if;
-        env_enter      <= '1';
+        trap_enter     <= '1';
         exec_nxt.state <= S_RESTART; -- restart instruction fetch
 
-      when S_TRAP_EXIT => -- return from trap environment and jump to trap PC
+      when S_TRAP_EXIT => -- return from trap and jump to trap PC
       -- ------------------------------------------------------------
         if (debug_ctrl.run = '1') and RISCV_ISA_Sdext then -- debug mode exit
           exec_nxt.pc2 <= csr.dpc(31 downto 1) & '0';
         else -- normal end of trap
           exec_nxt.pc2 <= csr.mepc(31 downto 1) & '0';
         end if;
-        env_exit       <= '1';
+        trap_exit      <= '1';
         exec_nxt.state <= S_RESTART; -- restart instruction fetch
 
       when S_EXECUTE => -- decode and prepare execution (FSM will be here for exactly 1 cycle in any case)
@@ -561,7 +561,7 @@ begin
   -- status --
   ctrl_o.cpu_exec     <= '1' when (exec.state = S_EXECUTE) else '0';
   ctrl_o.cpu_priv     <= csr.prv_level;
-  ctrl_o.cpu_trap     <= env_enter;
+  ctrl_o.cpu_trap     <= trap_enter;
   ctrl_o.cpu_sync_exc <= exc_fire;
   ctrl_o.cpu_debug    <= debug_ctrl.run;
 
@@ -862,27 +862,27 @@ begin
       irq_pnd(irq_db_halt_c)                      <= irq_debug_i;
       irq_pnd(irq_firq15_c downto irq_firq0_c)    <= irq_fast_i;
       irq_pnd(irq_mei_irq_c downto irq_msi_irq_c) <= irq_machine_i;
-      -- interrupt buffer: local feedback to ensure requests stay active until trap environment has started --
-      irq_buf(irq_db_halt_c) <= (irq_pnd(irq_db_halt_c) and (not debug_ctrl.run)) or (env_pend and irq_buf(irq_db_halt_c));
-      irq_buf(irq_msi_irq_c) <= (irq_pnd(irq_msi_irq_c) and csr.mie_msi)          or (env_pend and irq_buf(irq_msi_irq_c));
-      irq_buf(irq_mei_irq_c) <= (irq_pnd(irq_mei_irq_c) and csr.mie_mei)          or (env_pend and irq_buf(irq_mei_irq_c));
-      irq_buf(irq_mti_irq_c) <= (irq_pnd(irq_mti_irq_c) and csr.mie_mti)          or (env_pend and irq_buf(irq_mti_irq_c));
+      -- interrupt buffer: local feedback to ensure requests stay active until trap has started --
+      irq_buf(irq_db_halt_c) <= (irq_pnd(irq_db_halt_c) and (not debug_ctrl.run)) or (trap_pend and irq_buf(irq_db_halt_c));
+      irq_buf(irq_msi_irq_c) <= (irq_pnd(irq_msi_irq_c) and csr.mie_msi)          or (trap_pend and irq_buf(irq_msi_irq_c));
+      irq_buf(irq_mei_irq_c) <= (irq_pnd(irq_mei_irq_c) and csr.mie_mei)          or (trap_pend and irq_buf(irq_mei_irq_c));
+      irq_buf(irq_mti_irq_c) <= (irq_pnd(irq_mti_irq_c) and csr.mie_mti)          or (trap_pend and irq_buf(irq_mti_irq_c));
       for i in 0 to 15 loop
-        irq_buf(irq_firq0_c+i) <= (irq_pnd(irq_firq0_c+i) and csr.mie_firq(i)) or (env_pend and irq_buf(irq_firq0_c+i));
+        irq_buf(irq_firq0_c+i) <= (irq_pnd(irq_firq0_c+i) and csr.mie_firq(i)) or (trap_pend and irq_buf(irq_firq0_c+i));
       end loop;
-      -- exception buffer: accumulate exception requests; clear all requests at once when trap environment starts --
-      exc_buf(exc_iaccess_c) <= (exc_buf(exc_iaccess_c) or instr_be)          and (not env_enter);
-      exc_buf(exc_illegal_c) <= (exc_buf(exc_illegal_c) or instr_il)          and (not env_enter);
-      exc_buf(exc_ialign_c)  <= (exc_buf(exc_ialign_c)  or instr_ma)          and (not env_enter);
-      exc_buf(exc_ecall_c)   <= (exc_buf(exc_ecall_c)   or ecall)             and (not env_enter);
-      exc_buf(exc_ebreak_c)  <= (exc_buf(exc_ebreak_c)  or ebreak_exc)        and (not env_enter);
-      exc_buf(exc_salign_c)  <= (exc_buf(exc_salign_c)  or lsu_err_i(2))      and (not env_enter);
-      exc_buf(exc_lalign_c)  <= (exc_buf(exc_lalign_c)  or lsu_err_i(0))      and (not env_enter);
-      exc_buf(exc_saccess_c) <= (exc_buf(exc_saccess_c) or lsu_err_i(3))      and (not env_enter);
-      exc_buf(exc_laccess_c) <= (exc_buf(exc_laccess_c) or lsu_err_i(1))      and (not env_enter);
-      exc_buf(exc_db_brkp_c) <= (exc_buf(exc_db_brkp_c) or debug_ctrl.ebreak) and (not env_enter);
-      exc_buf(exc_db_trig_c) <= (exc_buf(exc_db_trig_c) or debug_ctrl.hwtrig) and (not env_enter);
-      exc_buf(exc_db_step_c) <= (exc_buf(exc_db_step_c) or debug_ctrl.step)   and (not step_done); -- keep active until we're back in debug-mode
+      -- exception buffer: accumulate exception requests; clear all requests at once when trap starts --
+      exc_buf(exc_iaccess_c) <= (exc_buf(exc_iaccess_c) or instr_be)          and (not trap_enter);
+      exc_buf(exc_illegal_c) <= (exc_buf(exc_illegal_c) or instr_il)          and (not trap_enter);
+      exc_buf(exc_ialign_c)  <= (exc_buf(exc_ialign_c)  or instr_ma)          and (not trap_enter);
+      exc_buf(exc_ecall_c)   <= (exc_buf(exc_ecall_c)   or ecall)             and (not trap_enter);
+      exc_buf(exc_ebreak_c)  <= (exc_buf(exc_ebreak_c)  or ebreak_exc)        and (not trap_enter);
+      exc_buf(exc_salign_c)  <= (exc_buf(exc_salign_c)  or lsu_err_i(2))      and (not trap_enter);
+      exc_buf(exc_lalign_c)  <= (exc_buf(exc_lalign_c)  or lsu_err_i(0))      and (not trap_enter);
+      exc_buf(exc_saccess_c) <= (exc_buf(exc_saccess_c) or lsu_err_i(3))      and (not trap_enter);
+      exc_buf(exc_laccess_c) <= (exc_buf(exc_laccess_c) or lsu_err_i(1))      and (not trap_enter);
+      exc_buf(exc_db_brkp_c) <= (exc_buf(exc_db_brkp_c) or debug_ctrl.ebreak) and (not trap_enter);
+      exc_buf(exc_db_trig_c) <= (exc_buf(exc_db_trig_c) or debug_ctrl.hwtrig) and (not trap_enter);
+      exc_buf(exc_db_step_c) <= (exc_buf(exc_db_step_c) or debug_ctrl.step)   and (not step_done); -- keep active until we're in debug-mode
     end if;
   end process;
 
@@ -891,19 +891,19 @@ begin
                 (ebreak and (not csr.prv_level) and (not csr.dcsr_ebreaku) and (not debug_ctrl.run));   -- M-mode trap on U-ebreak
 
   -- debug-mode entry due to single-step completion --
-  step_done <= (debug_ctrl.run or (env_enter and ecause(5))) when RISCV_ISA_Sdext else '1';
+  step_done <= (debug_ctrl.run or (trap_enter and ecause(5))) when RISCV_ISA_Sdext else '1';
 
   -- Trap Triggers --------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   trap_pending: process(rstn_i, clk_i)
   begin
     if (rstn_i = '0') then
-      env_pend <= '0';
+      trap_pend <= '0';
     elsif rising_edge(clk_i) then
-      if (env_enter = '1') then -- start of trap environment acknowledged by execute engine
-        env_pend <= '0';
+      if (trap_enter = '1') then -- start of trap acknowledged by execute engine
+        trap_pend <= '0';
       elsif (exc_fire = '1') or (or_reduce_f(irq_fire) = '1') then -- trap trigger
-        env_pend <= '1';
+        trap_pend <= '1';
       end if;
     end if;
   end process;
@@ -981,9 +981,9 @@ begin
       if (rstn_i = '0') then
         debug_ctrl.run <= '0';
       elsif rising_edge(clk_i) then
-        if (env_enter = '1') and (ecause(5) = '1') then -- entry event
+        if (trap_enter = '1') and (ecause(5) = '1') then -- entry event
           debug_ctrl.run <= '1';
-        elsif (env_exit = '1') then -- exit event
+        elsif (trap_exit = '1') then -- exit event
           debug_ctrl.run <= '0';
         end if;
       end if;
@@ -1010,10 +1010,10 @@ begin
   -- -------------------------------------------------------------------------------------------
   dcsr_rdata(31 downto 28) <= "0100"; -- xdebugver: external debug support compatible to spec. version 1.0
   dcsr_rdata(27 downto 16) <= (others => '0'); -- not implemented
-  dcsr_rdata(15)           <= csr.dcsr_ebreakm; -- ebreakm: what happens on ebreak in m-mode? (normal trap OR debug-enter)
+  dcsr_rdata(15)           <= csr.dcsr_ebreakm; -- ebreakm: normal trap or debug-enter on M-ebreak
   dcsr_rdata(14)           <= '0'; -- reserved
   dcsr_rdata(13)           <= '0'; -- ebreaks: supervisor mode not implemented
-  dcsr_rdata(12)           <= csr.dcsr_ebreaku when RISCV_ISA_U else '0'; -- ebreaku: what happens on ebreak in u-mode? (normal trap OR debug-enter)
+  dcsr_rdata(12)           <= csr.dcsr_ebreaku when RISCV_ISA_U else '0'; -- ebreaku: normal trap or debug-enter on U-ebreak
   dcsr_rdata(11)           <= '0'; -- stepie: interrupts are disabled during single-stepping
   dcsr_rdata(10)           <= '1'; -- stopcount: standard counters and HPMs are stopped when in debug mode
   dcsr_rdata(9)            <= '0'; -- stoptime: timers increment as usual
@@ -1136,7 +1136,7 @@ begin
       -- --------------------------------------------------------------------
       -- Hardware CSR access: trap enter
       -- --------------------------------------------------------------------
-      elsif (env_enter = '1') then
+      elsif (trap_enter = '1') then
         if (debug_ctrl.run = '0') then -- no CSR update when in debug-mode
           if RISCV_ISA_Sdext and (ecause(5) = '1') then -- trap to debug-mode
             csr.prv_level  <= priv_mode_m_c;
@@ -1173,7 +1173,7 @@ begin
       -- --------------------------------------------------------------------
       -- Hardware CSR access: trap exit
       -- --------------------------------------------------------------------
-      elsif (env_exit = '1') then
+      elsif (trap_exit = '1') then
         if RISCV_ISA_Sdext and (debug_ctrl.run = '1') then -- return from debug-mode
           csr.prv_level <= csr.dcsr_prv;
           if (csr.dcsr_prv /= priv_mode_m_c) then
