@@ -502,7 +502,7 @@ use neorv32.neorv32_package.all;
 entity neorv32_bus_io_switch is
   generic (
     DEV_SIZE  : natural; -- size of each IO device, has to be a power of two
-    -- device port enable, base address and address width (poer of two!); enabled ports do not have to be contiguous --
+    -- device port enable, base address and address width (power of two!); enabled ports do not have to be contiguous --
     DEV_00_EN : boolean := false; DEV_00_BASE : std_ulogic_vector(31 downto 0) := (others => '0'); DEV_00_SIZE : natural := 0;
     DEV_01_EN : boolean := false; DEV_01_BASE : std_ulogic_vector(31 downto 0) := (others => '0'); DEV_01_SIZE : natural := 0;
     DEV_02_EN : boolean := false; DEV_02_BASE : std_ulogic_vector(31 downto 0) := (others => '0'); DEV_02_SIZE : natural := 0;
@@ -662,7 +662,7 @@ begin
 
   -- In/Out Register Stages -----------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  neorv32_bus_reg_inst: entity neorv32.neorv32_bus_reg
+  bus_reg_inst: entity neorv32.neorv32_bus_reg
   port map (
     -- global control --
     clk_i        => clk_i,

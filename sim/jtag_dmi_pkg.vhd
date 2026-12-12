@@ -1,5 +1,5 @@
 -- ================================================================================ --
--- NEORV32 RISC-V JTAG/DMI Testbench Utilities Package                              --
+-- NEORV32 Testbench: RISC-V JTAG/DMI Utilities Package                             --
 -- ================================================================================ --
 -- The NEORV32 RISC-V Processor - https://github.com/stnolting/neorv32              --
 -- Copyright (c) NEORV32 contributors.                                              --
@@ -152,6 +152,9 @@ package body jtag_dmi_pkg is
     jtag_shift_ir(core_tck, core_tms, core_tdi, core_tdo, "10001"); -- IR = DMI
     dmi_in_v := addr & data & "10"; -- op = write
     jtag_shift_dr(core_tck, core_tms, core_tdi, core_tdo, dmi_in_v, dmi_out_v); -- write to TAP.dmi
+    dmi_in_v := (others => '0'); -- op = NOP
+    jtag_shift_dr(core_tck, core_tms, core_tdi, core_tdo, dmi_in_v, dmi_out_v);
+    assert (dmi_out_v(1 downto 0) = "00") report "[TB:JTAG] DMI write failed!" severity failure;
   end procedure;
 
   -- Read from DMI register -----------------------------------------------------------------
@@ -171,6 +174,7 @@ package body jtag_dmi_pkg is
     jtag_shift_dr(core_tck, core_tms, core_tdi, core_tdo, dmi_in_v, dmi_out_v); -- write to TAP.dmi
     dmi_in_v := (others => '0'); -- op = NOP
     jtag_shift_dr(core_tck, core_tms, core_tdi, core_tdo, dmi_in_v, dmi_out_v); -- read from TAP.dmi
+    assert (dmi_out_v(1 downto 0) = "00") report "[TB:JTAG] DMI read failed!" severity failure;
     data := dmi_out_v(33 downto 2);
   end procedure;
 

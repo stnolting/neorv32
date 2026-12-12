@@ -57,14 +57,23 @@ These generics allow to configure the system according to your needs. The generi
 used to control implementation of certain CPU extensions and peripheral modules and even allow to
 optimize the system for certain design goals like minimal area or maximum performance.
 
+.Configuration Checks
+[NOTE]
+The NEORV32 RTL code uses VHDL assertions to report configuration information and check configuration constraints.
+Assertions with severity `note` provide information, such as the selected CPU and SoC configuration. Assertions with
+severity `warning` do not necessarily indicate an invalid configuration, but may point to conditions that affect
+operation, technology mapping or security. Assertions with severity `error` indicate invalid configurations, such as
+incompatible ISA extensions or unmet dependencies. Configure the simulator to report warnings without stopping the
+simulation, but to stop on `error` or `failure` The required setting depends on the simulator.
+
 .Default Values
 [NOTE]
 All configuration generics provide default values in case they are not explicitly assigned during instantiation.
 By default, all configuration options are **disabled**.
 
-.Software Discovery of Configuration
+.Software Discovery
 [TIP]
-Software can determine the actual CPU configuration via the <<_misa>> and <<_mxisah>> CSRs. The SoC/Processor configuration
+Software can determine the actual CPU configuration via the <<_misa>> and <<_mxisah>> CSRs. The SoC configuration
 can be determined via the <<_system_configuration_information_memory_sysinfo, SYSINFO>> memory-mapped registers.
 
 .NEORV32 Processor Generic List; table abbreviations: the generic type "`suv(x:y)`" is an abbreviation for "`std_ulogic_vector(x downto y)`"
@@ -195,7 +204,7 @@ can be determined via the <<_system_configuration_information_memory_sysinfo, SY
 | `IO_CFS_EN`           | boolean   | false         | Implement CFS.
 4+^| **<<_smart_led_interface_neoled>>**
 | `IO_NEOLED_EN`        | boolean   | false         | Implement NEOLED controller.
-| `IO_NEOLED_TX_FIFO`   | natural   | 1             | TX FIFO depth of the NEOLED controller. Has to be a power of two, min 1, max 32768.
+| `IO_NEOLED_FIFO`      | natural   | 1             | TX FIFO depth of the NEOLED controller. Has to be a power of two, min 1, max 32768.
 4+^| **<<_general_purpose_timer_gptmr>>**
 | `IO_GPTMR_NUM`        | natural   | 0             | Number of individual GPTMR timer slices (0..16).
 4+^| **<<_one_wire_serial_interface_controller_onewire>>**

@@ -118,7 +118,7 @@ begin
   -- -------------------------------------------------------------------------------------------
   pwm_channel_gen:
   for i in 0 to NUM_CHANNELS-1 generate
-    neorv32_pwm_channel_inst: neorv32_pwm_channel
+    pwm_channel_inst: neorv32_pwm_channel
     port map (
       -- global control --
       clk_i   => clk_i,

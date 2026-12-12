@@ -185,7 +185,7 @@ begin
 
     -- Compressed Instructions Decoder --------------------------------------------------------
     -- -------------------------------------------------------------------------------------------
-    neorv32_cpu_decompressor_inst: entity neorv32.neorv32_cpu_decompressor
+    cpu_decompressor_inst: entity neorv32.neorv32_cpu_decompressor
     generic map (
       RISCV_F  => RISCV_F,
       ZCB_EN   => RISCV_ZCB,

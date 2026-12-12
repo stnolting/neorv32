@@ -212,7 +212,7 @@ begin
   -- -------------------------------------------------------------------------------------------
   ordering_arbiter:
   if ICACHE_EN or DCACHE_EN generate
-    neorv32_core_complex_ordering_inst: neorv32_core_complex_ordering
+    ordering_inst: neorv32_core_complex_ordering
     port map (
       rstn_i    => rstn_i,
       clk_i     => clk_i,

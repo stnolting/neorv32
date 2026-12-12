@@ -462,8 +462,8 @@ proc setup_ip_gui {} {
 
   set group [add_group $page {Smart LED Interface (NEOLED)}]
   add_params $group {
-    { IO_NEOLED_EN      {Enable NEOLED} }
-    { IO_NEOLED_TX_FIFO {FIFO depth} {Number of entries (use a power of two)} {$IO_NEOLED_EN} }
+    { IO_NEOLED_EN   {Enable NEOLED} }
+    { IO_NEOLED_FIFO {FIFO depth} {Number of entries (use a power of two)} {$IO_NEOLED_EN} }
   }
 
   set group [add_group $page {General Purpose Timer (GPTMR)}]

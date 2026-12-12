@@ -147,7 +147,7 @@ entity neorv32_vivado_ip is
     IO_CFS_EN             : boolean                        := false;
     -- Smart LED interface (NEOLED) --
     IO_NEOLED_EN          : boolean                        := false;
-    IO_NEOLED_TX_FIFO     : natural range 1 to 32768       := 1;
+    IO_NEOLED_FIFO        : natural range 1 to 32768       := 1;
     -- General-Purpose Timer (GPTMR) --
     IO_GPTMR_EN           : boolean                        := false;
     IO_GPTMR_NUM          : natural range 1 to 16          := 1;
@@ -468,7 +468,7 @@ begin
     IO_CFS_EN           => IO_CFS_EN,
     -- Smart LED interface --
     IO_NEOLED_EN        => IO_NEOLED_EN,
-    IO_NEOLED_TX_FIFO   => IO_NEOLED_TX_FIFO,
+    IO_NEOLED_FIFO      => IO_NEOLED_FIFO,
     -- General-Purpose Timer --
     IO_GPTMR_NUM        => num_gptmr_c,
     -- 1-Wire Interface --

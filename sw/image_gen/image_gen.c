@@ -3,7 +3,7 @@
 // -------------------------------------------------------------------------------- //
 // The NEORV32 RISC-V Processor - https://github.com/stnolting/neorv32              //
 // Copyright (c) NEORV32 contributors.                                              //
-// Copyright (c) 2020 - 2026 Stephan Nolting. All rights reserved.                  //
+// Copyright (c) Stephan Nolting. All rights reserved.                              //
 // Licensed under the BSD-3-Clause license, see LICENSE for details.                //
 // SPDX-License-Identifier: BSD-3-Clause                                            //
 // ================================================================================ //
@@ -243,7 +243,6 @@ int main(int argc, char *argv[]) {
   // --------------------------------------------------------------------------
   // executable for bootloader upload (including header)
   // --------------------------------------------------------------------------
-
   if (operation == OP_EXE) {
 
     exe_header_t header;
@@ -280,7 +279,6 @@ int main(int argc, char *argv[]) {
   // --------------------------------------------------------------------------
   // VHDL memory image (package name = output file name)
   // --------------------------------------------------------------------------
-
   else if (operation == OP_VHD) {
 
     // remove path from output file
@@ -328,7 +326,7 @@ int main(int argc, char *argv[]) {
 
     // "others" only if array is not fully occupied
     if (raw_exe_size < ext_exe_size) {
-      fprintf(output, "others => (others => '0')\n");
+      fprintf(output, "others => (others => '-')\n");
     }
 
     // end
@@ -344,7 +342,6 @@ int main(int argc, char *argv[]) {
   // --------------------------------------------------------------------------
   // plain-binary file
   // --------------------------------------------------------------------------
-
   else if (operation == OP_BIN) {
 
     for (n = 0; n < (raw_exe_size/4); n++) {
@@ -359,7 +356,6 @@ int main(int argc, char *argv[]) {
   // --------------------------------------------------------------------------
   // plain hex dump file
   // --------------------------------------------------------------------------
-
   else if (operation == OP_HEX) {
 
     for (n = 0; n < (raw_exe_size/4); n++) {
@@ -374,7 +370,6 @@ int main(int argc, char *argv[]) {
   // --------------------------------------------------------------------------
   // COE file
   // --------------------------------------------------------------------------
-
   else if (operation == OP_COE) {
 
     // header
@@ -398,7 +393,6 @@ int main(int argc, char *argv[]) {
   // --------------------------------------------------------------------------
   // MEM file
   // --------------------------------------------------------------------------
-
   else if (operation == OP_MEM) {
 
     for (n = 0; n < (raw_exe_size/4); n++) {
@@ -412,7 +406,6 @@ int main(int argc, char *argv[]) {
   // --------------------------------------------------------------------------
   // MIF file
   // --------------------------------------------------------------------------
-
   else if (operation == OP_MIF) {
 
     // header

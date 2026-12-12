@@ -5,145 +5,111 @@
 [cols="<3,<3,<4"]
 [grid="none"]
 |=======================
-| Hardware source files:  | neorv32_neoled.vhd  |
-| Software driver files:  | neorv32_neoled.c    | link:https://stnolting.github.io/neorv32/sw/neorv32__neoled_8c.html[Online software reference (Doxygen)]
-|                         | neorv32_neoled.h    | link:https://stnolting.github.io/neorv32/sw/neorv32__neoled_8h.html[Online software reference (Doxygen)]
-| Top entity ports:       | `neoled_o`          | 1-bit serial data output
-| Configuration generics: | `IO_NEOLED_EN`      | implement NEOLED controller when `true`
-|                         | `IO_NEOLED_TX_FIFO` | transmission FIFO depth, has to be a power of 2, min 1
-| CPU interrupts:         | fast IRQ channel 9  | configurable NEOLED data FIFO interrupt (see <<_processor_interrupts>>)
+| Hardware source files:  | neorv32_neoled.vhd |
+| Software driver files:  | neorv32_neoled.c   | link:https://stnolting.github.io/neorv32/sw/neorv32__neoled_8c.html[Online software reference (Doxygen)]
+|                         | neorv32_neoled.h   | link:https://stnolting.github.io/neorv32/sw/neorv32__neoled_8h.html[Online software reference (Doxygen)]
+| Top entity ports:       | `neoled_o`         | 1-bit serial data output
+| Configuration generics: | `IO_NEOLED_EN`     | implement NEOLED controller when `true`
+|                         | `IO_NEOLED_FIFO`   | transmission FIFO depth, has to be a power of 2, min 1
+| CPU interrupts:         | fast IRQ channel 9 | configurable NEOLED data FIFO interrupt (see <<_processor_interrupts>>)
 |=======================
 
 **Key Features**
 
-* "NeoPixel(TM)"-compatible LED controller
-* Hardware-based protocol handling
-* Fine-grained programmable bus timings
-* Optional data/command FIFO
-* Interrupt based on FIFO status
+* Smart LED controller with programmable timings
+* Compatible with NeoPixel(TM) and other single-wire serial LEDs
+* Supports arbitrary mixtures of 24-bit (RGB) and 32-bit (RGB+W) LEDs
+* Hardware-based serial transmission
+* Configurable data/command FIFO with status interrupt
 
 
 **Overview**
 
-The NEOLED module provides a dedicated interface for "smart LEDs" like WS2812, WS2811 and other compatible ones.
-These LEDs provide a single-wire interface that uses an asynchronous serial protocol for transmitting data.
-The NEOLED module handles the tight timing constraints of the interface entirely in hardware. A configurable data
-and command buffer (FIFO) allows to utilize (e.g. DMA-backed) block transfer operation without CPU intervention.
-
-LEDs are connected to the `neoled_o` output and can be arbitrarily chained. The module also supports 24-bit and
-32-bit LED data Hence, mixed setups with RGB LEDs (24-bit color) and RGBW LEDs (32-bit color including a dedicated
-white LED chip) are fully supported.
-
-The NEOLED modules provides four accessible interface registers: the control register `CTRL` and the write-only
-`DATA24`, `DATA32` and `STROBE` registers. The precise interface timing is configured via the control registers.
-The data and strobe registers are used for sending 24-bit/32-bit data and reset/strobe commands.
+The NEOLED module provides a dedicated interface for serial one-wire LEDs like WS2812 / WS2811 ("NeoPixel(TM)")
+and other compatible ones that handles the tight timing constraints of the interface. A configurable data and
+command buffer (FIFO) allows to utilize (e.g. DMA-backed) block transfer operation without CPU intervention.
+The `CTRL` register configures the controller. Writes to `DATA24`, `DATA32` and `STROBE` enqueue data or a
+reset command.
 
 
-**Protocol**
+**Protocol and Timing**
 
-The interface of the smart LEDs is based on duty-cycle modulation of a specific carrier signal. Data is transmitted
-in a serial manner starting with the MSB. The intensity for each R/G/B (/W) LED chip is defined via an 8-bit
-value. The actual data bits are transferred by modifying the duty cycle of the base carriers. A RESET command is
-send by pulling the data line LOW for at least 50μs.
+Data is encoded using the "duty cycle" of each transmitted bit while maintaining a fixed period length.
+A RESET command holds the line low for at 128 bit periods.
 
-.WS2812 bit-level timing (timing does not scale)
+.WS2812 bit-level timing (not to scale)
 [wavedrom, format="png", align="center"]
 ----
 {signal: [
-  {name: '0-code', wave: '01...0...1',  node: '.a...b...c' },
-  {name: '1-code', wave: '01....0..1',  node: '.d....e..f' },
-  {name: 'reset',  wave: '10.......1',  node: '.g.......h' },
+  {name: '0-code', wave: '0.1...0...1.',  node: '..a...b...c.' },
+  {name: '1-code', wave: '0.1....0..1.',  node: '..d....e..f.' },
+  {name: 'reset',  wave: 'x0.........x',  node: '.g.........h' },
 ],
  edge: ['a~>b T0H', 'b~>c T0L', 'd~>e T1H', 'e~>f T1L', 'g~>h TRESET']
 }
 ----
 
-.Example: WS2812 Protocol Timings
+.WS2812 Timings
 [cols="<2,<2,<6"]
 [grid="all"]
 |=======================
-| T~total~ (T~carrier~) | 1.25μs +/- 300ns  | period for a single bit
-| T~0H~                 | 0.4μs +/- 150ns   | high-time for sending a `1`
-| T~0L~                 | 0.8μs +/- 150ns   | low-time for sending a `1`
-| T~1H~                 | 0.85μs +/- 150ns  | high-time for sending a `0`
-| T~1L~                 | 0.45μs +/- 150 ns | low-time for sending a `0`
-| RESET                 | Above 50μs        | low-time for sending a RESET command
+| T~total~ | 1.25μs +/- 300ns | period for a single bit
+| T~0H~    | 0.4μs +/- 150ns  | high-time for sending a `1`
+| T~0L~    | 0.8μs +/- 150ns  | low-time for sending a `1`
+| T~1H~    | 0.85μs +/- 150ns | high-time for sending a `0`
+| T~1L~    | 0.45μs +/- 150ns | low-time for sending a `0`
+| T~RESET~ | Above 50μs       | low-time for sending a RESET command
 |=======================
 
+Note that the HIGH and LOW times for sending either a serial 1 or 0 must sum up to the
+approximate total bit period: T~0H~ + T~0L~ = T~total~ = T~1H~ + T~1L~
 
-**Timing Configuration**
-
-The basic carrier frequency (800kHz for the WS2812 LEDs) is configured via a 3-bit clock prescaler
-(`NEOLED_CTRL_PRSC*`, see table below) that scales the main processor clock f~main~ and a 5-bit cycle
-multiplier `NEOLED_CTRL_T_TOT_*`.
+The precise timing is configured by several bit-fields in the coontrol register:
+`NEOLED_CTRL_PRSC[2:0]` selects a prescaled clock based on the SoC clock. The 5-bit `T_TOT`,
+`T_0H` and `T_1H` fields configure the period and high-time timings for sending 0 or 1, respectively.
 
 .NEOLED Prescaler Configuration
 [cols="<4,^1,^1,^1,^1,^1,^1,^1,^1"]
 [options="header",grid="rows"]
 |=======================
 | **`NEOLED_CTRL_PRSC[2:0]`** | `0b000` | `0b001` | `0b010` | `0b011` | `0b100` | `0b101` | `0b110` | `0b111`
-| Resulting `clock_prescaler` |       2 |       4 |       8 |      64 |     128 |    1024 |    2048 |    4096
+| Prescaler factor            |       2 |       4 |       8 |      64 |     128 |    1024 |    2048 |    4096
 |=======================
 
-The duty-cycles (or more precisely: the high- and low-times for sending either a '1' bit or a '0' bit) are
-defined via the 5-bit `NEOLED_CTRL_T_1H_*` and `NEOLED_CTRL_T_0H_*` values, respectively. These programmable
-timing constants allow to adapt the interface for a wide variety of smart LED protocols.
-
-
-**Timing Configuration - Example (WS2812)**
-
-Generate the base clock f~TX~ for the NEOLED TX engine:
-
-* processor clock f~main~ = 100 MHz
-* `NEOLED_CTRL_PRSCx` = `0b001` = f~main~ / 4
-
-****
-_**f~TX~**_ = _f~main~[Hz]_ / `clock_prescaler` = 100MHz / 4 = 25MHz
-
-_**T~TX~**_ = 1 / _**f~TX~**_ = 40ns
-****
-
-Generate carrier period (T~carrier~) and *high-times* (duty cycle) for sending `0` (T~0H~) and `1` (T~1H~) bits:
-
-* `NEOLED_CTRL_T_TOT` = `0b11110` (= decimal 30)
-* `NEOLED_CTRL_T_0H`  = `0b01010` (= decimal 10)
-* `NEOLED_CTRL_T_1H`  = `0b10100` (= decimal 20)
-
-****
-_**T~carrier~**_ = _**T~TX~**_ * `NEOLED_CTRL_T_TOT` = 40ns * 30 = 1.4µs
-
-_**T~0H~**_ = _**T~TX~**_ * `NEOLED_CTRL_T_0H` = 40ns * 10 = 0.4µs
-
-_**T~1H~**_ = _**T~TX~**_ * `NEOLED_CTRL_T_1H` = 40ns * 20 = 0.8µs
-****
-
 [TIP]
-The NEOLED SW driver library (`neorv32_neoled.h`) provides a simplified configuration
-function that configures all timing parameters for driving WS2812 LEDs based on the processor
-clock frequency.
+The NEOLED software driver provides a setup function that configures all timing parameters
+for driving WS2812 LEDs based on the processor clock frequency.
 
 
-**NEOLED Data/Command (FIFO)**
+**Data and Command (FIFO)**
 
-The interface features a configurable TX data and command buffer (a FIFO) to allow more CPU-independent operation.
-The buffer depth is configured via the `IO_NEOLED_TX_FIFO` top generic. The FIFO size configuration can be
-read by software from the `NEOLED_CTRL_FIFO_x` control register bits. If the module is disabled by clearing
-`NEOLED_CTRL_EN` the entire data and command buffer is cleared.
+The data and command FIFO is used to "program" transmission sequences so they can be executed in background.
+The FIFO depth is configured by the `IO_NEOLED_FIFO` generic and is reported as log2(depth) in `NEOLED_CTRL_FIFO`.
+Clearing `NEOLED_CTRL_EN` also clears the FIFO. Three memory-mapped registers provide access to the FIFO.
+Each access triggers a different command / transaction:
 
-LED data and commands are written to the `DATA24`, `DATA32` and `STROBE` registers, which are transparently buffered
-by the optional FIFO. Writing data to `DATA24` will finally transmit the 24 LSB-aligned bits from the written data
-word to the LED string. Writing data to `DATA32` will finally transmit all 32-bit bits from the written data word to
-the LED string. Writing any data to `STROBE`, which is also buffered by the FIFO, will send a STROBE (RESET) command
-to the LED string.
+* `DATA24`: enqueue the 24 least significant bits (i.e. RGB data).
+* `DATA32`: enqueue all 32 bits (i.e. RGB+W data).
+* `STROBE`: enqueue a reset command; the written value is ignored.
 
-Software can check the FIFO fill level via the control register's `NEOLED_CTRL_TX_EMPTY` and `NEOLED_CTRL_TX_FULL`
-flags. The `NEOLED_CTRL_TX_BUSY` flag provides additional information if the serial transmit engine is still busy
-sending data.
+`NEOLED_CTRL_EMPTY`, `NEOLED_CTRL_HALF` and `NEOLED_CTRL_FULL` report the current FIFO status.
+`NEOLED_CTRL_BUSY` is set while the serial engine is busy or the FIFO is not empty.
 
 
 **NEOLED Interrupt**
 
-The NEOLED modules features a single interrupt that gets triggered when the TX data/command FIFO is empty.
+The module provides a single interrupt. The actual trigger conditions is selected by the `NEOLED_CTRL_IRQ_SEL`
+bit. The interrupt is level-sensitive: it remains asserted while the selected condition matches. An interrupt
+handler should remove the condition to prevent repeated interrupts.
+
+.NEOLED Interrupt Trigger Select (and provided bit field C-macros)
+[cols="^1,^6,^6"]
+[options="header",grid="all"]
+|=======================
+| Value | _C_ Macro | Description
+| `0` | `NEOLED_IRQ_EMPTY` | Interrupt if FIFO is empty
+| `1` | `NEOLED_IRQ_NHALF` | Interrupt if FIFO is less than half full
+|=======================
 
 
 **Register Map**
@@ -153,17 +119,20 @@ The NEOLED modules features a single interrupt that gets triggered when the TX d
 [options="header",grid="all"]
 |=======================
 | Address | Name [C] | Bit(s), Name [C] | R/W | Function
-.10+<| `0xfffd0000` .10+<| `CTRL` <|`0`     `NEOLED_CTRL_EN`                          ^| r/w <| module enable
-                                  <|`3:1`   `NEOLED_CTRL_PRSC2 : NEOLED_CTRL_PRSC0`   ^| r/w <| clock prescaler select
-                                  <|`8:4`   `NEOLED_CTRL_T_TOT4 : NEOLED_CTRL_T_TOT0` ^| r/w <| pre-scaled clock ticks per total single-bit period (T~total~)
-                                  <|`13:9`  `NEOLED_CTRL_T_0H4 : NEOLED_CTRL_T_0H0`   ^| r/w <| pre-scaled clock ticks per high-time for sending a zero-bit (T~0H~)
-                                  <|`18:14` `NEOLED_CTRL_T_1H4 : NEOLED_CTRL_T_1H0`   ^| r/w <| pre-scaled clock ticks per high-time for sending a one-bit (T~1H~)
-                                  <|`24:19` -                                         ^| r/- <| _reserved_, read as zero
-                                  <|`28:25` `NEOLED_CTRL_FIFO3 : NEOLED_CTRL_FIFO0`   ^| r/- <| log(FIFO size)
-                                  <|`29`    `NEOLED_CTRL_TX_EMPTY`                    ^| r/- <| TX FIFO is empty
-                                  <|`30`    `NEOLED_CTRL_TX_FULL`                     ^| r/- <| TX FIFO is full
-                                  <|`31`    `NEOLED_CTRL_TX_BUSY`                     ^| r/- <| TX serial engine is busy when set
-| `0xfffd0004` | `DATA24` <| `23:0` ^| -/w <| write 24-bit RGB data to transmission buffer
-| `0xfffd0008` | `DATA32` <| `31:0` ^| -/w <| write 32-bit RGB data to transmission buffer
-| `0xfffd000c` | `STROBE` <| -      ^| -/w <| write strobe/reset command  to transmission buffer
+.13+<| `0xfffd0000` .13+<| `CTRL` <| `0`     `NEOLED_CTRL_EN`                          ^| r/w <| module enable
+                                  <| `1`     `NEOLED_CTRL_IRQ_SEL`                     ^| r/w <| interrupt select
+                                  <| `3:2`   -                                         ^| r/- <| _reserved_, read as zero
+                                  <| `6:4`   `NEOLED_CTRL_PRSC2 : NEOLED_CTRL_PRSC0`   ^| r/w <| clock prescaler select
+                                  <| `11:7`  `NEOLED_CTRL_T_TOT4 : NEOLED_CTRL_T_TOT0` ^| r/w <| total-period counter setting
+                                  <| `16:12` `NEOLED_CTRL_T_0H4 : NEOLED_CTRL_T_0H0`   ^| r/w <| zero-bit high-time counter setting
+                                  <| `21:17` `NEOLED_CTRL_T_1H4 : NEOLED_CTRL_T_1H0`   ^| r/w <| one-bit high-time counter setting
+                                  <| `23:22` -                                         ^| r/- <| _reserved_, read as zero
+                                  <| `24`    `NEOLED_CTRL_EMPTY`                       ^| r/- <| FIFO is empty
+                                  <| `25`    `NEOLED_CTRL_HALF`                        ^| r/- <| FIFO is at least half full
+                                  <| `26`    `NEOLED_CTRL_FULL`                        ^| r/- <| FIFO is full
+                                  <| `27`    `NEOLED_CTRL_BUSY`                        ^| r/- <| engine busy or FIFO is not empty
+                                  <| `31:28` `NEOLED_CTRL_FIFO3 : NEOLED_CTRL_FIFO0`   ^| r/- <| log2(`IO_NEOLED_FIFO`)
+| `0xfffd0004` | `DATA24` | `23:0` | -/w | enqueue 24-bit RGB data (LSB-aligned)
+| `0xfffd0008` | `DATA32` | `31:0` | -/w | enqueue 32-bit RGBW data (LSB-aligned)
+| `0xfffd000c` | `STROBE` | -      | -/w | enqueue a reset command (write any value)
 |=======================

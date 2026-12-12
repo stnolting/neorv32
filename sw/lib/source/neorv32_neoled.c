@@ -23,33 +23,38 @@ int neorv32_neoled_available(void) {
 }
 
 /**********************************************************************//**
- * Enable and configure NEOLED controller. The NEOLED control register bits are listed in #NEORV32_NEOLED_CTRL_enum.
+ * Enable and configure NEOLED controller.
+ *
  * This function performs a "raw" configuration (just configuring the according control register bit).
  * @param[in] prsc Clock prescaler select (0..7). See #NEORV32_CLOCK_PRSC_enum.
  * @param[in] t_total Number of pre-scaled clock ticks for total bit period (0..31).
  * @param[in] t_high_zero Number of pre-scaled clock ticks to generate high-time for sending a '0' (0..31).
  * @param[in] t_high_one Number of pre-scaled clock ticks to generate high-time for sending a '1' (0..31).
+ * @param[in] irq_sel Interrupt trigger select (#NEORV32_NEOLED_IRQ_SEL_enum).
  **************************************************************************/
-void neorv32_neoled_setup(uint32_t prsc, uint32_t t_total, uint32_t t_high_zero, uint32_t t_high_one) {
+void neorv32_neoled_setup(uint32_t prsc, uint32_t t_total, uint32_t t_high_zero, uint32_t t_high_one, int irq_sel) {
 
   NEORV32_NEOLED->CTRL = 0; // reset
 
   uint32_t tmp = 0;
-  tmp |= (uint32_t)((1U          & 0x01U) << NEOLED_CTRL_EN);     // module enable
-  tmp |= (uint32_t)((prsc        & 0x07U) << NEOLED_CTRL_PRSC0);  // clock prescaler
-  tmp |= (uint32_t)((t_total     & 0x1fU) << NEOLED_CTRL_T_TOT0); // serial data output: total period length for one bit
-  tmp |= (uint32_t)((t_high_zero & 0x1fU) << NEOLED_CTRL_T_0H0);  // serial data output: high-time for sending a '0'
-  tmp |= (uint32_t)((t_high_one  & 0x1fU) << NEOLED_CTRL_T_1H0);  // serial data output: high-time for sending a '1'
+  tmp |= (uint32_t)((1U          & 0x01U) << NEOLED_CTRL_EN);      // module enable
+  tmp |= (uint32_t)((irq_sel     & 0x01U) << NEOLED_CTRL_IRQ_SEL); // interrupt trigger select
+  tmp |= (uint32_t)((prsc        & 0x07U) << NEOLED_CTRL_PRSC0);   // clock prescaler
+  tmp |= (uint32_t)((t_total     & 0x1fU) << NEOLED_CTRL_T_TOT0);  // serial data output: total period length for one bit
+  tmp |= (uint32_t)((t_high_zero & 0x1fU) << NEOLED_CTRL_T_0H0);   // serial data output: high-time for sending a '0'
+  tmp |= (uint32_t)((t_high_one  & 0x1fU) << NEOLED_CTRL_T_1H0);   // serial data output: high-time for sending a '1'
   NEORV32_NEOLED->CTRL = tmp;
 }
 
 /**********************************************************************//**
  * Configure NEOLED controller for using WS2812 LEDs (NeoPixel-compatible). This function computes
  * all the required timings and finally calls #neorv32_neoled_setup.
+ *
  * @note WS2812 timing: T_period = 1.2us, T_high_zero = 0.4us, T_high_one = 0.8us. Change the constants if required.
  * @note This function uses the SYSINFO_CLK value (from the SYSINFO HW module) to do the timing computations.
+ * @param[in] irq_sel Interrupt trigger select (#NEORV32_NEOLED_IRQ_SEL_enum).
  **************************************************************************/
-void neorv32_neoled_setup_ws2812(void) {
+void neorv32_neoled_setup_ws2812(int irq_sel) {
 
   // WS2812 timing
   const uint32_t T_TOTAL_C  = 1200; // ns
@@ -57,23 +62,20 @@ void neorv32_neoled_setup_ws2812(void) {
   const uint32_t T_H_ONE_C  =  800; // ns
 
   // processor clock pre-scalers
-  const uint16_t CLK_PRSC_FACTOR_LUT[8] = {2, 4, 8, 64, 128, 1024, 2048, 4096};
+  const uint32_t CLK_PRSC_FACTOR_LUT[8] = {2, 4, 8, 64, 128, 1024, 2048, 4096};
 
   // get base clock period in multiples of 0.5ns
   uint32_t t_clock_x500ps = (2 * 1000 * 1000 * 1000) / neorv32_sysinfo_clockspeed();
 
   // compute LED interface timing parameters
-  uint32_t t_base         = 0;
-  uint32_t t_total        = 0;
-  uint32_t t_high_zero    = 0;
-  uint32_t t_high_one     = 0;
-  uint32_t clk_prsc_sel   = CLK_PRSC_2; // initial prsc = CLK/2
-  uint32_t clk_prsc_fac   = 0; // corresponding clock scaling factor
+  uint32_t t_base       = 0;
+  uint32_t t_total      = 0;
+  uint32_t t_high_zero  = 0;
+  uint32_t t_high_one   = 0;
+  uint32_t clk_prsc_sel = CLK_PRSC_2; // initial prsc = CLK/2
 
   while (clk_prsc_sel < 7) {
-    clk_prsc_fac = (uint32_t)CLK_PRSC_FACTOR_LUT[clk_prsc_sel & 7];
-
-    t_base = t_clock_x500ps * clk_prsc_fac;
+    t_base = t_clock_x500ps * CLK_PRSC_FACTOR_LUT[clk_prsc_sel & 7U];
 
     // compute bit period and high-times for sending a 0 or 1
     t_total     = (2*T_TOTAL_C)  / t_base;
@@ -89,69 +91,11 @@ void neorv32_neoled_setup_ws2812(void) {
   }
 
   // set raw configuration
-  neorv32_neoled_setup(clk_prsc_sel, t_total, t_high_zero, t_high_one);
+  neorv32_neoled_setup(clk_prsc_sel, t_total, t_high_zero, t_high_one, irq_sel);
 }
 
 /**********************************************************************//**
- * Send strobe command ("RESET") - blocking.
- **************************************************************************/
-void neorv32_neoled_strobe_blocking(void) {
-
-  // wait for FIFO full flag to clear
-  while ((NEORV32_NEOLED->CTRL >> NEOLED_CTRL_TX_FULL) & 1U);
-  NEORV32_NEOLED->STROBE = 0; // just write any data
-}
-
-/**********************************************************************//**
- * Send strobe command ("RESET") - non-blocking.
- **************************************************************************/
-void neorv32_neoled_strobe_nonblocking(void) {
-
-  NEORV32_NEOLED->STROBE = 0; // just write any data
-}
-
-/**********************************************************************//**
- * Send single RGBW data word to NEOLED module (blocking).
- * @param[in] 32-bit RGBW data
- **************************************************************************/
-void neorv32_neoled_write32_blocking(uint32_t data) {
-
-  // wait for FIFO full flag to clear
-  while ((NEORV32_NEOLED->CTRL >> NEOLED_CTRL_TX_FULL) & 1U);
-  NEORV32_NEOLED->DATA32 = data;
-}
-
-/**********************************************************************//**
- * Send single RGBW data word to NEOLED module (non-blocking).
- * @param[in] 32-bit RGBW data
- **************************************************************************/
-void neorv32_neoled_write32_nonblocking(uint32_t data) {
-
-  NEORV32_NEOLED->DATA32 = data;
-}
-
-/**********************************************************************//**
- * Send single RGB data word to NEOLED module (blocking).
- * @param[in] LSB-aligned 24-bit RGBW data
- **************************************************************************/
-void neorv32_neoled_write24_blocking(uint32_t data) {
-
-  // wait for FIFO full flag to clear
-  while ((NEORV32_NEOLED->CTRL >> NEOLED_CTRL_TX_FULL) & 1U);
-  NEORV32_NEOLED->DATA24 = data;
-}
-
-/**********************************************************************//**
- * Send single RGB data word to NEOLED module (non-blocking).
- * @param[in] LSB-aligned 24-bit RGBW data
- **************************************************************************/
-void neorv32_neoled_write24_nonblocking(uint32_t data) {
-
-  NEORV32_NEOLED->DATA24 = data;
-}
-
-/**********************************************************************//**
- * Get NEOLED hardware buffer size.
+ * Get NEOLED FIFO depth.
  * @return Number of entries in NEOLED TX buffer.
  **************************************************************************/
 int neorv32_neoled_fifo_depth(void) {
@@ -161,28 +105,30 @@ int neorv32_neoled_fifo_depth(void) {
 }
 
 /**********************************************************************//**
- * Check if TX FIFO is full.
- * @return 0 if FIFO is not full, non-zero if FIFO is full
+ * Send strobe command ("RESET").
  **************************************************************************/
-int neorv32_neoled_fifo_full(void) {
+void neorv32_neoled_strobe(void) {
 
-  return (int)((NEORV32_NEOLED->CTRL >> NEOLED_CTRL_TX_FULL) & 1U);
+  while (neorv32_neoled_full()); // wait for FIFO full flag to clear
+  neorv32_neoled_strobe_nonblocking();
 }
 
 /**********************************************************************//**
- * Check if TX FIFO is empty.
- * @return 0 if FIFO is not empty, non-zero if FIFO is empty.
+ * Send single RGB data word to NEOLED module.
+ * @param[in] LSB-aligned 24-bit RGBW data
  **************************************************************************/
-int neorv32_neoled_fifo_empty(void) {
+void neorv32_neoled_send24(uint32_t data) {
 
-  return (int)((NEORV32_NEOLED->CTRL >> NEOLED_CTRL_TX_EMPTY) & 1U);
+  while (neorv32_neoled_full()); // wait for FIFO full flag to clear
+  neorv32_neoled_send24_nonblocking(data);
 }
 
 /**********************************************************************//**
- * Check if NEOLED is busy (sending stuff).
- * @return 0 if NEOLED is idle, non-zero if NEOLED is busy.
+ * Send single RGBW data word to NEOLED module.
+ * @param[in] 32-bit RGBW data
  **************************************************************************/
-int neorv32_neoled_busy(void) {
+void neorv32_neoled_send32(uint32_t data) {
 
-  return (int)((NEORV32_NEOLED->CTRL >> NEOLED_CTRL_TX_BUSY) & 1U);
+  while (neorv32_neoled_full()); // wait for FIFO full flag to clear
+  neorv32_neoled_send32_nonblocking(data);
 }

@@ -568,7 +568,7 @@ begin
   -- Cache Data and Tag Memory (Wrapper) ----------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   -- [NOTE] Use component instantiation here to allow easy replacement by external (Verilog) IP.
-  neorv32_cache_ram_inst: neorv32_cache_ram -- component declaration in package file
+  cache_ram_inst: neorv32_cache_ram -- component declaration in package file
   generic map (
     TAG_WIDTH => tag_width_c,
     IDX_WIDTH => index_width_c,
