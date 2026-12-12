@@ -408,12 +408,12 @@ begin
           funct_ff <= cmd.funct; -- actual operation to execute
           if (rs1_i = rs2_i) then
             equal_ff <= '1';
-          end if;
+          else
             equal_ff <= '0';
           end if;
           if (signed(rs1_i) < signed(rs2_i)) then
             less_ff <= '1';
-          end if;
+          else
             less_ff <= '0';
           end if;
           -- rounding mode --
