@@ -427,15 +427,6 @@ package neorv32_package is
   constant funct12_mret_c   : std_ulogic_vector(11 downto 0) := x"302";
   constant funct12_dret_c   : std_ulogic_vector(11 downto 0) := x"7b2";
 
-  -- RISC-V Funct7 --------------------------------------------------------------------------
-  -- -------------------------------------------------------------------------------------------
-  -- FPU operations are truncated to leave lower 2 bits to separate F and D extension instructions
-  constant funct7_fcvt_i2f_c : std_ulogic_vector(4 downto 0) := "11010";
-  constant funct7_fcvt_f2i_c : std_ulogic_vector(4 downto 0) := "11000";
-  constant funct7_fmv_c      : std_ulogic_vector(4 downto 0) := "11110";
-  constant funct7_fcls_fmv_c : std_ulogic_vector(4 downto 0) := "11100";
-  constant funct7_fcmp_c     : std_ulogic_vector(4 downto 0) := "10100";
-
   -- RISC-V Floating-Point Stuff ------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   -- number class flags --
@@ -718,7 +709,6 @@ package neorv32_package is
     rf_rs3       : std_ulogic_vector(4 downto 0);  -- source register 3 address
     rf_rd        : std_ulogic_vector(4 downto 0);  -- destination register address
     rf_zero      : std_ulogic;                     -- allow/force write access to x0
-    rf_fpu_op    : std_ulogic_vector(1 downto 0);  -- multiplex gp and fpu rewgisters
     -- alu --
     alu_op       : std_ulogic_vector(2 downto 0);  -- operation select
     alu_sub      : std_ulogic;                     -- addition/subtraction control
@@ -729,6 +719,8 @@ package neorv32_package is
     alu_cp_alu   : std_ulogic;                     -- base co-processor trigger (one-shot)
     alu_cp_cfu   : std_ulogic;                     -- CFU co-processor trigger (one-shot)
     alu_cp_fpu   : std_ulogic;                     -- FPU co-processor trigger (one-shot)
+    alu_fpu_op   : std_ulogic;                     -- is FPU operation
+    alu_fpu_rdx  : std_ulogic;                     -- F-ISA: write FPU output to X-reg
     -- load/store unit --
     lsu_req      : std_ulogic;                     -- trigger memory access request
     lsu_rd       : std_ulogic;                     -- read access
@@ -773,7 +765,6 @@ package neorv32_package is
     rf_rs3       => (others => '0'),
     rf_rd        => (others => '0'),
     rf_zero      => '0',
-    rf_fpu_op    => (others => '0'),
     alu_op       => (others => '0'),
     alu_sub      => '0',
     alu_opa_mux  => '0',
@@ -783,6 +774,8 @@ package neorv32_package is
     alu_cp_alu   => '0',
     alu_cp_cfu   => '0',
     alu_cp_fpu   => '0',
+    alu_fpu_op   => '0',
+    alu_fpu_rdx  => '0',
     lsu_req      => '0',
     lsu_rd       => '0',
     lsu_wr       => '0',

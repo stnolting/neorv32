@@ -273,6 +273,23 @@ begin
       ctrl_nxt.alu_opb_mux <= '1';
     end if;
 
+    -- is FPU operation --
+    if RISCV_ISA_F and
+       ((exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c+2) = opcode_fload_c(6 downto 2)) or -- load float
+        (exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c+2) = opcode_fstore_c(6 downto 2)) or -- store float
+        (exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c+2) = opcode_fpu_c(6 downto 2)) or -- FPU operation
+        (exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c+4) = opcode_fmadd_c(6 downto 4))) then -- fused FPU operations
+      ctrl_nxt.alu_fpu_op <= '1';
+    end if;
+
+    -- F-ISA: FPU writes to X register file  --
+    if RISCV_ISA_F and (exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c+2) = opcode_fpu_c(6 downto 2)) and
+       ((exec.ir(31 downto 28) = "1100") or -- FCVT.W[U]
+        (exec.ir(31 downto 28) = "1110") or -- FMV.X.W / FCLASS
+        (exec.ir(31 downto 28) = "1010")) then -- FEQ/FLT/FLE
+      ctrl_nxt.alu_fpu_rdx <= '1';
+    end if;
+
     -- state machine --
     case exec.state is
 
@@ -510,27 +527,6 @@ begin
     end case;
   end process;
 
-  -- register multiplexing --
-  regfile_mux: if RISCV_ISA_F generate
-    ctrl_o.rf_fpu_op    <=  "01" when exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c) = opcode_load_f or
-                                      exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c) = opcode_store_f or
-                                      (exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c) = opcode_fpu_c and exec.ir(instr_imm12_msb_c downto instr_imm12_lsb_c+7) = funct7_fcvt_i2f) or
-                                      (exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c) = opcode_fpu_c and exec.ir(instr_imm12_msb_c downto instr_imm12_lsb_c+7) = funct7_fmv) else
-                            "11" when (exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c) = opcode_fpu_c and exec.ir(instr_imm12_msb_c downto instr_imm12_lsb_c+7) = funct7_fcmp) or
-                                      (exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c) = opcode_fpu_c and exec.ir(instr_imm12_msb_c downto instr_imm12_lsb_c+7) = funct7_fcvt_f2i) or
-                                      (exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c) = opcode_fpu_c and exec.ir(instr_imm12_msb_c downto instr_imm12_lsb_c+7) = funct7_fcls_fmv) else
-                            "10" when exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c) = opcode_fpu_c or
-                                      exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c) = opcode_fmadd or
-                                      exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c) = opcode_fmsub or
-                                      exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c) = opcode_fnmadd or
-                                      exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c) = opcode_fnmsub else
-                            "00";
-  end generate;
-
-  no_regfile_mux: if not RISCV_ISA_F generate
-    ctrl_o.rf_fpu_op    <=  "00";
-  end generate;
-
   -- CPU Control Bus Output -----------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   -- instruction fetch --
@@ -557,6 +553,8 @@ begin
   ctrl_o.alu_cp_alu   <= ctrl.alu_cp_alu and (not or_reduce_f(exc_buf(exc_ialign_c downto exc_iaccess_c))); -- trigger if no instruction exception
   ctrl_o.alu_cp_cfu   <= ctrl.alu_cp_cfu and (not or_reduce_f(exc_buf(exc_ialign_c downto exc_iaccess_c))); -- trigger if no instruction exception
   ctrl_o.alu_cp_fpu   <= ctrl.alu_cp_fpu and (not or_reduce_f(exc_buf(exc_ialign_c downto exc_iaccess_c))); -- trigger if no instruction exception
+  ctrl_o.alu_fpu_op   <= ctrl.alu_fpu_op;
+  ctrl_o.alu_fpu_rdx  <= ctrl.alu_fpu_rdx;
   -- load/store unit --
   ctrl_o.lsu_req      <= ctrl.lsu_req;
   ctrl_o.lsu_rd       <= ctrl.lsu_rd;
