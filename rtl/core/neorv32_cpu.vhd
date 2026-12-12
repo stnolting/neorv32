@@ -173,6 +173,7 @@ begin
       sel_string_f(riscv_a_c,           "a",          "" ) &
       sel_string_f(riscv_b_c,           "b",          "" ) &
       sel_string_f(RISCV_ISA_C,         "c",          "" ) &
+      sel_string_f(RISCV_ISA_F,         "f",          "" ) &
       sel_string_f(RISCV_ISA_M,         "m",          "" ) &
       sel_string_f(RISCV_ISA_U,         "u",          "" ) &
       sel_string_f(true,                "x",          "" ) & -- always enabled
@@ -233,6 +234,10 @@ begin
       "[NEORV32] CPU ISA: Zcb requires C!" severity error;
     assert not (RISCV_ISA_Zcmop and ((not RISCV_ISA_C) or (not RISCV_ISA_Zimop))) report
       "[NEORV32] CPU ISA: Zcmop requires C and Zimop!" severity error;
+
+    -- FPU extensions --
+    assert not (RISCV_ISA_F and RISCV_ISA_Zfinx) report
+      "[NEORV32] CPU ISA: F and Zfinx cannot coexist!" severity error;
 
   end generate;
 
