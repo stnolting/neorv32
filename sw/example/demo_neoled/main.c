@@ -34,7 +34,7 @@ uint32_t hsv2rgb(int h, int v);
  * @param[in] time_ms Time in ms to wait (unsigned 32-bit).
  **************************************************************************/
 void delay_ms(uint32_t time_ms) {
-  neorv32_aux_delay_ms(neorv32_sysinfo_get_clk(), time_ms);
+  neorv32_aux_delay_ms(neorv32_sysinfo_clockspeed(), time_ms);
 }
 
 /**********************************************************************//**
@@ -70,7 +70,7 @@ int main() {
   neorv32_neoled_setup_ws2812();
 
   // check NEOLED configuration
-  neorv32_uart0_printf("Hardware FIFO size: %u entries\n\n", neorv32_neoled_get_fifo_depth());
+  neorv32_uart0_printf("Hardware FIFO size: %u entries\n\n", neorv32_neoled_fifo_depth());
 
   // clear all LEDs
   neorv32_uart0_printf("Clearing all LEDs...\n");

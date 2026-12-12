@@ -42,7 +42,7 @@ void neorv32_twi_setup(int prsc, int cdiv) {
  * Get TWI FIFO depth.
  * @return FIFO depth (number of entries).
  **************************************************************************/
-uint32_t neorv32_twi_get_fifo_depth(void) {
+uint32_t neorv32_twi_fifo_depth(void) {
 
   uint32_t tmp = (NEORV32_TWI->CTRL >> TWI_CTRL_FIFO0) & 0x0fU;
   return (1U << tmp);
@@ -52,7 +52,7 @@ uint32_t neorv32_twi_get_fifo_depth(void) {
  * Get programmed TWI bus clock speed.
  * @return Clock speed in Hz.
  **************************************************************************/
-uint32_t neorv32_twi_get_clock(void) {
+uint32_t neorv32_twi_clock(void) {
 
   const uint32_t PRSC_LUT[8] = {2U, 4U, 8U, 64U, 128U, 1024U, 2048U, 4096U};
 
@@ -60,7 +60,7 @@ uint32_t neorv32_twi_get_clock(void) {
   uint32_t prsc = (tmp >> TWI_CTRL_PRSC0) & 7U;
   uint32_t cdiv = (tmp >> TWI_CTRL_CDIV0) & 15U;
 
-  return neorv32_sysinfo_get_clk() / (4 * PRSC_LUT[prsc] * (1 + cdiv));
+  return neorv32_sysinfo_clockspeed() / (4 * PRSC_LUT[prsc] * (1 + cdiv));
 }
 
 /**********************************************************************//**

@@ -23,127 +23,51 @@ int neorv32_sdi_available(void) {
 }
 
 /**********************************************************************//**
- * Reset, enable and configure SDI controller.
- * The SDI control register bits are listed in #NEORV32_SDI_CTRL_enum.
- * @param[in] irq_mask Interrupt configuration bit mask (CTRL's irq_* bits).
+ * Reset and configure SDI controller.
+ * @param[in] rx_enable Enable receiver.
+ * @param[in] tx_enable Enable transmitter.
+ * @param[in] irq_select Interrupt trigger select (#NEORV32_SDI_IRQ_SEL_enum).
  **************************************************************************/
-void neorv32_sdi_setup(uint32_t irq_mask) {
+void neorv32_sdi_setup(int rx_enable, int tx_enable, int irq_select) {
 
   NEORV32_SDI->CTRL = 0; // reset
 
-  const uint32_t mask = (1U << SDI_CTRL_IRQ_RX_NEMPTY) |
-                        (1U << SDI_CTRL_IRQ_RX_FULL)   |
-                        (1U << SDI_CTRL_IRQ_TX_EMPTY);
+  uint32_t tmp = 0;
+  tmp |= (uint32_t)(rx_enable  & 1U) << SDI_CTRL_RX_EN;    // enable receiver
+  tmp |= (uint32_t)(tx_enable  & 1U) << SDI_CTRL_TX_EN;    // enable transmitter
+  tmp |= (uint32_t)(irq_select & 3U) << SDI_CTRL_IRQ_SEL0; // interrupt trigger select
 
-  uint32_t tmp = (uint32_t)(1U << SDI_CTRL_EN);
-  NEORV32_SDI->CTRL = tmp | (irq_mask & mask);
+  NEORV32_SDI->CTRL = tmp;
 }
 
 /**********************************************************************//**
  * Get SDI FIFO depth.
  * @return FIFO depth (number of entries).
  **************************************************************************/
-int neorv32_sdi_get_fifo_depth(void) {
+int neorv32_sdi_fifo_depth(void) {
 
-  uint32_t tmp = (NEORV32_SDI->CTRL >> SDI_CTRL_FIFO0) & 0x0fU;
+  uint32_t tmp = (NEORV32_SDI->CTRL >> SDI_CTRL_FIFO0) & 0xfU;
   return (int)(1U << tmp);
 }
 
 /**********************************************************************//**
- * Push data to SDI output FIFO (blocking).
+ * Push data to SDI output FIFO.
+ * @note Blocking function (block until TX space available).
  * @param[in] data Byte to push into TX FIFO.
  **************************************************************************/
 void neorv32_sdi_put(uint8_t data) {
 
-  while ((NEORV32_SDI->CTRL >> SDI_CTRL_TX_FULL) & 1U);
-  NEORV32_SDI->DATA = (uint32_t)data;
+  while (neorv32_sdi_tx_full());
+  neorv32_sdi_put_nonblocking(data);
 }
 
 /**********************************************************************//**
- * Get data from SDI input FIFO (blocking).
+ * Get data from SDI input FIFO.
+ * @note Blocking function (block until RX data available).
  * @return Data byte read from RX FIFO.
  **************************************************************************/
 uint8_t neorv32_sdi_get(void) {
 
-  while ((NEORV32_SDI->CTRL >> SDI_CTRL_RX_EMPTY) & 1U);
-  return (uint8_t)NEORV32_SDI->DATA;
-}
-
-/**********************************************************************//**
- * Push data to SDI output FIFO (non-blocking).
- * @param[in] data Byte to push into TX FIFO.
- **************************************************************************/
-void neorv32_sdi_put_nonblocking(uint8_t data) {
-
-  NEORV32_SDI->DATA = (uint32_t)data;
-}
-
-/**********************************************************************//**
- * Get data from SDI input FIFO (non-blocking).
- * @return Data byte read from RX FIFO.
- **************************************************************************/
-uint8_t neorv32_sdi_get_nonblocking(void) {
-
-  return (uint8_t)NEORV32_SDI->DATA;
-}
-
-/**********************************************************************//**
- * Check if RX FIFO is empty.
- * @return Zero if RX FIFO is not empty, non-zero if RX FIFO is empty.
- **************************************************************************/
-int neorv32_sdi_rx_empty(void) {
-
-  return (int)((NEORV32_SDI->CTRL >> SDI_CTRL_RX_EMPTY) & 1U);
-}
-
-/**********************************************************************//**
- * Check if RX FIFO is full.
- * @return Zero if RX FIFO is not full, non-zero if RX FIFO is full.
- **************************************************************************/
-int neorv32_sdi_rx_full(void) {
-
-  return (int)((NEORV32_SDI->CTRL >> SDI_CTRL_RX_FULL) & 1U);
-}
-
-/**********************************************************************//**
- * Check if TX FIFO is empty.
- * @return Zero if RX FIFO is not empty, non-zero if RX FIFO is empty.
- **************************************************************************/
-int neorv32_sdi_tx_empty(void) {
-
-  return (int)((NEORV32_SDI->CTRL >> SDI_CTRL_TX_EMPTY) & 1U);
-}
-
-/**********************************************************************//**
- * Check if TX FIFO is full.
- * @return Zero if TX FIFO is not full, non-zero if TX FIFO is full.
- **************************************************************************/
-int neorv32_sdi_tx_full(void) {
-
-  return (int)((NEORV32_SDI->CTRL >> SDI_CTRL_TX_FULL) & 1U);
-}
-
-/**********************************************************************//**
- * Clear RX FIFO.
- **************************************************************************/
-void neorv32_sdi_rx_clear(void) {
-
-  NEORV32_SDI->CTRL |= (uint32_t)(1U << SDI_CTRL_CLR_RX);
-}
-
-/**********************************************************************//**
- * Clear TX FIFO.
- **************************************************************************/
-void neorv32_sdi_tx_clear(void) {
-
-  NEORV32_SDI->CTRL |= (uint32_t)(1U << SDI_CTRL_CLR_TX);
-}
-
-/**********************************************************************//**
- * Get status of chip-select line.
- * @return Non-zero if chip-select line is enabled/active (driven low), zero otherwise.
- **************************************************************************/
-int neorv32_sdi_check_cs(void) {
-
-  return (int)((NEORV32_SDI->CTRL >> SDI_CTRL_CS_ACTIVE) & 1U);
+  while (neorv32_sdi_rx_empty());
+  return neorv32_sdi_get_nonblocking();
 }

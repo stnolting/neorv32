@@ -89,7 +89,6 @@ begin
   rdata64 <= cycle_rd or time_rd or instret_rd or hpm_rd or inhibit_rd or pmf_rd;
   rdata_o <= rdata64(63 downto 32) when (ctrl_i.csr_addr(7) = '1') else rdata64(31 downto 0);
 
-
   -- Counter-Inhibit CSR --------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   cnt_inhibit: process(rstn_i, clk_i)
@@ -123,7 +122,6 @@ begin
   -- mcountinhibit read-back --
   inhibit_rd(31 downto 0)  <= inhibit when (inh_acc = '1') and (ctrl_i.csr_re = '1') else (others => '0');
   inhibit_rd(63 downto 32) <= (others => '0');
-
 
   -- Privilege-Mode Filtering (Smcntrpmf) ---------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -180,7 +178,6 @@ begin
     pmf_inh <= (others => '0');
   end generate;
 
-
   -- Counter Increment ----------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   counter_increment: process(rstn_i, clk_i)
@@ -196,7 +193,6 @@ begin
       end loop;
     end if;
   end process;
-
 
   -- Base Counters (Zicntr) -----------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -245,7 +241,6 @@ begin
     time_rd    <= (others => '0');
     instret_rd <= (others => '0');
   end generate;
-
 
   -- Hardware Performance Monitors (Zihpm) --------------------------------------------------
   -- -------------------------------------------------------------------------------------------

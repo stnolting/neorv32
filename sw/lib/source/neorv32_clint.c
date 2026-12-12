@@ -125,7 +125,7 @@ uint64_t neorv32_clint_mtimecmp_get(void) {
  **************************************************************************/
 void neorv32_clint_unixtime_set(uint64_t unixtime) {
 
-  neorv32_clint_time_set(((uint64_t)neorv32_sysinfo_get_clk()) * unixtime);
+  neorv32_clint_time_set(((uint64_t)neorv32_sysinfo_clockspeed()) * unixtime);
 }
 
 /**********************************************************************//**
@@ -134,5 +134,5 @@ void neorv32_clint_unixtime_set(uint64_t unixtime) {
  **************************************************************************/
 uint64_t neorv32_clint_unixtime_get(void) {
 
-  return neorv32_clint_time_get() / ((uint64_t)neorv32_sysinfo_get_clk());
+  return neorv32_clint_time_get() / ((uint64_t)neorv32_sysinfo_clockspeed());
 }

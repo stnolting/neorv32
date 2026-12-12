@@ -78,7 +78,6 @@ begin
   done  <= '1' when (ctrl_i.if_ready = '1') or (ctrl_i.cnt_event(cnt_event_cy_c) = '0') else '0';
   valid <= arbiter.state and done;
 
-
   -- Assemble Trace Packet ------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   trace_packet_buffer: process(rstn_i, clk_i)
@@ -163,7 +162,6 @@ begin
   trace_o <= trace_buf;
 
 end architecture;
-
 
 -- ================================================================================ --
 -- NEORV32 CPU - Trace Logger (simulation-only)                                     --

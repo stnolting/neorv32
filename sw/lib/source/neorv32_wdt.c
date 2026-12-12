@@ -77,7 +77,7 @@ void neorv32_wdt_force_hwreset(void) {
  * Get cause of last system reset.
  * @return Cause of last reset (#NEORV32_WDT_RCAUSE_enum).
  **************************************************************************/
-int neorv32_wdt_get_cause(void) {
+int neorv32_wdt_cause(void) {
 
   return (NEORV32_WDT->CTRL >> WDT_CTRL_RCAUSE0) & 0x3;
 }

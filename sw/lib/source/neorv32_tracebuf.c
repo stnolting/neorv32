@@ -51,7 +51,7 @@ void neorv32_tracebuf_disable(void) {
  * Get trace buffer depth.
  * @return Trace buffer depth (number of entries)
  **************************************************************************/
-int neorv32_tracebuf_get_buffer_depth(void) {
+int neorv32_tracebuf_buffer_depth(void) {
 
   uint32_t tmp = (NEORV32_TRACEBUF->CTRL >> TRACEBUF_CTRL_TBM0) & 0x0fU;
   return (int)(1U << tmp);

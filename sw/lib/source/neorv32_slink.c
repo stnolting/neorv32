@@ -42,7 +42,7 @@ void neorv32_slink_setup(int rx_irq_sel, int tx_irq_sel) {
  * Get FIFO depth of RX link.
  * @return FIFO depth of RX link (number of entries).
  **************************************************************************/
-int neorv32_slink_get_rx_fifo_depth(void) {
+int neorv32_slink_rx_fifo_depth(void) {
 
   uint32_t tmp = (NEORV32_SLINK->CTRL >> SLINK_CTRL_RX_FIFO0) & 15U;
   return (int)(1U << tmp);
@@ -52,7 +52,7 @@ int neorv32_slink_get_rx_fifo_depth(void) {
  * Get FIFO depth of TX link.
  * @return FIFO depth of TX link (number of entries).
  **************************************************************************/
-int neorv32_slink_get_tx_fifo_depth(void) {
+int neorv32_slink_tx_fifo_depth(void) {
 
   uint32_t tmp = (NEORV32_SLINK->CTRL >> SLINK_CTRL_TX_FIFO0) & 15U;
   return (int)(1U << tmp);

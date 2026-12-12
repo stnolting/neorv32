@@ -23,8 +23,8 @@
 /**@{*/
 /** TWI module prototype */
 typedef volatile struct __attribute__((packed,aligned(4))) {
-  uint32_t CTRL; /**< offset 0: control register (#NEORV32_TWI_CTRL_enum) */
-  uint32_t DCMD; /**< offset 4: data/command register */
+  uint32_t CTRL; /**< control register (#NEORV32_TWI_CTRL_enum) */
+  uint32_t DCMD; /**< data/command register */
 } neorv32_twi_t;
 
 /** TWI module hardware handle (#neorv32_twi_t) */
@@ -69,8 +69,8 @@ enum NEORV32_TWI_CTRL_enum {
 /**@{*/
 int      neorv32_twi_available(void);
 void     neorv32_twi_setup(int prsc, int cdiv);
-uint32_t neorv32_twi_get_fifo_depth(void);
-uint32_t neorv32_twi_get_clock(void);
+uint32_t neorv32_twi_fifo_depth(void);
+uint32_t neorv32_twi_clock(void);
 int      neorv32_twi_sense_scl(void);
 int      neorv32_twi_sense_sda(void);
 int      neorv32_twi_claimed(void);

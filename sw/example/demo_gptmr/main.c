@@ -56,7 +56,7 @@ int main() {
   neorv32_uart0_printf("General purpose timer (GPTMR) demo Program.\n\n");
 
   // get number of implemented timer slice
-  int num_slices = neorv32_gptmr_get_num_slices();
+  int num_slices = neorv32_gptmr_num_slices();
   neorv32_uart0_printf("Number GPTMR slices: %u\n", num_slices);
 
   // setup GPTMR, install interrupt handler and enable interrupt
@@ -69,7 +69,7 @@ int main() {
   // timer slice 0 will trigger every 0.5s, timer slice 1 will trigger every 1s,
   // timer slice 2 will trigger every 1.5s etc.
   int i;
-  uint32_t t_base = (neorv32_sysinfo_get_clk() / 8) / 2;
+  uint32_t t_base = (neorv32_sysinfo_clockspeed() / 8) / 2;
   for (i=0; i<num_slices; i++){
     neorv32_gptmr_configure(i, 0, (i+1)*t_base, 1);
   }

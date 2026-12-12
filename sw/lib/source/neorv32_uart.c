@@ -49,7 +49,7 @@ void neorv32_uart_setup(neorv32_uart_t *uartx, uint32_t baud, int rx_irq, int tx
   uartx->CTRL = 0;
 
   // raw clock prescaler
-  uint32_t clock = neorv32_sysinfo_get_clk(); // system clock in Hz
+  uint32_t clock = neorv32_sysinfo_clockspeed(); // system clock in Hz
 #ifndef MAKE_BOOTLOADER // use div instructions / library functions
   baud_div = clock / (2*baud);
 #else // division via repeated subtraction (minimal size, for bootloader only)

@@ -60,7 +60,7 @@ void neorv32_neoled_setup_ws2812(void) {
   const uint16_t CLK_PRSC_FACTOR_LUT[8] = {2, 4, 8, 64, 128, 1024, 2048, 4096};
 
   // get base clock period in multiples of 0.5ns
-  uint32_t t_clock_x500ps = (2 * 1000 * 1000 * 1000) / neorv32_sysinfo_get_clk();
+  uint32_t t_clock_x500ps = (2 * 1000 * 1000 * 1000) / neorv32_sysinfo_clockspeed();
 
   // compute LED interface timing parameters
   uint32_t t_base         = 0;
@@ -154,7 +154,7 @@ void neorv32_neoled_write24_nonblocking(uint32_t data) {
  * Get NEOLED hardware buffer size.
  * @return Number of entries in NEOLED TX buffer.
  **************************************************************************/
-int neorv32_neoled_get_fifo_depth(void) {
+int neorv32_neoled_fifo_depth(void) {
 
   uint32_t tmp = (NEORV32_NEOLED->CTRL >> NEOLED_CTRL_FIFO0) & 0xfU;
   return (int)(1U << tmp);

@@ -23,8 +23,8 @@
 /**@{*/
 /** TRNG module prototype */
 typedef volatile struct __attribute__((packed,aligned(4))) {
-  uint32_t       CTRL; /**< offset 0: control register (#NEORV32_TRNG_CTRL_enum) */
-  const uint32_t DATA; /**< offset 4: random data register (#NEORV32_TRNG_DATA_enum) */
+  uint32_t       CTRL; /**< control register (#NEORV32_TRNG_CTRL_enum) */
+  const uint32_t DATA; /**< random data register (#NEORV32_TRNG_DATA_enum) */
 } neorv32_trng_t;
 
 /** TRNG module hardware handle (#neorv32_trng_t) */
@@ -61,10 +61,10 @@ int     neorv32_trng_available(void);
 void    neorv32_trng_enable(void);
 void    neorv32_trng_disable(void);
 void    neorv32_trng_fifo_clear(void);
-int     neorv32_trng_get_fifo_depth(void);
-int     neorv32_trng_get_num_raw_bits(void);
-int     neorv32_trng_get_num_ros(void);
-int     neorv32_trng_get_num_inv(void);
+int     neorv32_trng_fifo_depth(void);
+int     neorv32_trng_num_raw_bits(void);
+int     neorv32_trng_num_ros(void);
+int     neorv32_trng_num_inv(void);
 int     neorv32_trng_data_avail(void);
 uint8_t neorv32_trng_data_get(void);
 int     neorv32_trng_check_sim_mode(void);

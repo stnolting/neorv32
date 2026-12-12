@@ -152,7 +152,6 @@ begin
   -- trace source select (CPU0 or CPU1) --
   trace_src <= trace0_i when (ctrl_hsel = '0') or (DUAL_CORE_EN = false) else trace1_i;
 
-
   -- Trace Control Arbiter ------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   trace_arbiter: process(rstn_i, clk_i)
@@ -200,7 +199,6 @@ begin
   -- automatic stop if reaching stop address --
   stop <= '1' when (arbiter.dst(31 downto 1) = stop_addr) and (arbiter.valid(0) = '1') else '0';
 
-
   -- Interrupt Generator --------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   irq_generator: process(clk_i)
@@ -215,7 +213,6 @@ begin
       end if;
     end if;
   end process;
-
 
   -- Trace Buffer (implemented as FIFO) -----------------------------------------------------
   -- -------------------------------------------------------------------------------------------

@@ -139,7 +139,7 @@ static inline int __attribute__((always_inline)) neorv32_uart_tx_irq(neorv32_uar
  * @return Non-zero if data available, zero if no data available.
  **************************************************************************/
 static inline int __attribute__((always_inline)) neorv32_uart_rx_avail(neorv32_uart_t *uartx) {
-  return ~(int)((uartx->CTRL >> UART_CTRL_RX_EMPTY) & 1U);
+  return (int)((~(uartx->CTRL >> UART_CTRL_RX_EMPTY)) & 1U);
 }
 
 /**********************************************************************//**
