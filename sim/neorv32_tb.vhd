@@ -32,6 +32,7 @@ entity neorv32_tb is
     RISCV_ISA_C       : boolean                        := true;        -- compressed extension
     RISCV_ISA_E       : boolean                        := false;       -- embedded RF extension
     RISCV_ISA_M       : boolean                        := true;        -- mul/div extension
+    RISCV_ISA_F       : boolean                        := false;       -- 32-bit floating-point full extension
     RISCV_ISA_U       : boolean                        := true;        -- user mode extension
     RISCV_ISA_Zaamo   : boolean                        := true;        -- atomic read-modify-write operations extension
     RISCV_ISA_Zalrsc  : boolean                        := true;        -- atomic reservation-set operations extension
@@ -270,6 +271,7 @@ begin
     RISCV_ISA_C         => RISCV_ISA_C,
     RISCV_ISA_E         => RISCV_ISA_E,
     RISCV_ISA_M         => RISCV_ISA_M,
+    RISCV_ISA_F         => RISCV_ISA_F,
     RISCV_ISA_U         => RISCV_ISA_U,
     RISCV_ISA_Zaamo     => RISCV_ISA_Zaamo,
     RISCV_ISA_Zalrsc    => RISCV_ISA_Zalrsc,
