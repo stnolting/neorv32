@@ -60,7 +60,7 @@ begin
       elsif rising_edge(clk_i) then
         if (ctrl_i.lsu_mo_en = '1') then
           -- atomic memory access operation --
-          amo <= ctrl_i.ir_opcode(2);
+          amo <= ctrl_i.ir_opcode(3);
           case ctrl_i.ir_funct12(11 downto 7) is
             when "00010" => amoop <= "1000"; -- Zalrsc.LR
             when "00011" => amoop <= "1001"; -- Zalrsc.SC
@@ -76,7 +76,7 @@ begin
           end case;
         end if;
         -- bus locking for read-modify-write operations --
-        if (ctrl_i.lsu_mo_en = '1') and (ctrl_i.ir_opcode(2) = '1') and (ctrl_i.ir_funct12(8) = '0') then
+        if (ctrl_i.lsu_mo_en = '1') and (ctrl_i.ir_opcode(3) = '1') and (ctrl_i.ir_funct12(8) = '0') then
           lock <= '1'; -- set if atomic read-modify-write instruction
         elsif (dbus_rsp_i.ack = '1') or (ctrl_i.cpu_trap = '1') then
           lock <= '0'; -- clear at the end of the bus access
@@ -123,7 +123,7 @@ begin
             ben  <= (others => '1');
             ma   <= addr_i(1) or addr_i(0);
         end case;
-        if AMO_EN and (ctrl_i.ir_opcode(2) = '1') and (ctrl_i.ir_funct12(8) = '0') then
+        if AMO_EN and (ctrl_i.ir_opcode(3) = '1') and (ctrl_i.ir_funct12(8) = '0') then
           rw <= '0'; -- atomic read-modify-write operations are modified load requests
         else
           rw <= ctrl_i.lsu_wr;

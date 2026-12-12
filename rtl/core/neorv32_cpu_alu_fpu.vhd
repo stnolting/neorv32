@@ -50,6 +50,7 @@ entity neorv32_cpu_alu_fpu is
     less_i      : in  std_ulogic;                     -- compare less
     rs1_i       : in  std_ulogic_vector(31 downto 0); -- rf source 1
     rs2_i       : in  std_ulogic_vector(31 downto 0); -- rf source 2
+    rs3_i       : in  std_ulogic_vector(31 downto 0); -- rf source 3
     -- result and status --
     res_o       : out std_ulogic_vector(31 downto 0); -- operation result
     valid_o     : out std_ulogic                      -- data output valid

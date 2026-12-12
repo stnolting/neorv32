@@ -32,6 +32,7 @@ entity neorv32_cpu is
     RISCV_ISA_C         : boolean                        := false;       -- compressed extension
     RISCV_ISA_E         : boolean                        := false;       -- embedded RF extension
     RISCV_ISA_M         : boolean                        := false;       -- mul/div extension
+    RISCV_ISA_F         : boolean                        := false;       -- 32-bit floating-point full extension
     RISCV_ISA_U         : boolean                        := false;       -- user mode extension
     RISCV_ISA_Zaamo     : boolean                        := false;       -- atomic read-modify-write operations extension
     RISCV_ISA_Zalrsc    : boolean                        := false;       -- atomic reservation-set operations extension
@@ -135,9 +136,14 @@ architecture neorv32_cpu_rtl of neorv32_cpu is
   signal rw_pmp_err  : std_ulogic;                     -- data access PMP access fault
   signal hwtrig      : std_ulogic;                     -- hardware trigger firing
   signal rf_wdata    : std_ulogic_vector(31 downto 0); -- register file write data
-  signal rs1         : std_ulogic_vector(31 downto 0); -- source register 1
-  signal rs2         : std_ulogic_vector(31 downto 0); -- source register 2
-  signal rs3         : std_ulogic_vector(31 downto 0); -- source register 3
+  signal rs1         : std_ulogic_vector(31 downto 0); -- multiplexed register 1
+  signal rs2         : std_ulogic_vector(31 downto 0); -- multiplexed register 2
+  signal rs3         : std_ulogic_vector(31 downto 0); -- multiplexed register 3
+  signal rf_rs1      : std_ulogic_vector(31 downto 0); -- source register 1
+  signal rf_rs2      : std_ulogic_vector(31 downto 0); -- source register 2
+  signal rf_rs3      : std_ulogic_vector(31 downto 0); -- source register 3
+  signal rf_wb_en    : std_ulogic;                     -- register write enebale
+  signal rs2_fpu     : std_ulogic_vector(31 downto 0); -- fpu register source 2
   signal alu_res     : std_ulogic_vector(31 downto 0); -- ALU result
   signal alu_add     : std_ulogic_vector(31 downto 0); -- ALU address result
   signal alu_cmp     : std_ulogic_vector(1 downto 0);  -- comparator result
@@ -237,6 +243,7 @@ begin
   generic map (
     HART_ID     => HART_ID,       -- hardware thread ID
     RISCV_C     => RISCV_ISA_C,   -- implement C ISA extension
+    RISCV_F     => RISCV_ISA_F,   -- implement F ISA extension
     RISCV_ZCB   => RISCV_ISA_Zcb, -- implement Zcb ISA sub-extension
     RISCV_ZCMOP => riscv_zcmop_c  -- implement Zcb ISA sub-extension
   )
@@ -273,6 +280,7 @@ begin
     RISCV_ISA_C         => RISCV_ISA_C,         -- compressed extension
     RISCV_ISA_E         => RISCV_ISA_E,         -- embedded RF extension
     RISCV_ISA_M         => RISCV_ISA_M,         -- mul/div extension
+    RISCV_ISA_F         => RISCV_ISA_F,
     RISCV_ISA_U         => RISCV_ISA_U,         -- user mode extension
     RISCV_ISA_Zaamo     => RISCV_ISA_Zaamo,     -- atomic read-modify-write operations extension
     RISCV_ISA_Zalrsc    => RISCV_ISA_Zalrsc,    -- atomic reservation-set operations extension
@@ -429,7 +437,7 @@ begin
     rstn_i     => rstn_i,
     zero_i     => ctrl.rf_zero,
     -- write port (rd) --
-    rd_we_i    => ctrl.rf_wb_en,
+    rd_we_i    => rf_wb_en,
     rd_addr_i  => ctrl.rf_rd,
     rd_data_i  => rf_wdata,
     -- read port 1 (rs1) --
@@ -437,7 +445,7 @@ begin
     rs1_data_o => rs1,
     -- read port 2 (rs2) --
     rs2_addr_i => ctrl.rf_rs2,
-    rs2_data_o => rs2,
+    rs2_data_o => rf_rs2,
     -- read port 3 (rs3) --
     rs3_addr_i => ctrl.rf_rs3,
     rs3_data_o => rs3
@@ -446,6 +454,16 @@ begin
   -- all buses are zero unless there is an according operation --
   rf_wdata <= alu_res or lsu_rdata or csr_rdata or ctrl.pc_ret;
 
+  REG_MUX: if RISCV_ISA_F generate
+    rs2       <= rf_rs2 when  ctrl.rf_fpu_op = "00" else rs2_fpu;
+    rf_wb_en  <= ctrl.rf_wb_en when ctrl.rf_fpu_op = "00" or
+                                    ctrl.rf_fpu_op = "11" else '0';
+  end generate;
+
+  NO_REG_MUX: if not RISCV_ISA_F generate
+    rs2       <= rf_rs2;
+    rf_wb_en  <= ctrl.rf_wb_en;
+  end generate;
 
   -- Arithmetic/Logic Unit (ALU) and ALU Co-Processors --------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -453,6 +471,7 @@ begin
   generic map (
     -- RISC-V ISA Extensions --
     RISCV_ISA_M      => RISCV_ISA_M,       -- mul/div extension
+    RISCV_ISA_F      => RISCV_ISA_F,
     RISCV_ISA_Zba    => RISCV_ISA_Zba,     -- address-generation instruction
     RISCV_ISA_Zbb    => RISCV_ISA_Zbb,     -- basic bit-manipulation instruction
     RISCV_ISA_Zbc    => RISCV_ISA_Zbc,     -- carry-less multiplication instructions
@@ -473,7 +492,8 @@ begin
     -- Tuning Options --
     FAST_MUL_EN      => CPU_FAST_MUL_EN,   -- use DSPs for M extension's multiplier
     FAST_MUL_REGS    => CPU_FAST_MUL_REGS, -- number of fast multiplier register stages
-    FAST_SHIFT_EN    => CPU_FAST_SHIFT_EN  -- use barrel shifter for shift operations
+    FAST_SHIFT_EN    => CPU_FAST_SHIFT_EN, -- use barrel shifter for shift operations
+    CPU_RF_ARCH_SEL  => CPU_RF_ARCH_SEL
   )
   port map (
     -- global control --
@@ -484,11 +504,13 @@ begin
     rs1_i  => rs1,        -- rf source 1
     rs2_i  => rs2,        -- rf source 2
     rs3_i  => rs3,        -- rf source 3
+    rd_i   => lsu_rdata,  -- mem read data
     -- data output --
     cmp_o  => alu_cmp,    -- comparator status
     res_o  => alu_res,    -- ALU result
     add_o  => alu_add,    -- address computation result
     csr_o  => xcsr_alu,   -- CSR read data
+    rs2_o  => rs2_fpu,    -- fpu register source 2
     -- status --
     xs_o   => xs,         -- custom extensions context status
     done_o => alu_cp_done -- iterative processing units done?

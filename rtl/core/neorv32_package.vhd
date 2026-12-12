@@ -357,12 +357,18 @@ package neorv32_package is
   -- memory access --
   constant opcode_load_c   : std_ulogic_vector(6 downto 0) := "0000011"; -- load
   constant opcode_store_c  : std_ulogic_vector(6 downto 0) := "0100011"; -- store
+  constant opcode_load_f   : std_ulogic_vector(6 downto 0) := "0000111"; -- load float
+  constant opcode_store_f  : std_ulogic_vector(6 downto 0) := "0100111"; -- store float
   constant opcode_amo_c    : std_ulogic_vector(6 downto 0) := "0101111"; -- atomic memory access
   constant opcode_fence_c  : std_ulogic_vector(6 downto 0) := "0001111"; -- fence / fence.i
   -- system/csr --
   constant opcode_system_c : std_ulogic_vector(6 downto 0) := "1110011"; -- environment/CSR access
   -- floating point operations --
   constant opcode_fpu_c    : std_ulogic_vector(6 downto 0) := "1010011"; -- dual/single operand instruction
+  constant opcode_fmadd    : std_ulogic_vector(6 downto 0) := "1000011"; -- fused mul add instruction
+  constant opcode_fmsub    : std_ulogic_vector(6 downto 0) := "1000111"; -- fused mul sub instruction
+  constant opcode_fnmsub   : std_ulogic_vector(6 downto 0) := "1001011"; -- fused negative mul sub instruction
+  constant opcode_fnmadd   : std_ulogic_vector(6 downto 0) := "1001111"; -- fused negative mul add instruction
   -- official custom opcodes - free for custom instructions --
   constant opcode_cust0_c  : std_ulogic_vector(6 downto 0) := "0001011"; -- custom-0 (NEORV32 CFU)
   constant opcode_cust1_c  : std_ulogic_vector(6 downto 0) := "0101011"; -- custom-1 (NEORV32 CFU)
@@ -420,6 +426,15 @@ package neorv32_package is
   constant funct12_wfi_c    : std_ulogic_vector(11 downto 0) := x"105";
   constant funct12_mret_c   : std_ulogic_vector(11 downto 0) := x"302";
   constant funct12_dret_c   : std_ulogic_vector(11 downto 0) := x"7b2";
+
+  -- RISC-V Funct7 --------------------------------------------------------------------------
+  -- -------------------------------------------------------------------------------------------
+  -- fpu operations are  truncated to leave lower 2 bits to seperate F and D extension instructions --
+  constant funct7_fcvt_i2f : std_ulogic_vector(4 downto 0) := "11010";
+  constant funct7_fcvt_f2i : std_ulogic_vector(4 downto 0) := "11000";
+  constant funct7_fmv      : std_ulogic_vector(4 downto 0) := "11110";
+  constant funct7_fcls_fmv : std_ulogic_vector(4 downto 0) := "11100";
+  constant funct7_fcmp     : std_ulogic_vector(4 downto 0) := "10100";
 
   -- RISC-V Floating-Point Stuff ------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -703,6 +718,7 @@ package neorv32_package is
     rf_rs3       : std_ulogic_vector(4 downto 0);  -- source register 3 address
     rf_rd        : std_ulogic_vector(4 downto 0);  -- destination register address
     rf_zero      : std_ulogic;                     -- allow/force write access to x0
+    rf_fpu_op    : std_ulogic_vector(1 downto 0);  -- multiplex gp and fpu rewgisters
     -- alu --
     alu_op       : std_ulogic_vector(2 downto 0);  -- operation select
     alu_sub      : std_ulogic;                     -- addition/subtraction control
@@ -757,6 +773,7 @@ package neorv32_package is
     rf_rs3       => (others => '0'),
     rf_rd        => (others => '0'),
     rf_zero      => '0',
+    rf_fpu_op    => (others => '0'),
     alu_op       => (others => '0'),
     alu_sub      => '0',
     alu_opa_mux  => '0',
@@ -950,6 +967,7 @@ package neorv32_package is
     RISCV_ISA_C         : boolean                        := false;
     RISCV_ISA_E         : boolean                        := false;
     RISCV_ISA_M         : boolean                        := false;
+    RISCV_ISA_F         : boolean                        := false;
     RISCV_ISA_U         : boolean                        := false;
     RISCV_ISA_Zaamo     : boolean                        := false;
     RISCV_ISA_Zalrsc    : boolean                        := false;
