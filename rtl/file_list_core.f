@@ -43,8 +43,8 @@ $NEORV32_HOME/rtl/core/neorv32_debug_dtm.vhd
 $NEORV32_HOME/rtl/core/neorv32_debug_auth.vhd
 $NEORV32_HOME/rtl/core/neorv32_debug_dm.vhd
 $NEORV32_HOME/rtl/core/neorv32_top.vhd
-$NEORV32_HOME/rtl/core/neorv32_cpu_alu_cfu.vhd
 $NEORV32_HOME/rtl/core/neorv32_cpu_regfile.vhd
+$NEORV32_HOME/rtl/core/neorv32_cpu_alu_cfu.vhd
 $NEORV32_HOME/rtl/core/neorv32_cache_ram.vhd
 $NEORV32_HOME/rtl/core/neorv32_imem_image.vhd
 $NEORV32_HOME/rtl/core/neorv32_imem.vhd
