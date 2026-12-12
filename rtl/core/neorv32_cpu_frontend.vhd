@@ -187,7 +187,7 @@ begin
     -- -------------------------------------------------------------------------------------------
     cpu_decompressor_inst: entity neorv32.neorv32_cpu_decompressor
     generic map (
-      RISCV_F  => RISCV_F,
+      F_EN     => RISCV_F,
       ZCB_EN   => RISCV_ZCB,
       ZCMOP_EN => RISCV_ZCMOP
     )
