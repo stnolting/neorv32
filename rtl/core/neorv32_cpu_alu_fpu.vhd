@@ -316,11 +316,9 @@ begin
   cmd.instr_mul    <= '1' when (ctrl_i.ir_funct12(11 downto 7) = "00010")                                                                              else '0'; -- FMUL
 
   -- valid FPU operation? --
-  cmd.valid <= '1' when (ctrl_i.ir_funct12(6 downto 5) = "00") and -- single-precision format only
-                        ((cmd.instr_class  = '1') or (cmd.instr_comp   = '1') or
-                         (cmd.instr_i2f    = '1') or (cmd.instr_f2i    = '1') or
-                         (cmd.instr_sgnj   = '1') or (cmd.instr_minmax = '1') or
-                         (cmd.instr_addsub = '1') or (cmd.instr_mul    = '1')) else '0';
+  cmd.valid <= '1' when (ctrl_i.alu_cp_fpu = '1') and (ctrl_i.ir_funct12(6 downto 5) = "00") and -- single-precision format only
+                        ((cmd.instr_class = '1') or (cmd.instr_comp   = '1') or (cmd.instr_i2f    = '1') or (cmd.instr_f2i = '1') or
+                         (cmd.instr_sgnj  = '1') or (cmd.instr_minmax = '1') or (cmd.instr_addsub = '1') or (cmd.instr_mul = '1')) else '0';
 
   -- binary re-encoding --
   cmd.funct <= op_mul_c    when (cmd.instr_mul    = '1') else
@@ -420,7 +418,7 @@ begin
             fpu_operands.frm <= ctrl_i.ir_funct3(2 downto 0);
           end if;
           --
-          if (ctrl_i.alu_cp_fpu = '1') and (cmd.valid = '1') then
+          if (cmd.valid = '1') then
             -- operand data --
             fpu_operands.rs1       <= op_data(0);
             fpu_operands.rs1_class <= op_class(0);

@@ -653,7 +653,7 @@ begin
 
       -- floating-point-unit CSRs --
       when csr_fflags_c | csr_frm_c | csr_fcsr_c =>
-        csr_valid(2) <= bool_to_ulogic_f(RISCV_ISA_Zfinx) or bool_to_ulogic_f(RISCV_ISA_F);
+        csr_valid(2) <= bool_to_ulogic_f(RISCV_ISA_F or RISCV_ISA_Zfinx);
 
       -- machine trap setup/handling, environment/information registers, etc. --
       when csr_mstatus_c       | csr_mstatush_c  | csr_misa_c    | csr_mie_c    | csr_mtvec_c | csr_mhartid_c    |
@@ -804,14 +804,11 @@ begin
           when others => illegal_cmd <= '1';
         end case;
 
-      when opcode_load_f =>
-        illegal_cmd <= not bool_to_ulogic_f(RISCV_ISA_F);
-
-      when opcode_store_f =>
-        illegal_cmd <= not bool_to_ulogic_f(RISCV_ISA_F);
-
-      when opcode_fmadd | opcode_fmsub | opcode_fnmadd | opcode_fnmsub =>
-        illegal_cmd <= not bool_to_ulogic_f(RISCV_ISA_F);
+      -- FPU memory load/store --
+      when opcode_fload_c | opcode_fstore_c =>
+        if RISCV_ISA_F and (exec.ir(instr_funct3_msb_c downto instr_funct3_lsb_c) = "010") then -- word-quantity only
+          illegal_cmd <= '0';
+        end if;
 
       -- atomic memory operation --
       when opcode_amo_c =>
@@ -825,7 +822,8 @@ begin
         end if;
 
       -- ALU[I] / FPU / OP32 / custom operations --
-      when opcode_alu_c | opcode_alui_c | opcode_fpu_c | opcode_op32_c | opcode_op32i_c | opcode_cust0_c | opcode_cust1_c =>
+      when opcode_alu_c | opcode_alui_c  | opcode_op32_c  | opcode_op32i_c  | opcode_cust0_c | opcode_cust1_c |
+           opcode_fpu_c | opcode_fmadd_c | opcode_fmsub_c | opcode_fnmadd_c | opcode_fnmsub_c =>
         illegal_cmd <= '0'; -- [NOTE] valid if not terminated/invalidated by the "instruction execution monitor"
 
       -- memory ordering --
