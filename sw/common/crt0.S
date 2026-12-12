@@ -1,9 +1,9 @@
 // ================================================================================ //
-// NEORV32 CPU - crt0.S Start-Up Code                                               //
+// NEORV32 start-up code (crt0.S; for C/C++ runtime)                                //
 // -------------------------------------------------------------------------------- //
 // The NEORV32 RISC-V Processor - https://github.com/stnolting/neorv32              //
 // Copyright (c) NEORV32 contributors.                                              //
-// Copyright (c) 2020 - 2026 Stephan Nolting. All rights reserved.                  //
+// Copyright (c) Stephan Nolting. All rights reserved.                              //
 // Licensed under the BSD-3-Clause license, see LICENSE for details.                //
 // SPDX-License-Identifier: BSD-3-Clause                                            //
 // ================================================================================ //
@@ -207,7 +207,7 @@ __crt0_halting:
 
 .global __crt0_halt_primary
 __crt0_halt_primary:
-  ebreak     // execution done; try to transfer control to external debugger; otherwise -> panic
+  ebreak // main returned; try to transfer control to external debugger; otherwise -> panic
 
 .global __crt0_halt
 __crt0_halt: // same code as trap handler but with different label/address to track origin
