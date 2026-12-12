@@ -226,15 +226,10 @@ begin
     rf_write_buf: process(clk_i)
     begin
       if rising_edge(clk_i) then
-        -- data input register --
+        rf_we <= rd_we_i;
         if (rd_we_i = '1') then
           wdata <= rd_data_i;
-        end if;
-        -- write-address buffer --
-        if (rd_we_i = '1') then
-          addr <= rd_addr_i;
-        else
-          addr <= (others => '0');
+          addr  <= rd_addr_i;
         end if;
       end if;
     end process;
@@ -242,7 +237,7 @@ begin
     -- write select --
     onehot_gen:
     for i in first_reg_c to (2**AWIDTH)-1 generate
-      onehot(i) <= '1' when (unsigned(addr(AWIDTH-1 downto 0)) = to_unsigned(i, AWIDTH)) else '0';
+      onehot(i) <= rf_we when (unsigned(addr(AWIDTH-1 downto 0)) = to_unsigned(i, AWIDTH)) else '0';
     end generate;
 
     -- individual latches (transparent when clock is LOW) --
@@ -275,9 +270,6 @@ begin
         end if;
       end if;
     end process;
-
-    -- unused --
-    rf_we <= '0';
 
   end generate;
 
