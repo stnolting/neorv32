@@ -357,18 +357,18 @@ package neorv32_package is
   -- memory access --
   constant opcode_load_c   : std_ulogic_vector(6 downto 0) := "0000011"; -- load
   constant opcode_store_c  : std_ulogic_vector(6 downto 0) := "0100011"; -- store
-  constant opcode_load_f   : std_ulogic_vector(6 downto 0) := "0000111"; -- load float
-  constant opcode_store_f  : std_ulogic_vector(6 downto 0) := "0100111"; -- store float
+  constant opcode_fload_c  : std_ulogic_vector(6 downto 0) := "0000111"; -- load float
+  constant opcode_fstore_c : std_ulogic_vector(6 downto 0) := "0100111"; -- store float
   constant opcode_amo_c    : std_ulogic_vector(6 downto 0) := "0101111"; -- atomic memory access
   constant opcode_fence_c  : std_ulogic_vector(6 downto 0) := "0001111"; -- fence / fence.i
   -- system/csr --
   constant opcode_system_c : std_ulogic_vector(6 downto 0) := "1110011"; -- environment/CSR access
   -- floating point operations --
   constant opcode_fpu_c    : std_ulogic_vector(6 downto 0) := "1010011"; -- dual/single operand instruction
-  constant opcode_fmadd    : std_ulogic_vector(6 downto 0) := "1000011"; -- fused mul add instruction
-  constant opcode_fmsub    : std_ulogic_vector(6 downto 0) := "1000111"; -- fused mul sub instruction
-  constant opcode_fnmsub   : std_ulogic_vector(6 downto 0) := "1001011"; -- fused negative mul sub instruction
-  constant opcode_fnmadd   : std_ulogic_vector(6 downto 0) := "1001111"; -- fused negative mul add instruction
+  constant opcode_fmadd_c  : std_ulogic_vector(6 downto 0) := "1000011"; -- fused mul add instruction
+  constant opcode_fmsub_c  : std_ulogic_vector(6 downto 0) := "1000111"; -- fused mul sub instruction
+  constant opcode_fnmsub_c : std_ulogic_vector(6 downto 0) := "1001011"; -- fused negative mul sub instruction
+  constant opcode_fnmadd_c : std_ulogic_vector(6 downto 0) := "1001111"; -- fused negative mul add instruction
   -- official custom opcodes - free for custom instructions --
   constant opcode_cust0_c  : std_ulogic_vector(6 downto 0) := "0001011"; -- custom-0 (NEORV32 CFU)
   constant opcode_cust1_c  : std_ulogic_vector(6 downto 0) := "0101011"; -- custom-1 (NEORV32 CFU)
@@ -429,12 +429,12 @@ package neorv32_package is
 
   -- RISC-V Funct7 --------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  -- fpu operations are  truncated to leave lower 2 bits to seperate F and D extension instructions --
-  constant funct7_fcvt_i2f : std_ulogic_vector(4 downto 0) := "11010";
-  constant funct7_fcvt_f2i : std_ulogic_vector(4 downto 0) := "11000";
-  constant funct7_fmv      : std_ulogic_vector(4 downto 0) := "11110";
-  constant funct7_fcls_fmv : std_ulogic_vector(4 downto 0) := "11100";
-  constant funct7_fcmp     : std_ulogic_vector(4 downto 0) := "10100";
+  -- FPU operations are truncated to leave lower 2 bits to separate F and D extension instructions
+  constant funct7_fcvt_i2f_c : std_ulogic_vector(4 downto 0) := "11010";
+  constant funct7_fcvt_f2i_c : std_ulogic_vector(4 downto 0) := "11000";
+  constant funct7_fmv_c      : std_ulogic_vector(4 downto 0) := "11110";
+  constant funct7_fcls_fmv_c : std_ulogic_vector(4 downto 0) := "11100";
+  constant funct7_fcmp_c     : std_ulogic_vector(4 downto 0) := "10100";
 
   -- RISC-V Floating-Point Stuff ------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
