@@ -28,8 +28,8 @@ entity neorv32_cpu_control is
     RISCV_ISA_B         : boolean; -- bit-manipulation extension
     RISCV_ISA_C         : boolean; -- compressed extension
     RISCV_ISA_E         : boolean; -- embedded-class register file extension
-    RISCV_ISA_M         : boolean; -- mul/div extension
     RISCV_ISA_F         : boolean; -- 32-bit floating-point full extension
+    RISCV_ISA_M         : boolean; -- mul/div extension
     RISCV_ISA_U         : boolean; -- user mode extension
     RISCV_ISA_Zaamo     : boolean; -- atomic read-modify-write extension
     RISCV_ISA_Zalrsc    : boolean; -- atomic reservation-set operations extension

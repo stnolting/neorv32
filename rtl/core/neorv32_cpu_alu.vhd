@@ -18,8 +18,8 @@ use neorv32.neorv32_package.all;
 entity neorv32_cpu_alu is
   generic (
     -- RISC-V ISA Extensions --
-    RISCV_ISA_M      : boolean; -- mul/div extension
     RISCV_ISA_F      : boolean; -- 32-bit floating-point full extension
+    RISCV_ISA_M      : boolean; -- mul/div extension
     RISCV_ISA_Zba    : boolean; -- address-generation instruction
     RISCV_ISA_Zbb    : boolean; -- basic bit-manipulation instruction
     RISCV_ISA_Zbc    : boolean; -- carry-less multiplication instructions

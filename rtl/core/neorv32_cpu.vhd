@@ -31,8 +31,8 @@ entity neorv32_cpu is
     -- RISC-V ISA Extensions --
     RISCV_ISA_C         : boolean                        := false;       -- compressed extension
     RISCV_ISA_E         : boolean                        := false;       -- embedded RF extension
-    RISCV_ISA_M         : boolean                        := false;       -- mul/div extension
     RISCV_ISA_F         : boolean                        := false;       -- 32-bit floating-point full extension
+    RISCV_ISA_M         : boolean                        := false;       -- mul/div extension
     RISCV_ISA_U         : boolean                        := false;       -- user mode extension
     RISCV_ISA_Zaamo     : boolean                        := false;       -- atomic read-modify-write operations extension
     RISCV_ISA_Zalrsc    : boolean                        := false;       -- atomic reservation-set operations extension
@@ -279,8 +279,8 @@ begin
     RISCV_ISA_B         => riscv_b_c,           -- bit-manipulation extension
     RISCV_ISA_C         => RISCV_ISA_C,         -- compressed extension
     RISCV_ISA_E         => RISCV_ISA_E,         -- embedded RF extension
+    RISCV_ISA_F         => RISCV_ISA_F,         -- 32-bit floating-point full extension
     RISCV_ISA_M         => RISCV_ISA_M,         -- mul/div extension
-    RISCV_ISA_F         => RISCV_ISA_F,
     RISCV_ISA_U         => RISCV_ISA_U,         -- user mode extension
     RISCV_ISA_Zaamo     => RISCV_ISA_Zaamo,     -- atomic read-modify-write operations extension
     RISCV_ISA_Zalrsc    => RISCV_ISA_Zalrsc,    -- atomic reservation-set operations extension
@@ -470,8 +470,8 @@ begin
   cpu_alu_inst: entity neorv32.neorv32_cpu_alu
   generic map (
     -- RISC-V ISA Extensions --
+    RISCV_ISA_F      => RISCV_ISA_F,       -- 32-bit floating-point full extension
     RISCV_ISA_M      => RISCV_ISA_M,       -- mul/div extension
-    RISCV_ISA_F      => RISCV_ISA_F,
     RISCV_ISA_Zba    => RISCV_ISA_Zba,     -- address-generation instruction
     RISCV_ISA_Zbb    => RISCV_ISA_Zbb,     -- basic bit-manipulation instruction
     RISCV_ISA_Zbc    => RISCV_ISA_Zbc,     -- carry-less multiplication instructions

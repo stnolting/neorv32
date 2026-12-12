@@ -966,8 +966,8 @@ package neorv32_package is
     -- RISC-V CPU Extensions --
     RISCV_ISA_C         : boolean                        := false;
     RISCV_ISA_E         : boolean                        := false;
-    RISCV_ISA_M         : boolean                        := false;
     RISCV_ISA_F         : boolean                        := false;
+    RISCV_ISA_M         : boolean                        := false;
     RISCV_ISA_U         : boolean                        := false;
     RISCV_ISA_Zaamo     : boolean                        := false;
     RISCV_ISA_Zalrsc    : boolean                        := false;
