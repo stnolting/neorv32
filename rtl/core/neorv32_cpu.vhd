@@ -136,18 +136,16 @@ architecture neorv32_cpu_rtl of neorv32_cpu is
   signal rw_pmp_err  : std_ulogic;                     -- data access PMP access fault
   signal hwtrig      : std_ulogic;                     -- hardware trigger firing
   signal rf_wdata    : std_ulogic_vector(31 downto 0); -- register file write data
-  signal rs1         : std_ulogic_vector(31 downto 0); -- multiplexed register 1
-  signal rs2         : std_ulogic_vector(31 downto 0); -- multiplexed register 2
-  signal rs3         : std_ulogic_vector(31 downto 0); -- multiplexed register 3
-  signal rf_rs1      : std_ulogic_vector(31 downto 0); -- source register 1
-  signal rf_rs2      : std_ulogic_vector(31 downto 0); -- source register 2
-  signal rf_rs3      : std_ulogic_vector(31 downto 0); -- source register 3
-  signal rf_wb_en    : std_ulogic;                     -- register write enebale
+  signal rs1         : std_ulogic_vector(31 downto 0); -- source register 1
+  signal rs2         : std_ulogic_vector(31 downto 0); -- source register 2
+  signal rs3         : std_ulogic_vector(31 downto 0); -- source register 3
+  signal rf_we       : std_ulogic;                     -- register write enable
   signal rs2_fpu     : std_ulogic_vector(31 downto 0); -- fpu register source 2
   signal alu_res     : std_ulogic_vector(31 downto 0); -- ALU result
   signal alu_add     : std_ulogic_vector(31 downto 0); -- ALU address result
   signal alu_cmp     : std_ulogic_vector(1 downto 0);  -- comparator result
   signal alu_cp_done : std_ulogic;                     -- ALU co-processor operation done
+  signal lsu_wdata   : std_ulogic_vector(31 downto 0); -- LSU memory write data
   signal lsu_rdata   : std_ulogic_vector(31 downto 0); -- LSU memory read data
   signal lsu_mar     : std_ulogic_vector(31 downto 0); -- LSU memory address register
   signal lsu_err     : std_ulogic_vector(3 downto 0);  -- LSU alignment/access errors
@@ -442,7 +440,7 @@ begin
     rstn_i     => rstn_i,
     zero_i     => ctrl.rf_zero,
     -- write port (rd) --
-    rd_we_i    => rf_wb_en,
+    rd_we_i    => rf_we,
     rd_addr_i  => ctrl.rf_rd,
     rd_data_i  => rf_wdata,
     -- read port 1 (rs1) --
@@ -450,7 +448,7 @@ begin
     rs1_data_o => rs1,
     -- read port 2 (rs2) --
     rs2_addr_i => ctrl.rf_rs2,
-    rs2_data_o => rf_rs2,
+    rs2_data_o => rs2,
     -- read port 3 (rs3) --
     rs3_addr_i => ctrl.rf_rs3,
     rs3_data_o => rs3
@@ -459,16 +457,9 @@ begin
   -- all buses are zero unless there is an according operation --
   rf_wdata <= alu_res or lsu_rdata or csr_rdata or ctrl.pc_ret;
 
-  REG_MUX: if RISCV_ISA_F generate
-    rs2       <= rf_rs2 when  ctrl.rf_fpu_op = "00" else rs2_fpu;
-    rf_wb_en  <= ctrl.rf_wb_en when ctrl.rf_fpu_op = "00" or
-                                    ctrl.rf_fpu_op = "11" else '0';
-  end generate;
+  -- write-back enable --
+  rf_we <= ctrl.rf_wb_en when (not RISCV_ISA_F) or (ctrl.alu_fpu_op = '0') or (ctrl.alu_fpu_rdx = '1') else '0';
 
-  NO_REG_MUX: if not RISCV_ISA_F generate
-    rs2       <= rf_rs2;
-    rf_wb_en  <= ctrl.rf_wb_en;
-  end generate;
 
   -- Arithmetic/Logic Unit (ALU) and ALU Co-Processors --------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -498,7 +489,7 @@ begin
     FAST_MUL_EN      => CPU_FAST_MUL_EN,   -- use DSPs for M extension's multiplier
     FAST_MUL_REGS    => CPU_FAST_MUL_REGS, -- number of fast multiplier register stages
     FAST_SHIFT_EN    => CPU_FAST_SHIFT_EN, -- use barrel shifter for shift operations
-    CPU_RF_ARCH_SEL  => CPU_RF_ARCH_SEL
+    RF_ARCH_SEL      => CPU_RF_ARCH_SEL    -- register file implementation style select
   )
   port map (
     -- global control --
@@ -509,13 +500,13 @@ begin
     rs1_i  => rs1,        -- rf source 1
     rs2_i  => rs2,        -- rf source 2
     rs3_i  => rs3,        -- rf source 3
-    rd_i   => lsu_rdata,  -- mem read data
+    lsu_i  => lsu_rdata,  -- mem read data
     -- data output --
     cmp_o  => alu_cmp,    -- comparator status
     res_o  => alu_res,    -- ALU result
     add_o  => alu_add,    -- address computation result
     csr_o  => xcsr_alu,   -- CSR read data
-    rs2_o  => rs2_fpu,    -- fpu register source 2
+    frs2_o => rs2_fpu,    -- fpu register source 2
     -- status --
     xs_o   => xs,         -- custom extensions context status
     done_o => alu_cp_done -- iterative processing units done?
@@ -536,7 +527,7 @@ begin
     ctrl_i      => ctrl,       -- main control bus
     -- memory data access interface --
     addr_i      => alu_add,    -- access address
-    wdata_i     => rs2,        -- write data
+    wdata_i     => lsu_wdata,  -- write data
     rdata_o     => lsu_rdata,  -- read data
     mar_o       => lsu_mar,    -- memory address register
     wait_o      => lsu_wait,   -- wait for access to complete
@@ -546,6 +537,9 @@ begin
     dbus_req_o  => dbus_req,   -- request
     dbus_rsp_i  => dbus_rsp_i  -- response
   );
+
+  -- memory write data --
+  lsu_wdata <= rs2_fpu when RISCV_ISA_F and (ctrl.ir_opcode = opcode_fstore_c) else rs2;
 
   -- memory request --
   dbus_req_o <= dbus_req;
