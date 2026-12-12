@@ -593,7 +593,7 @@ begin
     elsif rising_edge(clk_i) then
       if (retire_done = '1') then -- instruction completed
         retire_start <= '0';
-      elsif (exec.state = S_EXECUTE) then -- instruction started
+      elsif (exec.state = S_EXECUTE) and (debug_ctrl.run = '0') then -- instruction started
         retire_start <= '1';
       end if;
     end if;
@@ -602,8 +602,9 @@ begin
   -- end of tracking --
   retire_done <= '1' when (exec.state = S_DISPATCH) or (exec.state = S_RESTART) else '0';
 
-  -- instruction has retired: execution completed without any sync. exception --
-  retired <= '1' when (retire_start = '1') and (retire_done = '1') and (exc_fire = '0') else '0';
+  -- instruction has retired: execution completed without any sync. exception and without debug-entering breakpoint --
+  retired <= '1' when (retire_start = '1') and (retire_done = '1') and (exc_buf(exc_db_brkp_c) = '0') and
+             (or_reduce_f(exc_buf(exc_laccess_c downto exc_iaccess_c)) = '0') else '0';
 
   -- ****************************************************************************************************************************
   -- Illegal Instruction Detection
