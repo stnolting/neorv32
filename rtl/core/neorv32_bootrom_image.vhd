@@ -968,7 +968,7 @@ x"33323130",
 x"37363534",
 x"42413938",
 x"46454443",
-others => (others => '-')
+others => (others => '0')
 );
 
 end package;

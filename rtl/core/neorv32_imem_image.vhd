@@ -205,7 +205,7 @@ x"00080513",
 x"00030593",
 x"01010113",
 x"00008067",
-others => (others => '-')
+others => (others => '0')
 );
 
 end package;
