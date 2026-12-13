@@ -320,8 +320,10 @@ enum NEORV32_CSR_MSTATUS_enum {
   CSR_MSTATUS_MPIE =  7, /**< mstatus CSR  (7): MPIE - Machine previous interrupt enable bit (r/w) */
   CSR_MSTATUS_MPP0 = 11, /**< mstatus CSR (11): MPP[0] - Machine previous privilege mode (r/w) */
   CSR_MSTATUS_MPP1 = 12, /**< mstatus CSR (12): MPP[1] - Machine previous privilege mode (r/w) */
-  CSR_MSTATUS_XS0  = 15, /**< mstatus CSR (15): XS[0] - Custom extensions status (r/-) */
-  CSR_MSTATUS_XS1  = 16, /**< mstatus CSR (16): XS[1] - Custom extensions status (r/-) */
+  CSR_MSTATUS_FS0  = 13, /**< mstatus CSR (13): FS[0] - F ISA extension context status (r/w) */
+  CSR_MSTATUS_FS1  = 14, /**< mstatus CSR (14): FS[1] - F ISA extension context status (r/w) */
+  CSR_MSTATUS_XS0  = 15, /**< mstatus CSR (15): XS[0] - Custom extensions context status (r/-) */
+  CSR_MSTATUS_XS1  = 16, /**< mstatus CSR (16): XS[1] - Custom extensions context status (r/-) */
   CSR_MSTATUS_MPRV = 17, /**< mstatus CSR (17): MPRV - Use MPP as effective privilege for M-mode load/stores when set (r/w) */
   CSR_MSTATUS_TW   = 21, /**< mstatus CSR (21): TW - Disallow execution of wfi instruction in user mode when set (r/w) */
   CSR_MSTATUS_SD   = 31  /**< mstatus CSR (31): SD - Set if any extension reports "dirty" status (r/-) */
@@ -424,6 +426,7 @@ enum NEORV32_CSR_MISA_enum {
   CSR_MISA_B    =  1, /**< misa CSR  (1): B: Bit manipulation CPU extension available (r/-)*/
   CSR_MISA_C    =  2, /**< misa CSR  (2): C: Compressed instructions CPU extension available (r/-)*/
   CSR_MISA_E    =  4, /**< misa CSR  (4): E: Embedded CPU extension available (r/-) */
+  CSR_MISA_F     = 5, /**< misa CSR  (5): F: Full single-precision FPU extension available (r/-) */
   CSR_MISA_I    =  8, /**< misa CSR  (8): I: Base integer ISA CPU extension available (r/-) */
   CSR_MISA_M    = 12, /**< misa CSR (12): M: Multiplier/divider CPU extension available (r/-)*/
   CSR_MISA_U    = 20, /**< misa CSR (20): U: User mode CPU extension available (r/-)*/
