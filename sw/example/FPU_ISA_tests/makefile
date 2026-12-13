@@ -12,12 +12,6 @@ APP_SRC += $(wildcard ./*.S) $(wildcard ./hal/source/*.S)
 APP_SRC += $(wildcard ./*.c) $(wildcard ./hal/source/*.c)
 APP_INC += -I . -I ./hal/include
 
-# Adjust processor IMEM size
-USER_FLAGS += -Wl,--defsym,__neorv32_rom_size=32k
-
-# Adjust processor DMEM size
-USER_FLAGS += -Wl,--defsym,__neorv32_ram_size=32k
-
 # Set path to NEORV32 root directory
 NEORV32_HOME ?= ../../..
 
