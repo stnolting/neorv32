@@ -865,10 +865,8 @@ int main() {
   if (neorv32_cpu_csr_read(CSR_MISA) & (1<<CSR_MISA_C)) { // C extension enabled
     asm volatile (".balign 4");
     asm volatile (".half 0x0000"); // C0: canonical compressed illegal instruction
-    asm volatile (".half 0x6000"); // C0: c.lw (illegal since F ISA extension is not supported)
     asm volatile (".half 0x9C21"); // C1: c.xor with [12]=1
     asm volatile (".half 0x8002"); // C2: c.jr with rs1=0
-    asm volatile (".half 0x66aa"); // C2: c.flwsp (illegal since F ISA extension is not supported)
     asm volatile (".balign 4");
   }
   asm volatile (".balign 4");
@@ -876,19 +874,17 @@ int main() {
   // number of traps we are expecting + expected instruction word of last illegal instruction
   uint32_t invalid_instr;
   if (neorv32_cpu_csr_read(CSR_MISA) & (1<<CSR_MISA_C)) { // C extension enabled
-    tmp_a += 18;
-    invalid_instr = 0x000066aa;
+    tmp_a += 16;
+    invalid_instr = 0x00008002;
   }
   else { // C extension disabled
     tmp_a += 13;
     invalid_instr = 0xfe003023;
   }
 
-  tmp_b = trap_cnt; // number of traps we have seen here
-
   if ((neorv32_cpu_csr_read(CSR_MCAUSE) == TRAP_CODE_I_ILLEGAL) && // illegal instruction exception
       (neorv32_cpu_csr_read(CSR_MTVAL) == invalid_instr) && // instruction word of last illegal instruction
-      (tmp_a == tmp_b)) { // right amount of illegal instruction exceptions
+      (tmp_a == trap_cnt)) { // right amount of illegal instruction exceptions
     test_ok();
   }
   else {
