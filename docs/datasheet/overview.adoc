@@ -451,9 +451,9 @@ implements the RISC-V specification_". The NEORV32 port of this test framework i
 
 ++++
 <details>
-<summary><b>ACT Results</b> for NEORV32 v1.13.7.5, 7th of November, 2026 (click to expand)</summary>
+<summary><b>ACT Results</b> for NEORV32 v1.13.9.2, 13th of December, 2026 (click to expand)</summary>
 <pre style="white-space: pre; overflow-x: auto;">
-RESULT: All 357 tests passed.
+RESULT: All 347 tests passed.
 priv/Exceptions/Exceptions_Sm-00.log                       RVCP-SUMMARY: TEST PASSED - Test File "Exceptions_Sm-00.S"
 priv/Exceptions/Exceptions_Sm_medeleg_m-00.log             RVCP-SUMMARY: TEST PASSED - Test File "Exceptions_Sm_medeleg_m-00.S"
 priv/Exceptions/Exceptions_Sm_medeleg_s-00.log             RVCP-SUMMARY: TEST PASSED - Test File "Exceptions_Sm_medeleg_s-00.S"
@@ -462,14 +462,6 @@ priv/Exceptions/Exceptions_U-00.log                        RVCP-SUMMARY: TEST PA
 priv/Exceptions/Exceptions_Zaamo-00.log                    RVCP-SUMMARY: TEST PASSED - Test File "Exceptions_Zaamo-00.S"
 priv/Exceptions/Exceptions_Zalrsc-00.log                   RVCP-SUMMARY: TEST PASSED - Test File "Exceptions_Zalrsc-00.S"
 priv/Exceptions/Exceptions_Zc-00.log                       RVCP-SUMMARY: TEST PASSED - Test File "Exceptions_Zc-00.S"
-priv/ExceptionsSm/ExceptionsSm-00.log                      RVCP-SUMMARY: TEST PASSED - Test File "ExceptionsSm-00.S"
-priv/ExceptionsSm/ExceptionsSm_medeleg_m-00.log            RVCP-SUMMARY: TEST PASSED - Test File "ExceptionsSm_medeleg_m-00.S"
-priv/ExceptionsSm/ExceptionsSm_medeleg_s-00.log            RVCP-SUMMARY: TEST PASSED - Test File "ExceptionsSm_medeleg_s-00.S"
-priv/ExceptionsSm/ExceptionsSm_medeleg_u-00.log            RVCP-SUMMARY: TEST PASSED - Test File "ExceptionsSm_medeleg_u-00.S"
-priv/ExceptionsU/ExceptionsU-00.log                        RVCP-SUMMARY: TEST PASSED - Test File "ExceptionsU-00.S"
-priv/ExceptionsZaamo/ExceptionsZaamo-00.log                RVCP-SUMMARY: TEST PASSED - Test File "ExceptionsZaamo-00.S"
-priv/ExceptionsZalrsc/ExceptionsZalrsc-00.log              RVCP-SUMMARY: TEST PASSED - Test File "ExceptionsZalrsc-00.S"
-priv/ExceptionsZc/ExceptionsZc-00.log                      RVCP-SUMMARY: TEST PASSED - Test File "ExceptionsZc-00.S"
 priv/InterruptsSm/InterruptsSm_enable_M-00.log             RVCP-SUMMARY: TEST PASSED - Test File "InterruptsSm_enable_M-00.S"
 priv/InterruptsSm/InterruptsSm_enable_U-00.log             RVCP-SUMMARY: TEST PASSED - Test File "InterruptsSm_enable_U-00.S"
 priv/InterruptsSm/InterruptsSm_priority_mideleg_M-00.log   RVCP-SUMMARY: TEST PASSED - Test File "InterruptsSm_priority_mideleg_M-00.S"
@@ -583,8 +575,6 @@ priv/U/U_ucsr-03.log                                       RVCP-SUMMARY: TEST PA
 priv/U/U_ucsr-04.log                                       RVCP-SUMMARY: TEST PASSED - Test File "U_ucsr-04.S"
 priv/U/U_ucsr-05.log                                       RVCP-SUMMARY: TEST PASSED - Test File "U_ucsr-05.S"
 priv/U/U_ucsr_ro-00.log                                    RVCP-SUMMARY: TEST PASSED - Test File "U_ucsr_ro-00.S"
-priv/ZicntrSm/ZicntrSm-00.log                              RVCP-SUMMARY: TEST PASSED - Test File "ZicntrSm-00.S"
-priv/ZicntrU/ZicntrU-00.log                                RVCP-SUMMARY: TEST PASSED - Test File "ZicntrU-00.S"
 rv32i/I/I-add-00.log                                       RVCP-SUMMARY: TEST PASSED - Test File "I-add-00.S"
 rv32i/I/I-addi-00.log                                      RVCP-SUMMARY: TEST PASSED - Test File "I-addi-00.S"
 rv32i/I/I-and-00.log                                       RVCP-SUMMARY: TEST PASSED - Test File "I-and-00.S"
