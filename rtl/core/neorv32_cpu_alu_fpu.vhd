@@ -412,34 +412,38 @@ begin
 
         when S_IDLE => -- waiting for operation trigger
         -- ------------------------------------------------------------
-          funct_ff <= cmd.funct; -- actual operation to execute
-          if (rs1_i = rs2_i) then
-            equal_ff <= '1';
-          else
-            equal_ff <= '0';
-          end if;
-          if (signed(rs1_i) < signed(rs2_i)) then
-            less_ff <= '1';
-          else
-            less_ff <= '0';
-          end if;
-          -- rounding mode --
-          -- "round to nearest, ties to max magnitude" (0b100) is now supported
-          if (ctrl_i.ir_funct3 = "111") then
-            fpu_operands.frm <= csr_frm(2 downto 0);
-          else
-            fpu_operands.frm <= ctrl_i.ir_funct3(2 downto 0);
-          end if;
-          --
           if (cmd.valid = '1') then
             -- operand data --
             fpu_operands.rs1       <= op_data(0);
             fpu_operands.rs1_class <= op_class(0);
             fpu_operands.rs2       <= op_data(1);
             fpu_operands.rs2_class <= op_class(1);
-            -- execute! --
-            ctrl_engine.start <= '1';
-            ctrl_engine.state <= S_BUSY;
+            funct_ff               <= cmd.funct;
+            -- rounding mode --
+            if (ctrl_i.ir_funct3 = "111") then
+              fpu_operands.frm <= csr_frm(2 downto 0);
+            else
+              fpu_operands.frm <= ctrl_i.ir_funct3(2 downto 0);
+            end if;
+            -- comparator --
+            if (rs1_i = rs2_i) then
+              equal_ff <= '1';
+            else
+              equal_ff <= '0';
+            end if;
+            if (signed(rs1_i) < signed(rs2_i)) then
+              less_ff <= '1';
+            else
+              less_ff <= '0';
+            end if;
+            -- execute --
+            if (cmd.instr_mov = '1') or (cmd.instr_mem = '1') then -- done immediately
+              ctrl_engine.valid <= '1';
+              ctrl_engine.state <= S_IDLE;
+            else
+              ctrl_engine.start <= '1';
+              ctrl_engine.state <= S_BUSY;
+            end if;
           end if;
 
         when S_BUSY => -- operation in progress (multi-cycle)
