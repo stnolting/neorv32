@@ -391,6 +391,7 @@ begin
   control_engine_fsm: process(rstn_i, clk_i)
   begin
     if (rstn_i = '0') then
+      status_o               <= (others => '0');
       ctrl_engine.state      <= S_IDLE;
       ctrl_engine.valid      <= '0';
       ctrl_engine.start      <= '0';
@@ -403,11 +404,12 @@ begin
       equal_ff               <= '0';
       less_ff                <= '0';
     elsif rising_edge(clk_i) then
-      -- arbiter defaults --
-      ctrl_engine.valid <= '0';
-      ctrl_engine.start <= '0';
+      -- context state: make dirty if CSR write or completed operation --
+      status_o <= (others => (csr_we_i or ctrl_engine.valid));
 
       -- state machine --
+      ctrl_engine.valid <= '0'; -- default
+      ctrl_engine.start <= '0'; -- default
       case ctrl_engine.state is
 
         when S_IDLE => -- waiting for operation trigger
@@ -448,7 +450,9 @@ begin
 
         when S_BUSY => -- operation in progress (multi-cycle)
         -- -----------------------------------------------------------
-          if (fu_core_done = '1') or (ctrl_i.cpu_trap = '1') then -- processing done? abort if trap
+          if (ctrl_i.cpu_trap = '1') then -- abort if trap
+            ctrl_engine.state <= S_IDLE;
+          elsif (fu_core_done = '1') then -- processing done
             ctrl_engine.valid <= '1';
             ctrl_engine.state <= S_IDLE;
           end if;
@@ -463,18 +467,6 @@ begin
 
   -- operation done / valid output --
   valid_o <= ctrl_engine.valid;
-
-
-  -- Context Status -------------------------------------------------------------------------
-  -- -------------------------------------------------------------------------------------------
-  context_state: process(rstn_i, clk_i)
-  begin
-    if (rstn_i = '0') then
-      status_o <= (others => '0');
-    elsif rising_edge(clk_i) then
-      status_o <= (others => '0'); -- TODO
-    end if;
-  end process;
 
 
   -- Functional Unit Interface (operation-start trigger) ------------------------------------
