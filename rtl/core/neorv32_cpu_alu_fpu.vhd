@@ -59,14 +59,15 @@ end entity;
 architecture neorv32_cpu_alu_fpu_rtl of neorv32_cpu_alu_fpu is
 
   -- FPU core functions --
-  constant op_class_c  : std_ulogic_vector(2 downto 0) := "000";
-  constant op_comp_c   : std_ulogic_vector(2 downto 0) := "001";
-  constant op_i2f_c    : std_ulogic_vector(2 downto 0) := "010";
-  constant op_f2i_c    : std_ulogic_vector(2 downto 0) := "011";
-  constant op_sgnj_c   : std_ulogic_vector(2 downto 0) := "100";
-  constant op_minmax_c : std_ulogic_vector(2 downto 0) := "101";
-  constant op_addsub_c : std_ulogic_vector(2 downto 0) := "110";
-  constant op_mul_c    : std_ulogic_vector(2 downto 0) := "111";
+  constant op_class_c  : std_ulogic_vector(3 downto 0) := "0000";
+  constant op_comp_c   : std_ulogic_vector(3 downto 0) := "0001";
+  constant op_i2f_c    : std_ulogic_vector(3 downto 0) := "0010";
+  constant op_f2i_c    : std_ulogic_vector(3 downto 0) := "0011";
+  constant op_sgnj_c   : std_ulogic_vector(3 downto 0) := "0100";
+  constant op_minmax_c : std_ulogic_vector(3 downto 0) := "0101";
+  constant op_addsub_c : std_ulogic_vector(3 downto 0) := "0110";
+  constant op_mul_c    : std_ulogic_vector(3 downto 0) := "0111";
+  constant op_mov_c    : std_ulogic_vector(3 downto 0) := "1000";
 
   -- FPU CSRs --
   signal csr_frm    : std_ulogic_vector(2 downto 0);
@@ -129,11 +130,13 @@ architecture neorv32_cpu_alu_fpu_rtl of neorv32_cpu_alu_fpu is
     instr_minmax : std_ulogic;
     instr_addsub : std_ulogic;
     instr_mul    : std_ulogic;
-    funct        : std_ulogic_vector(2 downto 0);
+    instr_mov    : std_ulogic;
+    instr_mem    : std_ulogic;
+    funct        : std_ulogic_vector(3 downto 0);
     valid        : std_ulogic;
   end record;
   signal cmd : cmd_t;
-  signal funct_ff : std_ulogic_vector(2 downto 0);
+  signal funct_ff : std_ulogic_vector(3 downto 0);
 
   -- co-processor control engine --
   type ctrl_state_t is (S_IDLE, S_BUSY);
@@ -305,19 +308,21 @@ begin
   -- Instruction Decoding -------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   -- one-hot re-encoding --
-  cmd.instr_class  <= '1' when (ctrl_i.ir_funct12(11 downto 7) = "11100") and (ctrl_i.ir_funct12(4 downto 0) = "00000") and (ctrl_i.ir_funct3 = "001") else '0'; -- FCLASS
-  cmd.instr_comp   <= '1' when (ctrl_i.ir_funct12(11 downto 7) = "10100") and (ctrl_i.ir_funct3(2) = '0') and (ctrl_i.ir_funct3(1 downto 0) /= "11")   else '0'; -- FEQ/FLT/FLE
-  cmd.instr_i2f    <= '1' when (ctrl_i.ir_funct12(11 downto 7) = "11010") and (ctrl_i.ir_funct12(4 downto 1) = "0000")                                 else '0'; -- FCVT.S.W[U]
-  cmd.instr_f2i    <= '1' when (ctrl_i.ir_funct12(11 downto 7) = "11000") and (ctrl_i.ir_funct12(4 downto 1) = "0000")                                 else '0'; -- FCVT.W[U].S
-  cmd.instr_sgnj   <= '1' when (ctrl_i.ir_funct12(11 downto 7) = "00100") and (ctrl_i.ir_funct3(2) = '0') and (ctrl_i.ir_funct3(1 downto 0) /= "11")   else '0'; -- FSGNJ
-  cmd.instr_minmax <= '1' when (ctrl_i.ir_funct12(11 downto 7) = "00101") and (ctrl_i.ir_funct3(2 downto 1) = "00")                                    else '0'; -- FMIN/FMAX
-  cmd.instr_addsub <= '1' when (ctrl_i.ir_funct12(11 downto 8) = "0000")                                                                               else '0'; -- FADD/FSUB
-  cmd.instr_mul    <= '1' when (ctrl_i.ir_funct12(11 downto 7) = "00010")                                                                              else '0'; -- FMUL
+  cmd.instr_class  <= '1' when (ctrl_i.ir_opcode(6 downto 2) = "10100") and (ctrl_i.ir_funct12(11 downto 7) = "11100") and (ctrl_i.ir_funct12(4 downto 0) = "00000") and (ctrl_i.ir_funct3 = "001") else '0'; -- FCLASS
+  cmd.instr_comp   <= '1' when (ctrl_i.ir_opcode(6 downto 2) = "10100") and (ctrl_i.ir_funct12(11 downto 7) = "10100") and (ctrl_i.ir_funct3(2) = '0') and (ctrl_i.ir_funct3(1 downto 0) /= "11")   else '0'; -- FEQ/FLT/FLE
+  cmd.instr_i2f    <= '1' when (ctrl_i.ir_opcode(6 downto 2) = "10100") and (ctrl_i.ir_funct12(11 downto 7) = "11010") and (ctrl_i.ir_funct12(4 downto 1) = "0000")                                 else '0'; -- FCVT.S.W[U]
+  cmd.instr_f2i    <= '1' when (ctrl_i.ir_opcode(6 downto 2) = "10100") and (ctrl_i.ir_funct12(11 downto 7) = "11000") and (ctrl_i.ir_funct12(4 downto 1) = "0000")                                 else '0'; -- FCVT.W[U].S
+  cmd.instr_sgnj   <= '1' when (ctrl_i.ir_opcode(6 downto 2) = "10100") and (ctrl_i.ir_funct12(11 downto 7) = "00100") and (ctrl_i.ir_funct3(2) = '0') and (ctrl_i.ir_funct3(1 downto 0) /= "11")   else '0'; -- FSGNJ
+  cmd.instr_minmax <= '1' when (ctrl_i.ir_opcode(6 downto 2) = "10100") and (ctrl_i.ir_funct12(11 downto 7) = "00101") and (ctrl_i.ir_funct3(2 downto 1) = "00")                                    else '0'; -- FMIN/FMAX
+  cmd.instr_addsub <= '1' when (ctrl_i.ir_opcode(6 downto 2) = "10100") and (ctrl_i.ir_funct12(11 downto 8) = "0000")                                                                               else '0'; -- FADD/FSUB
+  cmd.instr_mul    <= '1' when (ctrl_i.ir_opcode(6 downto 2) = "10100") and (ctrl_i.ir_funct12(11 downto 7) = "00010")                                                                              else '0'; -- FMUL
+  cmd.instr_mov    <= '1' when (ctrl_i.ir_opcode(6 downto 2) = "10100") and (((ctrl_i.ir_funct12(11 downto 7) = "11100") and (ctrl_i.ir_funct3 = "000")) or (ctrl_i.ir_funct12(11 downto 7) = "11110")) else '0'; -- FMV
+  cmd.instr_mem    <= '1' when (ctrl_i.ir_opcode(6 downto 2) = "00001") or (ctrl_i.ir_opcode(6 downto 2) = "01001")                                                                                 else '0'; -- FLW/FSW
 
   -- valid FPU operation? --
   cmd.valid <= '1' when (ctrl_i.alu_cp_fpu = '1') and (ctrl_i.ir_funct12(6 downto 5) = "00") and -- single-precision format only
-                        ((cmd.instr_class = '1') or (cmd.instr_comp   = '1') or (cmd.instr_i2f    = '1') or (cmd.instr_f2i = '1') or
-                         (cmd.instr_sgnj  = '1') or (cmd.instr_minmax = '1') or (cmd.instr_addsub = '1') or (cmd.instr_mul = '1')) else '0';
+                        ((cmd.instr_class  = '1') or (cmd.instr_comp   = '1') or (cmd.instr_i2f = '1') or (cmd.instr_f2i = '1') or (cmd.instr_sgnj = '1') or
+                         (cmd.instr_minmax = '1') or (cmd.instr_addsub = '1') or (cmd.instr_mul = '1') or (cmd.instr_mov = '1') or (cmd.instr_mem  = '1')) else '0';
 
   -- binary re-encoding --
   cmd.funct <= op_mul_c    when (cmd.instr_mul    = '1') else
@@ -327,7 +332,8 @@ begin
                op_f2i_c    when (cmd.instr_f2i    = '1') else
                op_i2f_c    when (cmd.instr_i2f    = '1') else
                op_comp_c   when (cmd.instr_comp   = '1') else
-               op_class_c;
+               op_class_c  when (cmd.instr_class  = '1') else
+               op_mov_c;
 
 
   -- [WARNING] Subnormal numbers are not supported yet and are "flushed to zero"! -----------
@@ -1493,6 +1499,9 @@ begin
       fflags <= (others => '0');
       if (ctrl_engine.valid = '1') then
         case funct_ff is
+          when op_mov_c =>
+            res_o  <= rs1_i;
+            fflags <= (others => '0');
           when op_class_c =>
             res_o  <= fu_classify.result;
             fflags <= fu_classify.flags;

@@ -278,10 +278,10 @@ begin
       rs3_data_o => frs3
     );
 
-    fpu_rs1 <= rs1_i when (ctrl_i.alu_fpu_op = '1') and ((ctrl_i.ir_funct12(11 downto 7) = "11010") or (ctrl_i.ir_funct12(11 downto 7) = "11110")) else frs1; -- fcvt.s.w[u] / fmv.w.x
+    fpu_rs1 <= rs1_i when (ctrl_i.ir_opcode = opcode_fpu_c) and ((ctrl_i.ir_funct12(11 downto 7) = "11010") or (ctrl_i.ir_funct12(11 downto 7) = "11110")) else frs1; -- fcvt.s.w[u] / fmv.w.x
     fpu_rs2 <= frs2;
     fpu_rs3 <= frs3;
-    frd     <= cp_result(3) or lsu_i;
+    frd     <= rs1_i when (ctrl_i.ir_opcode = opcode_fpu_c) and (ctrl_i.ir_funct12(11 downto 8) = "1111") else (cp_result(3) or lsu_i); -- fmv.w.x
     fwe     <= ctrl_i.rf_wb_en when (ctrl_i.alu_fpu_op = '1') and (ctrl_i.alu_fpu_rdx = '0') else '0';
     frs2_o  <= frs2;
   end generate;
