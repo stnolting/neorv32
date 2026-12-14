@@ -44,6 +44,7 @@ entity neorv32_cpu is
     RISCV_ISA_Zbkx      : boolean                        := false;       -- cryptography crossbar permutation extension
     RISCV_ISA_Zbs       : boolean                        := false;       -- single-bit bit-manipulation extension
     RISCV_ISA_Zcb       : boolean                        := false;       -- additional code size reduction instructions
+    RISCV_ISA_Zcf       : boolean                        := false;       -- compressed floating-point instructions
     RISCV_ISA_Zcmop     : boolean                        := false;       -- compressed may-be-operations
     RISCV_ISA_Zfinx     : boolean                        := false;       -- 32-bit floating-point extension
     RISCV_ISA_Zibi      : boolean                        := false;       -- branch with immediate
@@ -117,6 +118,7 @@ architecture neorv32_cpu_rtl of neorv32_cpu is
   constant riscv_a_c     : boolean := RISCV_ISA_Zaamo and RISCV_ISA_Zalrsc; -- A: atomic memory operations
   constant riscv_b_c     : boolean := RISCV_ISA_Zba and RISCV_ISA_Zbb and RISCV_ISA_Zbs; -- B: bit manipulation
   constant riscv_zcb_c   : boolean := RISCV_ISA_C and RISCV_ISA_Zcb; -- Zcb: additional compressed instructions
+  constant riscv_zcf_c   : boolean := RISCV_ISA_Zcf and RISCV_ISA_C and RISCV_ISA_F; -- Zcf: compressed F instructions
   constant riscv_zcmop_c : boolean := RISCV_ISA_C and RISCV_ISA_Zimop and RISCV_ISA_Zcmop; -- Zcmop: compressed may-be-operations
   constant riscv_zkt_c   : boolean := CPU_FAST_SHIFT_EN; -- Zkt: data-independent execution time for cryptography operations
   constant riscv_zkn_c   : boolean := RISCV_ISA_Zbkb and RISCV_ISA_Zbkc and RISCV_ISA_Zbkx and
@@ -187,6 +189,7 @@ begin
       sel_string_f(RISCV_ISA_Zbs,       "_zbs",       "" ) &
       sel_string_f(RISCV_ISA_C,         "_zca",       "" ) &
       sel_string_f(riscv_zcb_c,         "_zcb",       "" ) &
+      sel_string_f(riscv_zcf_c,         "_zcf",       "" ) &
       sel_string_f(riscv_zcmop_c,       "_zcmop",     "" ) &
       sel_string_f(RISCV_ISA_Zfinx,     "_zfinx",     "" ) &
       sel_string_f(RISCV_ISA_Zibi,      "_zibi",      "" ) &
@@ -237,6 +240,12 @@ begin
     -- FPU extensions --
     assert not (RISCV_ISA_F and RISCV_ISA_Zfinx) report
       "[NEORV32] CPU ISA: F and Zfinx cannot coexist!" severity error;
+    assert not (RISCV_ISA_Zcf and ((not RISCV_ISA_C) or (not RISCV_ISA_F))) report
+      "[NEORV32] CPU ISA: Zcf requires F and C!" severity error;
+
+    -- F ISA Extension is still experimental! --
+    assert not (RISCV_ISA_F or RISCV_ISA_Zcf) report
+      "[NEORV32] CPU ISA: F/Zcf ISA extension is still EXPERIMENTAL and NOT OFFICIALLY SUPPORTED yet!" severity warning;
 
   end generate;
 
@@ -247,8 +256,8 @@ begin
   generic map (
     HART_ID     => HART_ID,       -- hardware thread ID
     RISCV_C     => RISCV_ISA_C,   -- implement C ISA extension
-    RISCV_F     => RISCV_ISA_F,   -- implement F ISA extension
     RISCV_ZCB   => RISCV_ISA_Zcb, -- implement Zcb ISA sub-extension
+    RISCV_ZCF   => riscv_zcf_c,   -- compressed floating-point instructions
     RISCV_ZCMOP => riscv_zcmop_c  -- implement Zcb ISA sub-extension
   )
   port map (
@@ -296,6 +305,7 @@ begin
     RISCV_ISA_Zbkx      => RISCV_ISA_Zbkx,      -- cryptography crossbar permutation extension
     RISCV_ISA_Zbs       => RISCV_ISA_Zbs,       -- single-bit bit-manipulation extension
     RISCV_ISA_Zcb       => riscv_zcb_c,         -- additional code size reduction instructions
+    RISCV_ISA_Zcf       => riscv_zcf_c,         -- compressed floating-point instructions
     RISCV_ISA_Zcmop     => riscv_zcmop_c,       -- compressed may-be-operations
     RISCV_ISA_Zfinx     => RISCV_ISA_Zfinx,     -- 32-bit floating-point extension
     RISCV_ISA_Zibi      => RISCV_ISA_Zibi,      -- branch with immediate

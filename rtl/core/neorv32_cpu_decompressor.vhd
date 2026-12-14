@@ -21,8 +21,8 @@ use neorv32.neorv32_package.all;
 
 entity neorv32_cpu_decompressor is
   generic (
-    F_EN     : boolean; -- 32-bit floating-point full extension
-    ZCB_EN   : boolean; -- enable Zcb ISA extension
+    ZCB_EN   : boolean; -- enable Zcb ISA extension (additional compressed instructions)
+    ZCF_EN   : boolean; -- enable Zcf ISA extension (compressed F)
     ZCMOP_EN : boolean  -- enable Zcmop ISA extension (requires Zimop ISA extension)
   );
   port (
@@ -133,7 +133,7 @@ begin
 
           when "011" => -- C.FLW
           -- --------------------------------------------------------------------------------------
-            if F_EN then
+            if ZCF_EN then
               decoded(instr_opcode_msb_c downto instr_opcode_lsb_c) <= opcode_fload_c;
               decoded(instr_imm12_msb_c  downto instr_imm12_lsb_c)  <= "00000" & instr_i(5) & instr_i(12 downto 10) & instr_i(6) & "00";
               decoded(instr_funct3_msb_c downto instr_funct3_lsb_c) <= funct3_lw_c;
@@ -145,7 +145,7 @@ begin
 
           when "111" => -- C.FSW
           -- --------------------------------------------------------------------------------------
-            if F_EN then
+            if ZCF_EN then
               decoded(instr_opcode_msb_c downto instr_opcode_lsb_c) <= opcode_fstore_c;
               decoded(instr_funct7_msb_c downto instr_funct7_lsb_c) <= "00000" & instr_i(5) & instr_i(12); -- immediate
               decoded(instr_rd_msb_c     downto instr_rd_lsb_c)     <= instr_i(11 downto 10) & instr_i(6) & "00"; -- immediate
@@ -368,7 +368,7 @@ begin
 
           when "011" => -- C.FLWSP
           -- --------------------------------------------------------------------------------------
-            if F_EN then
+            if ZCF_EN then
               decoded(instr_opcode_msb_c downto instr_opcode_lsb_c) <= opcode_fload_c;
               decoded(instr_imm12_msb_c  downto instr_imm12_lsb_c)  <= "0000" & instr_i(3 downto 2) & instr_i(12) & instr_i(6 downto 4) & "00";
               decoded(instr_funct3_msb_c downto instr_funct3_lsb_c) <= funct3_lw_c;
@@ -380,7 +380,7 @@ begin
 
           when "111" => -- C.FSWSP
           -- --------------------------------------------------------------------------------------
-            if F_EN then
+            if ZCF_EN then
               decoded(instr_opcode_msb_c downto instr_opcode_lsb_c) <= opcode_fstore_c;
               decoded(instr_funct7_msb_c downto instr_funct7_lsb_c) <= "0000" & instr_i(8 downto 7) & instr_i(12); -- immediate
               decoded(instr_rd_msb_c     downto instr_rd_lsb_c)     <= instr_i(11 downto 9) & "00"; -- immediate

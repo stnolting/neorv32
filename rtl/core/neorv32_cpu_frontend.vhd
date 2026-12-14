@@ -23,8 +23,8 @@ entity neorv32_cpu_frontend is
   generic (
     HART_ID     : natural; -- hardware thread ID
     RISCV_C     : boolean; -- implement C ISA extension
-    RISCV_F     : boolean; -- 32-bit floating-point full extension
     RISCV_ZCB   : boolean; -- implement Zcb ISA sub-extension
+    RISCV_ZCF   : boolean; -- compressed floating-point instructions
     RISCV_ZCMOP : boolean  -- implement Zcb ISA sub-extension
   );
   port (
@@ -187,8 +187,8 @@ begin
     -- -------------------------------------------------------------------------------------------
     cpu_decompressor_inst: entity neorv32.neorv32_cpu_decompressor
     generic map (
-      F_EN     => RISCV_F,
       ZCB_EN   => RISCV_ZCB,
+      ZCF_EN   => RISCV_ZCF,
       ZCMOP_EN => RISCV_ZCMOP
     )
     port map (

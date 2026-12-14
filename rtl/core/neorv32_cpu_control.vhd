@@ -41,6 +41,7 @@ entity neorv32_cpu_control is
     RISCV_ISA_Zbkx      : boolean; -- cryptography crossbar permutation extension
     RISCV_ISA_Zbs       : boolean; -- single-bit bit-manipulation extension
     RISCV_ISA_Zcb       : boolean; -- additional code size reduction instructions
+    RISCV_ISA_Zcf       : boolean; -- compressed floating-point instructions
     RISCV_ISA_Zcmop     : boolean; -- compressed may-be-operations
     RISCV_ISA_Zfinx     : boolean; -- 32-bit floating-point extension
     RISCV_ISA_Zibi      : boolean; -- branch with immediate
@@ -1402,6 +1403,7 @@ begin
           when csr_mxisah_c => -- machine extended ISA extensions information, high-word
             csr_rdata(0) <= bool_to_ulogic_f(RISCV_ISA_Zbc);   -- Zbc: carry-less multiplication
             csr_rdata(1) <= bool_to_ulogic_f(RISCV_ISA_Zcmop); -- Zcmop: compressed may-be-operations
+            csr_rdata(2) <= bool_to_ulogic_f(RISCV_ISA_Zcf);   -- Zcf: compressed F instructions
 
           -- --------------------------------------------------------------------
           -- undefined/unavailable or implemented externally

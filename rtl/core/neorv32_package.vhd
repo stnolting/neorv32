@@ -427,7 +427,7 @@ package neorv32_package is
   constant funct12_mret_c   : std_ulogic_vector(11 downto 0) := x"302";
   constant funct12_dret_c   : std_ulogic_vector(11 downto 0) := x"7b2";
 
-  -- RISC-V Floating-Point Stuff ------------------------------------------------------------
+  -- RISC-V Floating-Point ------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   -- number class flags --
   constant fp_class_neg_inf_c    : natural := 0; -- negative infinity
@@ -972,6 +972,7 @@ package neorv32_package is
     RISCV_ISA_Zbkx      : boolean                        := false;
     RISCV_ISA_Zbs       : boolean                        := false;
     RISCV_ISA_Zcb       : boolean                        := false;
+    RISCV_ISA_Zcf       : boolean                        := false;
     RISCV_ISA_Zcmop     : boolean                        := false;
     RISCV_ISA_Zfinx     : boolean                        := false;
     RISCV_ISA_Zibi      : boolean                        := false;
