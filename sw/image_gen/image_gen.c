@@ -326,7 +326,7 @@ int main(int argc, char *argv[]) {
 
     // "others" only if array is not fully occupied
     if (raw_exe_size < ext_exe_size) {
-      fprintf(output, "others => (others => '-')\n");
+      fprintf(output, "others => (others => '0')\n");
     }
 
     // end
