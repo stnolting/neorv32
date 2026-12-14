@@ -337,6 +337,7 @@ void neorv32_aux_print_hw_config(void) {
   if ((mxisa  >> CSR_MXISA_ZBS)       & 1U) { neorv32_uart0_printf("Zbs ");       }
   if ((mxisa  >> CSR_MXISA_ZCA)       & 1U) { neorv32_uart0_printf("Zca ");       }
   if ((mxisa  >> CSR_MXISA_ZCB)       & 1U) { neorv32_uart0_printf("Zcb ");       }
+  if ((mxisah >> CSR_MXISAH_ZCF)      & 1U) { neorv32_uart0_printf("Zcf ");       }
   if ((mxisah >> CSR_MXISAH_ZCMOP)    & 1U) { neorv32_uart0_printf("Zcmop ");     }
   if ((mxisa  >> CSR_MXISA_ZFINX)     & 1U) { neorv32_uart0_printf("Zfinx ");     }
   if ((mxisa  >> CSR_MXISA_ZIBI)      & 1U) { neorv32_uart0_printf("Zibi ");      }
