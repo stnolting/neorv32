@@ -31,7 +31,7 @@ __crt0_entry:
   andi  x2, x4, -16                     // align stack to 16-bytes according to the RISC-V ABI (#1021)
   la    x3, __global_pointer$           // global pointer "gp"
 
-  li    x5, 0x00001800                  // mstatus.mpp = machine-mode
+  li    x5, 0x00003800                  // mstatus.mpp = machine-mode, FS = initial
   csrw  mstatus, x5
   la    x6, __crt0_panic                // configure early-boot trap handler
   csrw  mtvec, x6
@@ -66,6 +66,47 @@ __crt0_entry:
   addi  x29, zero, 0
   addi  x30, zero, 0
   addi  x31, zero, 0
+#endif
+
+// ************************************************************************************************
+// FPU setup (F ISA extension only)
+// ************************************************************************************************
+#ifdef __riscv_flen
+  fmv.w.x f0,  zero
+  fmv.w.x f1,  zero
+  fmv.w.x f2,  zero
+  fmv.w.x f3,  zero
+  fmv.w.x f4,  zero
+  fmv.w.x f5,  zero
+  fmv.w.x f6,  zero
+  fmv.w.x f7,  zero
+  fmv.w.x f8,  zero
+  fmv.w.x f9,  zero
+  fmv.w.x f10, zero
+  fmv.w.x f11, zero
+  fmv.w.x f12, zero
+  fmv.w.x f13, zero
+  fmv.w.x f14, zero
+  fmv.w.x f15, zero
+  fmv.w.x f16, zero
+  fmv.w.x f17, zero
+  fmv.w.x f18, zero
+  fmv.w.x f19, zero
+  fmv.w.x f20, zero
+  fmv.w.x f21, zero
+  fmv.w.x f22, zero
+  fmv.w.x f23, zero
+  fmv.w.x f24, zero
+  fmv.w.x f25, zero
+  fmv.w.x f26, zero
+  fmv.w.x f27, zero
+  fmv.w.x f28, zero
+  fmv.w.x f29, zero
+  fmv.w.x f30, zero
+  fmv.w.x f31, zero
+  csrw    fcsr, zero
+  li      x5, 0x00003800 // mstatus.mpp = machine-mode, FS = initial
+  csrw    mstatus, x5
 #endif
 
 // ************************************************************************************************

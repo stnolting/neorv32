@@ -20,7 +20,7 @@ package neorv32_package is
 
   -- Architecture Constants -----------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  constant hw_version_c  : std_ulogic_vector(31 downto 0) := x"01130902"; -- hardware version
+  constant hw_version_c  : std_ulogic_vector(31 downto 0) := x"01130903"; -- hardware version
   constant int_bus_tmo_c : natural := 16; -- internal bus timeout window; has to be a power of two
   constant alu_cp_tmo_c  : natural := 9;  -- log2 of max ALU co-processor execution cycles
 
@@ -357,12 +357,18 @@ package neorv32_package is
   -- memory access --
   constant opcode_load_c   : std_ulogic_vector(6 downto 0) := "0000011"; -- load
   constant opcode_store_c  : std_ulogic_vector(6 downto 0) := "0100011"; -- store
+  constant opcode_fload_c  : std_ulogic_vector(6 downto 0) := "0000111"; -- load float
+  constant opcode_fstore_c : std_ulogic_vector(6 downto 0) := "0100111"; -- store float
   constant opcode_amo_c    : std_ulogic_vector(6 downto 0) := "0101111"; -- atomic memory access
   constant opcode_fence_c  : std_ulogic_vector(6 downto 0) := "0001111"; -- fence / fence.i
   -- system/csr --
   constant opcode_system_c : std_ulogic_vector(6 downto 0) := "1110011"; -- environment/CSR access
   -- floating point operations --
   constant opcode_fpu_c    : std_ulogic_vector(6 downto 0) := "1010011"; -- dual/single operand instruction
+  constant opcode_fmadd_c  : std_ulogic_vector(6 downto 0) := "1000011"; -- fused mul add instruction
+  constant opcode_fmsub_c  : std_ulogic_vector(6 downto 0) := "1000111"; -- fused mul sub instruction
+  constant opcode_fnmsub_c : std_ulogic_vector(6 downto 0) := "1001011"; -- fused negative mul sub instruction
+  constant opcode_fnmadd_c : std_ulogic_vector(6 downto 0) := "1001111"; -- fused negative mul add instruction
   -- official custom opcodes - free for custom instructions --
   constant opcode_cust0_c  : std_ulogic_vector(6 downto 0) := "0001011"; -- custom-0 (NEORV32 CFU)
   constant opcode_cust1_c  : std_ulogic_vector(6 downto 0) := "0101011"; -- custom-1 (NEORV32 CFU)
@@ -421,7 +427,7 @@ package neorv32_package is
   constant funct12_mret_c   : std_ulogic_vector(11 downto 0) := x"302";
   constant funct12_dret_c   : std_ulogic_vector(11 downto 0) := x"7b2";
 
-  -- RISC-V Floating-Point Stuff ------------------------------------------------------------
+  -- RISC-V Floating-Point ------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   -- number class flags --
   constant fp_class_neg_inf_c    : natural := 0; -- negative infinity
@@ -713,6 +719,8 @@ package neorv32_package is
     alu_cp_alu   : std_ulogic;                     -- base co-processor trigger (one-shot)
     alu_cp_cfu   : std_ulogic;                     -- CFU co-processor trigger (one-shot)
     alu_cp_fpu   : std_ulogic;                     -- FPU co-processor trigger (one-shot)
+    alu_fpu_op   : std_ulogic;                     -- is FPU operation
+    alu_fpu_rdx  : std_ulogic;                     -- F-ISA: write FPU output to X-reg
     -- load/store unit --
     lsu_req      : std_ulogic;                     -- trigger memory access request
     lsu_rd       : std_ulogic;                     -- read access
@@ -766,6 +774,8 @@ package neorv32_package is
     alu_cp_alu   => '0',
     alu_cp_cfu   => '0',
     alu_cp_fpu   => '0',
+    alu_fpu_op   => '0',
+    alu_fpu_rdx  => '0',
     lsu_req      => '0',
     lsu_rd       => '0',
     lsu_wr       => '0',
@@ -949,6 +959,7 @@ package neorv32_package is
     -- RISC-V CPU Extensions --
     RISCV_ISA_C         : boolean                        := false;
     RISCV_ISA_E         : boolean                        := false;
+    RISCV_ISA_F         : boolean                        := false;
     RISCV_ISA_M         : boolean                        := false;
     RISCV_ISA_U         : boolean                        := false;
     RISCV_ISA_Zaamo     : boolean                        := false;
@@ -961,6 +972,7 @@ package neorv32_package is
     RISCV_ISA_Zbkx      : boolean                        := false;
     RISCV_ISA_Zbs       : boolean                        := false;
     RISCV_ISA_Zcb       : boolean                        := false;
+    RISCV_ISA_Zcf       : boolean                        := false;
     RISCV_ISA_Zcmop     : boolean                        := false;
     RISCV_ISA_Zfinx     : boolean                        := false;
     RISCV_ISA_Zibi      : boolean                        := false;

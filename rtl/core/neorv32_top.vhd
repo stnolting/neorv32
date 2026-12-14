@@ -37,6 +37,7 @@ entity neorv32_top is
     -- RISC-V CPU Extensions --
     RISCV_ISA_C         : boolean                        := false;         -- compressed extension
     RISCV_ISA_E         : boolean                        := false;         -- embedded RF extension
+    RISCV_ISA_F         : boolean                        := false;         -- 32-bit floating-point full extension
     RISCV_ISA_M         : boolean                        := false;         -- mul/div extension
     RISCV_ISA_U         : boolean                        := false;         -- user mode extension
     RISCV_ISA_Zaamo     : boolean                        := false;         -- atomic read-modify-write operations extension
@@ -49,6 +50,7 @@ entity neorv32_top is
     RISCV_ISA_Zbkx      : boolean                        := false;         -- cryptography crossbar permutation extension
     RISCV_ISA_Zbs       : boolean                        := false;         -- single-bit bit-manipulation extension
     RISCV_ISA_Zcb       : boolean                        := false;         -- additional code size reduction instructions
+    RISCV_ISA_Zcf       : boolean                        := false;         -- compressed floating-point instructions
     RISCV_ISA_Zcmop     : boolean                        := false;         -- compressed may-be-operations
     RISCV_ISA_Zfinx     : boolean                        := false;         -- 32-bit floating-point extension
     RISCV_ISA_Zibi      : boolean                        := false;         -- branch with immediate
@@ -513,6 +515,7 @@ begin
       TRACE_SIMLOG_EN     => TRACE_SIMLOG_EN,
       RISCV_ISA_C         => RISCV_ISA_C,
       RISCV_ISA_E         => RISCV_ISA_E,
+      RISCV_ISA_F         => RISCV_ISA_F,
       RISCV_ISA_M         => RISCV_ISA_M,
       RISCV_ISA_U         => RISCV_ISA_U,
       RISCV_ISA_Zaamo     => RISCV_ISA_Zaamo,
@@ -520,6 +523,7 @@ begin
       RISCV_ISA_Zba       => RISCV_ISA_Zba,
       RISCV_ISA_Zbb       => RISCV_ISA_Zbb,
       RISCV_ISA_Zbc       => RISCV_ISA_Zbc,
+      RISCV_ISA_Zcf       => RISCV_ISA_Zcf,
       RISCV_ISA_Zbkb      => RISCV_ISA_Zbkb,
       RISCV_ISA_Zbkc      => RISCV_ISA_Zbkc,
       RISCV_ISA_Zbkx      => RISCV_ISA_Zbkx,

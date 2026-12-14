@@ -31,6 +31,7 @@ entity neorv32_cpu is
     -- RISC-V ISA Extensions --
     RISCV_ISA_C         : boolean                        := false;       -- compressed extension
     RISCV_ISA_E         : boolean                        := false;       -- embedded RF extension
+    RISCV_ISA_F         : boolean                        := false;       -- 32-bit floating-point full extension
     RISCV_ISA_M         : boolean                        := false;       -- mul/div extension
     RISCV_ISA_U         : boolean                        := false;       -- user mode extension
     RISCV_ISA_Zaamo     : boolean                        := false;       -- atomic read-modify-write operations extension
@@ -43,6 +44,7 @@ entity neorv32_cpu is
     RISCV_ISA_Zbkx      : boolean                        := false;       -- cryptography crossbar permutation extension
     RISCV_ISA_Zbs       : boolean                        := false;       -- single-bit bit-manipulation extension
     RISCV_ISA_Zcb       : boolean                        := false;       -- additional code size reduction instructions
+    RISCV_ISA_Zcf       : boolean                        := false;       -- compressed floating-point instructions
     RISCV_ISA_Zcmop     : boolean                        := false;       -- compressed may-be-operations
     RISCV_ISA_Zfinx     : boolean                        := false;       -- 32-bit floating-point extension
     RISCV_ISA_Zibi      : boolean                        := false;       -- branch with immediate
@@ -111,11 +113,12 @@ architecture neorv32_cpu_rtl of neorv32_cpu is
 
   -- auto-configuration --
   constant rf_awidth_c   : natural := sel_natural_f(RISCV_ISA_E, 4, 5); -- register file address width
-  constant rf_rs3_en_c   : boolean := RISCV_ISA_Xcfu; -- third register file read port
+  constant rf_rs3_en_c   : boolean := RISCV_ISA_Xcfu or RISCV_ISA_Zfinx; -- third register file read port
   constant any_amo_c     : boolean := RISCV_ISA_Zaamo or RISCV_ISA_Zalrsc; -- any AMO extension available
   constant riscv_a_c     : boolean := RISCV_ISA_Zaamo and RISCV_ISA_Zalrsc; -- A: atomic memory operations
   constant riscv_b_c     : boolean := RISCV_ISA_Zba and RISCV_ISA_Zbb and RISCV_ISA_Zbs; -- B: bit manipulation
   constant riscv_zcb_c   : boolean := RISCV_ISA_C and RISCV_ISA_Zcb; -- Zcb: additional compressed instructions
+  constant riscv_zcf_c   : boolean := RISCV_ISA_Zcf and RISCV_ISA_C and RISCV_ISA_F; -- Zcf: compressed F instructions
   constant riscv_zcmop_c : boolean := RISCV_ISA_C and RISCV_ISA_Zimop and RISCV_ISA_Zcmop; -- Zcmop: compressed may-be-operations
   constant riscv_zkt_c   : boolean := CPU_FAST_SHIFT_EN; -- Zkt: data-independent execution time for cryptography operations
   constant riscv_zkn_c   : boolean := RISCV_ISA_Zbkb and RISCV_ISA_Zbkc and RISCV_ISA_Zbkx and
@@ -138,17 +141,21 @@ architecture neorv32_cpu_rtl of neorv32_cpu is
   signal rs1         : std_ulogic_vector(31 downto 0); -- source register 1
   signal rs2         : std_ulogic_vector(31 downto 0); -- source register 2
   signal rs3         : std_ulogic_vector(31 downto 0); -- source register 3
+  signal rf_we       : std_ulogic;                     -- register write enable
+  signal rs2_fpu     : std_ulogic_vector(31 downto 0); -- fpu register source 2
   signal alu_res     : std_ulogic_vector(31 downto 0); -- ALU result
   signal alu_add     : std_ulogic_vector(31 downto 0); -- ALU address result
   signal alu_cmp     : std_ulogic_vector(1 downto 0);  -- comparator result
   signal alu_cp_done : std_ulogic;                     -- ALU co-processor operation done
+  signal lsu_wdata   : std_ulogic_vector(31 downto 0); -- LSU memory write data
   signal lsu_rdata   : std_ulogic_vector(31 downto 0); -- LSU memory read data
   signal lsu_mar     : std_ulogic_vector(31 downto 0); -- LSU memory address register
   signal lsu_err     : std_ulogic_vector(3 downto 0);  -- LSU alignment/access errors
   signal lsu_wait    : std_ulogic;                     -- wait for current data bus access
   signal csr_rdata   : std_ulogic_vector(31 downto 0); -- CSR read data
   signal irq_machine : std_ulogic_vector(2 downto 0);  -- RISC-V standard machine-level interrupts
-  signal xs          : std_ulogic_vector(1 downto 0);  -- custom extensions context status
+  signal ctx_fs      : std_ulogic_vector(1 downto 0);  -- F extension context status
+  signal ctx_xs      : std_ulogic_vector(1 downto 0);  -- custom extensions context status
   signal trace       : trace_port_t;                   -- execution trace port
 
   -- external CSR interface read-back --
@@ -167,6 +174,7 @@ begin
       sel_string_f(riscv_a_c,           "a",          "" ) &
       sel_string_f(riscv_b_c,           "b",          "" ) &
       sel_string_f(RISCV_ISA_C,         "c",          "" ) &
+      sel_string_f(RISCV_ISA_F,         "f",          "" ) &
       sel_string_f(RISCV_ISA_M,         "m",          "" ) &
       sel_string_f(RISCV_ISA_U,         "u",          "" ) &
       sel_string_f(true,                "x",          "" ) & -- always enabled
@@ -181,6 +189,7 @@ begin
       sel_string_f(RISCV_ISA_Zbs,       "_zbs",       "" ) &
       sel_string_f(RISCV_ISA_C,         "_zca",       "" ) &
       sel_string_f(riscv_zcb_c,         "_zcb",       "" ) &
+      sel_string_f(riscv_zcf_c,         "_zcf",       "" ) &
       sel_string_f(riscv_zcmop_c,       "_zcmop",     "" ) &
       sel_string_f(RISCV_ISA_Zfinx,     "_zfinx",     "" ) &
       sel_string_f(RISCV_ISA_Zibi,      "_zibi",      "" ) &
@@ -228,6 +237,16 @@ begin
     assert not (RISCV_ISA_Zcmop and ((not RISCV_ISA_C) or (not RISCV_ISA_Zimop))) report
       "[NEORV32] CPU ISA: Zcmop requires C and Zimop!" severity error;
 
+    -- FPU extensions --
+    assert not (RISCV_ISA_F and RISCV_ISA_Zfinx) report
+      "[NEORV32] CPU ISA: F and Zfinx cannot coexist!" severity error;
+    assert not (RISCV_ISA_Zcf and ((not RISCV_ISA_C) or (not RISCV_ISA_F))) report
+      "[NEORV32] CPU ISA: Zcf requires F and C!" severity error;
+
+    -- F ISA Extension is still experimental! --
+    assert not (RISCV_ISA_F or RISCV_ISA_Zcf) report
+      "[NEORV32] CPU ISA: F/Zcf ISA extension is still EXPERIMENTAL and NOT OFFICIALLY SUPPORTED yet!" severity warning;
+
   end generate;
 
 
@@ -238,6 +257,7 @@ begin
     HART_ID     => HART_ID,       -- hardware thread ID
     RISCV_C     => RISCV_ISA_C,   -- implement C ISA extension
     RISCV_ZCB   => RISCV_ISA_Zcb, -- implement Zcb ISA sub-extension
+    RISCV_ZCF   => riscv_zcf_c,   -- compressed floating-point instructions
     RISCV_ZCMOP => riscv_zcmop_c  -- implement Zcb ISA sub-extension
   )
   port map (
@@ -272,6 +292,7 @@ begin
     RISCV_ISA_B         => riscv_b_c,           -- bit-manipulation extension
     RISCV_ISA_C         => RISCV_ISA_C,         -- compressed extension
     RISCV_ISA_E         => RISCV_ISA_E,         -- embedded RF extension
+    RISCV_ISA_F         => RISCV_ISA_F,         -- 32-bit floating-point full extension
     RISCV_ISA_M         => RISCV_ISA_M,         -- mul/div extension
     RISCV_ISA_U         => RISCV_ISA_U,         -- user mode extension
     RISCV_ISA_Zaamo     => RISCV_ISA_Zaamo,     -- atomic read-modify-write operations extension
@@ -284,6 +305,7 @@ begin
     RISCV_ISA_Zbkx      => RISCV_ISA_Zbkx,      -- cryptography crossbar permutation extension
     RISCV_ISA_Zbs       => RISCV_ISA_Zbs,       -- single-bit bit-manipulation extension
     RISCV_ISA_Zcb       => riscv_zcb_c,         -- additional code size reduction instructions
+    RISCV_ISA_Zcf       => riscv_zcf_c,         -- compressed floating-point instructions
     RISCV_ISA_Zcmop     => riscv_zcmop_c,       -- compressed may-be-operations
     RISCV_ISA_Zfinx     => RISCV_ISA_Zfinx,     -- 32-bit floating-point extension
     RISCV_ISA_Zibi      => RISCV_ISA_Zibi,      -- branch with immediate
@@ -319,7 +341,8 @@ begin
     fenced_i      => fenced_i,    -- fence operation completed
     ic_miss_i     => ic_miss_i,   -- instruction cache miss
     dc_miss_i     => dc_miss_i,   -- data cache miss
-    xs_i          => xs,          -- custom extensions context status
+    ctx_fs_i      => ctx_fs,      -- F extension context status
+    ctx_xs_i      => ctx_xs,      -- custom extensions context status
     -- data path interface --
     alu_cp_done_i => alu_cp_done, -- ALU iterative operation done
     alu_cmp_i     => alu_cmp,     -- comparator status
@@ -429,7 +452,7 @@ begin
     rstn_i     => rstn_i,
     zero_i     => ctrl.rf_zero,
     -- write port (rd) --
-    rd_we_i    => ctrl.rf_wb_en,
+    rd_we_i    => rf_we,
     rd_addr_i  => ctrl.rf_rd,
     rd_data_i  => rf_wdata,
     -- read port 1 (rs1) --
@@ -446,12 +469,16 @@ begin
   -- all buses are zero unless there is an according operation --
   rf_wdata <= alu_res or lsu_rdata or csr_rdata or ctrl.pc_ret;
 
+  -- write-back enable --
+  rf_we <= ctrl.rf_wb_en when (not RISCV_ISA_F) or (ctrl.alu_fpu_op = '0') or (ctrl.alu_fpu_rdx = '1') else '0';
+
 
   -- Arithmetic/Logic Unit (ALU) and ALU Co-Processors --------------------------------------
   -- -------------------------------------------------------------------------------------------
   cpu_alu_inst: entity neorv32.neorv32_cpu_alu
   generic map (
     -- RISC-V ISA Extensions --
+    RISCV_ISA_F      => RISCV_ISA_F,       -- 32-bit floating-point full extension
     RISCV_ISA_M      => RISCV_ISA_M,       -- mul/div extension
     RISCV_ISA_Zba    => RISCV_ISA_Zba,     -- address-generation instruction
     RISCV_ISA_Zbb    => RISCV_ISA_Zbb,     -- basic bit-manipulation instruction
@@ -473,7 +500,8 @@ begin
     -- Tuning Options --
     FAST_MUL_EN      => CPU_FAST_MUL_EN,   -- use DSPs for M extension's multiplier
     FAST_MUL_REGS    => CPU_FAST_MUL_REGS, -- number of fast multiplier register stages
-    FAST_SHIFT_EN    => CPU_FAST_SHIFT_EN  -- use barrel shifter for shift operations
+    FAST_SHIFT_EN    => CPU_FAST_SHIFT_EN, -- use barrel shifter for shift operations
+    RF_ARCH_SEL      => CPU_RF_ARCH_SEL    -- register file implementation style select
   )
   port map (
     -- global control --
@@ -484,13 +512,16 @@ begin
     rs1_i  => rs1,        -- rf source 1
     rs2_i  => rs2,        -- rf source 2
     rs3_i  => rs3,        -- rf source 3
+    lsu_i  => lsu_rdata,  -- mem read data
     -- data output --
     cmp_o  => alu_cmp,    -- comparator status
     res_o  => alu_res,    -- ALU result
     add_o  => alu_add,    -- address computation result
     csr_o  => xcsr_alu,   -- CSR read data
+    frs2_o => rs2_fpu,    -- fpu register source 2
     -- status --
-    xs_o   => xs,         -- custom extensions context status
+    fs_o   => ctx_fs,     -- F extension context status
+    xs_o   => ctx_xs,     -- custom extensions context status
     done_o => alu_cp_done -- iterative processing units done?
   );
 
@@ -509,7 +540,7 @@ begin
     ctrl_i      => ctrl,       -- main control bus
     -- memory data access interface --
     addr_i      => alu_add,    -- access address
-    wdata_i     => rs2,        -- write data
+    wdata_i     => lsu_wdata,  -- write data
     rdata_o     => lsu_rdata,  -- read data
     mar_o       => lsu_mar,    -- memory address register
     wait_o      => lsu_wait,   -- wait for access to complete
@@ -519,6 +550,9 @@ begin
     dbus_req_o  => dbus_req,   -- request
     dbus_rsp_i  => dbus_rsp_i  -- response
   );
+
+  -- memory write data --
+  lsu_wdata <= rs2_fpu when RISCV_ISA_F and (ctrl.ir_opcode = opcode_fstore_c) else rs2;
 
   -- memory request --
   dbus_req_o <= dbus_req;

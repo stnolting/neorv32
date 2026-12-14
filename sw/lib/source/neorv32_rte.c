@@ -156,12 +156,12 @@ static void __attribute__((naked,aligned(4))) __neorv32_rte_core(void) {
     "csrw mscratch, sp \n" // backup original stack pointer
 
 #ifndef __riscv_32e
-    "addi sp, sp, -32*4 \n"
+    "addi sp, sp, -32*4 \n" // I stack frame has to be 16-byte aligned
 #else
-    "addi sp, sp, -16*4 \n"
+    "addi sp, sp, -16*4 \n" // E stack frame has to be 16-byte aligned
 #endif
 
-//  "sw x0,   0*4(sp) \n"       // x0 is hardwired to zero; but add a blank slot here to have a complete stack frame
+//  "sw x0,   0*4(sp) \n"       // x0 is hardwired to zero; no need to backup
     "sw x1,   1*4(sp) \n"
     "csrrw x1, mscratch, sp \n" // MSCRATCH = base address of original stack frame
     "sw x1,   2*4(sp) \n"       // store original stack pointer at x2/sp frame position
@@ -195,6 +195,18 @@ static void __attribute__((naked,aligned(4))) __neorv32_rte_core(void) {
     "sw x29, 29*4(sp) \n"
     "sw x30, 30*4(sp) \n"
     "sw x31, 31*4(sp) \n"
+#endif
+
+    // --------------------------------------------
+    // [warning] disable F-FPU for trap handler
+    // --------------------------------------------
+
+#ifdef __riscv_flen
+    "csrr x5, mstatus  \n"
+    "li   x6, 0x6000   \n"
+    "and  x5, x5, x6   \n"
+    "sw   x5, 0*32(sp) \n" // use stack_frame[0], which is actually intended for x0
+    "csrc mstatus, x6  \n" // FS = Off
 #endif
 
     // --------------------------------------------
@@ -234,10 +246,21 @@ static void __attribute__((naked,aligned(4))) __neorv32_rte_core(void) {
     "2:                 \n"
 
     // --------------------------------------------
+    // restore F-FPU enable
+    // --------------------------------------------
+
+#ifdef __riscv_flen
+    "lw   x5, 0*32(sp) \n" // use stack_frame[0], which is actually intended for x0
+    "li   x6, 0x6000   \n"
+    "csrc mstatus, x6  \n"
+    "csrs mstatus, x5  \n"
+#endif
+
+    // --------------------------------------------
     // restore all registers from stack
     // --------------------------------------------
 
-//  "lw x0,   0*4(sp) \n" // hardwired to zero
+//  "lw x0,   0*4(sp) \n" // hardwired to zero; no need to restore
     "lw x1,   1*4(sp) \n"
 //  "lw x2,   2*4(sp) \n" // restore x2/sp at the very end
     "lw x3,   3*4(sp) \n"
@@ -293,8 +316,8 @@ void neorv32_rte_setup(void) {
 
   int i;
 
-  // clear mstatus, set previous privilege level to machine-mode
-  neorv32_cpu_csr_write(CSR_MSTATUS, 3U << CSR_MSTATUS_MPP0);
+  // clear mstatus, MPP = machine-mode, FS = initial
+  neorv32_cpu_csr_write(CSR_MSTATUS, (3U << CSR_MSTATUS_MPP0) | (1U << CSR_MSTATUS_FS0));
 
   // disable all IRQ channels
   neorv32_cpu_csr_write(CSR_MIE, 0);
