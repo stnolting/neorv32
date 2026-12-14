@@ -68,7 +68,9 @@ __crt0_entry:
   addi  x31, zero, 0
 #endif
 
-  // setup FPU (F ISA extension only)
+// ************************************************************************************************
+// FPU setup (F ISA extension only)
+// ************************************************************************************************
 #ifdef __riscv_flen
   fmv.w.x f0,  zero
   fmv.w.x f1,  zero

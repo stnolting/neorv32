@@ -156,9 +156,9 @@ static void __attribute__((naked,aligned(4))) __neorv32_rte_core(void) {
     "csrw mscratch, sp \n" // backup original stack pointer
 
 #ifndef __riscv_32e
-    "addi sp, sp, -32*4 \n"
+    "addi sp, sp, -32*4 \n" // I stack frame has to be 16-byte aligned
 #else
-    "addi sp, sp, -16*4 \n"
+    "addi sp, sp, -16*4 \n" // E stack frame has to be 16-byte aligned
 #endif
 
 //  "sw x0,   0*4(sp) \n"       // x0 is hardwired to zero; no need to backup
