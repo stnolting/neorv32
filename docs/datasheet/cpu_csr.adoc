@@ -103,7 +103,7 @@ to check if the targeted bits can actually be modified.
 | Name        | Floating-point accrued exceptions
 | Address     | `0x001`
 | Reset value | `0x00000000`
-| ISA         | <<_zicsr_isa_extension,`Zicsr`>> & <<_zfinx_isa_extension,`Zfinx`>>
+| ISA         | <<_zicsr_isa_extension,`Zicsr`>> & <<_zfinx_isa_extension,`Zfinx`>> / <<_f_isa_extension,`F`>>
 | Description | FPU status flags.
 |=======================
 
@@ -129,7 +129,7 @@ to check if the targeted bits can actually be modified.
 | Name        | Floating-point dynamic rounding mode
 | Address     | `0x002`
 | Reset value | `0x00000000`
-| ISA         | <<_zicsr_isa_extension,`Zicsr`>> & <<_zfinx_isa_extension,`Zfinx`>>
+| ISA         | <<_zicsr_isa_extension,`Zicsr`>> & <<_zfinx_isa_extension,`Zfinx`>> / <<_f_isa_extension,`F`>>
 | Description | The `frm` CSR is used to configure the rounding mode of the FPU.
 |=======================
 
@@ -152,7 +152,7 @@ to check if the targeted bits can actually be modified.
 | Name        | Floating-point control and status register
 | Address     | `0x003`
 | Reset value | `0x00000000`
-| ISA         | <<_zicsr_isa_extension,`Zicsr`>> & <<_zfinx_isa_extension,`Zfinx`>>
+| ISA         | <<_zicsr_isa_extension,`Zicsr`>> & <<_zfinx_isa_extension,`Zfinx`>> / <<_f_isa_extension,`F`>>
 | Description | The `fcsr` provides combined access to the <<_fflags>> and <<_frm>> flags.
 |=======================
 
@@ -189,13 +189,14 @@ to check if the targeted bits can actually be modified.
 [options="header",grid="rows"]
 |=======================
 | Bit | Name [C] | R/W | Function
-| 31    | `CSR_MSTATUS_SD`   | r/- | **SD**: Set if `XS` is all-one
-| 21    | `CSR_MSTATUS_TW`   | r/w | **TW**: Trap on execution of `wfi` instruction in user mode when set; hardwired to zero if user-mode not implemented
-| 17    | `CSR_MSTATUS_MPRV` | r/w | **MPRV**: Effective privilege mode for load/stores; use `MPP` as effective privilege mode when set; hardwired to zero if user-mode not implemented
-| 16:15 | `CSR_MSTATUS_XS1:CSR_MSTATUS_XS0` | r/- | **XS**: Current state of custom extensions; used by <<_xcfu_isa_extension>>; `00` = all off, `01` = none dirty or clean, some on, `10` = none dirty, some clean, `11` = some dirty
+| 31    | `CSR_MSTATUS_SD`                    | r/- | **SD**: Set if `XS` is all-one
+| 21    | `CSR_MSTATUS_TW`                    | r/w | **TW**: Trap on execution of `wfi` instruction in user mode when set; hardwired to zero if user-mode not implemented
+| 17    | `CSR_MSTATUS_MPRV`                  | r/w | **MPRV**: Effective privilege mode for load/stores; use `MPP` as effective privilege mode when set; hardwired to zero if user-mode not implemented
+| 16:15 | `CSR_MSTATUS_XS1:CSR_MSTATUS_XS0`   | r/- | **XS**: Current state of custom extensions; used by <<_xcfu_isa_extension>>; `00` = all off, `01` = none dirty or clean, some on, `10` = none dirty, some clean, `11` = some dirty
+| 14:13 | `CSR_MSTATUS_FSP1:CSR_MSTATUS_FS0`  | r/w | **FS**: Current state of the <<_f_isa_extension>>: `00` = off, `01` = none dirty or clean, some on, `10` = none dirty, some clean, `11` = some dirty
 | 12:11 | `CSR_MSTATUS_MPP1:CSR_MSTATUS_MPP0` | r/w | **MPP**: Previous machine privilege mode, `11` = machine-mode "M", `00` = user-mode "U"; other values will fall-back to user-mode (if enabled)
-| 7     | `CSR_MSTATUS_MPIE` | r/w | **MPIE**: Previous machine-mode interrupt enable flag state
-| 3     | `CSR_MSTATUS_MIE`  | r/w | **MIE**: Machine-mode interrupt enable flag
+| 7     | `CSR_MSTATUS_MPIE`                  | r/w | **MPIE**: Previous machine-mode interrupt enable flag state
+| 3     | `CSR_MSTATUS_MIE`                   | r/w | **MIE**: Machine-mode interrupt enable flag
 |=======================
 
 
@@ -223,20 +224,20 @@ will _not_ cause an illegal instruction exception.
 [options="header",grid="rows"]
 |=======================
 | Bit   | Name [C] | R/W | Function
-| 31:30 | `CSR_MISA_MXL_HI_EXT` : `CSR_MISA_MXL_LO_EXT` | r/- | **MXL**: 32-bit architecture indicator (always `01`)
+| 31:30 | `CSR_MISA_MXL1:CSR_MISA_MXL0` | r/- | **MXL**: 32-bit architecture indicator (always `01`)
 | 23    | `CSR_MISA_X_EXT` | r/- | **X**: bit is always set to indicate non-standard / NEORV32-specific extensions
 | 20    | `CSR_MISA_U_EXT` | r/- | **U**: CPU extension (user mode) available, set when <<_u_isa_extension>> enabled
 | 12    | `CSR_MISA_M_EXT` | r/- | **M**: CPU extension (mul/div) available, set when <<_m_isa_extension>> enabled
 | 8     | `CSR_MISA_I_EXT` | r/- | **I**: CPU base ISA, cleared when <<_e_isa_extension>> enabled
-| 4     | `CSR_MISA_E_EXT` | r/- | **E**: CPU extension (embedded) available, set when <<_e_isa_extension>> enabled
+| 5     | `CSR_MISA_F_EXT` | r/- | **F**: CPU extension (single-precision floating-point support) available, set when <<_f_isa_extension>> enabled
+| 4     | `CSR_MISA_E_EXT` | r/- | **E**: CPU extension (embedded-style register file) available, set when <<_e_isa_extension>> enabled
 | 2     | `CSR_MISA_C_EXT` | r/- | **C**: CPU extension (compressed instruction) available, set when <<_c_isa_extension>> enabled
 | 1     | `CSR_MISA_B_EXT` | r/- | **B**: CPU extension (bit-manipulation) available, set when <<_b_isa_extension>> enabled
 | 0     | `CSR_MISA_A_EXT` | r/- | **A**: CPU extension (atomic memory access) available, set when <<_a_isa_extension>> enabled
 |=======================
 
 [TIP]
-Machine-mode software can discover available `Z*` sub-extensions (like `Zicsr` or `Zfinx`) by checking the NEORV32-specific
-<<_mxisah>> CSRs.
+Machine-mode software can discover available `Z*` sub-extensions by checking the NEORV32-specific <<_mxisah>> CSRs.
 
 
 {empty} +
@@ -954,7 +955,7 @@ discover additional ISA (sub-)extensions (beyond the _base_ extensions listed in
 | 31  | `CSR_MXISA_SMCNTRPMF` | r/- | <<_smcntrpmf_isa_extension>> available
 | 30  | `CSR_MXISA_ZIMOP`     | r/- | <<_zimop_isa_extension>> available
 | 29  | `CSR_MXISA_ZIBI`      | r/- | <<_zibi_isa_extension>> available
-| 28  | `CSR_MXISA_ZCA`       | r/- | "`C` without floating-point", available when <<_c_isa_extension>> is available
+| 28  | `CSR_MXISA_ZCA`       | r/- | Basic <<_c_isa_extension>> available (no compressed floating-point operations)
 | 27  | `CSR_MXISA_ZCB`       | r/- | <<_zcb_isa_extension>> available
 | 26  | `CSR_MXISA_ZALRSC`    | r/- | <<_zalrsc_isa_extension>> available
 | 25  | `CSR_MXISA_ZAAMO`     | r/- | <<_zaamo_isa_extension>> available
@@ -990,7 +991,8 @@ discover additional ISA (sub-)extensions (beyond the _base_ extensions listed in
 [options="header",grid="rows"]
 |=======================
 | Bit | Name [C] | R/W | Description
-| 31:2 | -                  | r/- | _reserved_, read as zero
+| 31:3 | -                  | r/- | _reserved_, read as zero
+|    2 | `CSR_MXISAH_ZCF`   | r/- | <<_zcf_isa_extension>> available
 |    1 | `CSR_MXISAH_ZCMOP` | r/- | <<_zcmop_isa_extension>> available
 |    0 | `CSR_MXISAH_ZBC`   | r/- | <<_zbc_isa_extension>> available
 |=======================
