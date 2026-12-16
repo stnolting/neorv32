@@ -96,11 +96,6 @@ architecture neorv32_cpu_alu_rtl of neorv32_cpu_alu is
   signal fpu_csr_en, fpu_csr_we, cfu_done, cfu_busy : std_ulogic;
   signal fpu_csr_rd, cfu_res : std_ulogic_vector(31 downto 0);
 
-  -- FPU (register file) --
-  signal fpu_rs1, fpu_rs2, fpu_rs3 : std_ulogic_vector(31 downto 0);
-  signal frs1, frs2, frs3, frd : std_ulogic_vector(31 downto 0);
-  signal fwe : std_ulogic;
-
 begin
 
   -- Comparator Unit ------------------------------------------------------------------------
@@ -248,57 +243,9 @@ begin
 
   -- FLOAT-Opcode Co-Processor: Single-Precision FPU (F/Zfinx ISA Extension) ----------------
   -- -------------------------------------------------------------------------------------------
-  cpu_fpu_regfile_enabled:
-  if RISCV_ISA_F generate
-    cpu_fpu_regfile_inst: neorv32_cpu_regfile -- component declaration in package file
-    generic map (
-      AWIDTH  => 5,           -- address width
-      DWIDTH  => 32,          -- register size
-      ARCHSEL => RF_ARCH_SEL, -- architecture style select
-      RS3_EN  => true,        -- enable third read port
-      R0_ZERO => false        -- hardwire register 0 to zero
-    )
-    port map (
-      -- global control --
-      clk_i      => clk_i,
-      rstn_i     => rstn_i,
-      zero_i     => ctrl_i.rf_zero,
-      -- write port (rd) --
-      rd_we_i    => fwe,
-      rd_addr_i  => ctrl_i.rf_rd,
-      rd_data_i  => frd,
-      -- read port 1 (rs1) --
-      rs1_addr_i => ctrl_i.rf_rs1,
-      rs1_data_o => frs1,
-      -- read port 2 (rs2) --
-      rs2_addr_i => ctrl_i.rf_rs2,
-      rs2_data_o => frs2,
-      -- read port 3 (rs3) --
-      rs3_addr_i => ctrl_i.rf_rs3,
-      rs3_data_o => frs3
-    );
-
-    fpu_rs1 <= rs1_i when (ctrl_i.ir_opcode = opcode_fpu_c) and ((ctrl_i.ir_funct12(11 downto 7) = "11010") or (ctrl_i.ir_funct12(11 downto 7) = "11110")) else frs1; -- fcvt.s.w[u] / fmv.w.x
-    fpu_rs2 <= frs2;
-    fpu_rs3 <= frs3;
-    frd     <= rs1_i when (ctrl_i.ir_opcode = opcode_fpu_c) and (ctrl_i.ir_funct12(11 downto 8) = "1111") else (cp_result(3) or lsu_i); -- fmv.w.x
-    fwe     <= ctrl_i.rf_wb_en when (ctrl_i.alu_fpu_op = '1') and (ctrl_i.alu_fpu_rdx = '0') else '0';
-    frs2_o  <= frs2;
-  end generate;
-
-  cpu_fpu_regfile_disabled:
-  if not RISCV_ISA_F generate
-    fpu_rs1 <= rs1_i;
-    fpu_rs2 <= rs2_i;
-    fpu_rs3 <= rs3_i;
-    fwe     <= '0';
-    frd     <= (others => '0');
-    frs2_o  <= (others => '0');
-  end generate;
-
-  cpu_alu_fpu_enabled:
-  if RISCV_ISA_Zfinx or RISCV_ISA_F generate
-    cpu_alu_fpu_inst: entity neorv32.neorv32_cpu_alu_fpu
+  fpu_enabled:
+  if RISCV_ISA_F or RISCV_ISA_Zfinx generate
+    fpu_inst: entity neorv32.neorv32_fpu
     generic map (
       FPU_SUBNORMAL_SUPPORT => false -- subnormal numbers are not supported (to save LUTs)
     )
