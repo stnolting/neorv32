@@ -249,71 +249,86 @@ package neorv32_package is
   -- CPU Trace Port -------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   type trace_port_t is record
-    valid     : std_ulogic; -- all other signals are valid when set
+    valid      : std_ulogic; -- all other signals are valid when set
     -- instruction metadata --
-    order     : std_ulogic_vector(63 downto 0); -- instruction index
-    insn      : std_ulogic_vector(31 downto 0); -- instruction word
-    trap      : std_ulogic;                     -- set if the current instruction causes a sync exception
-    halt      : std_ulogic;                     -- set if last instruction before halting
-    intr      : std_ulogic;                     -- set if executing the first instruction of a trap handler
-    mode      : std_ulogic_vector(1 downto 0);  -- 00 = user mode, 11 = machine mode
-    ixl       : std_ulogic_vector(1 downto 0);  -- XLEN; 01 = 32-bit
-    debug     : std_ulogic;                     -- set if instruction is executed in debug-mode
-    compr     : std_ulogic;                     -- set if instruction is a decompressed instruction
-    delta     : std_ulogic;                     -- set if instruction is target of a control-flow transfer
-    cmd32     : std_ulogic_vector(31 downto 0); -- 32-bit (decompressed) instruction word
+    order      : std_ulogic_vector(63 downto 0); -- instruction index
+    insn       : std_ulogic_vector(31 downto 0); -- instruction word
+    trap       : std_ulogic;                     -- set if the current instruction causes a sync exception
+    halt       : std_ulogic;                     -- set if last instruction before halting
+    intr       : std_ulogic;                     -- set if executing the first instruction of a trap handler
+    mode       : std_ulogic_vector(1 downto 0);  -- 00 = user mode, 11 = machine mode
+    ixl        : std_ulogic_vector(1 downto 0);  -- XLEN; 01 = 32-bit
+    debug      : std_ulogic;                     -- set if instruction is executed in debug-mode
+    compr      : std_ulogic;                     -- set if instruction is a decompressed instruction
+    delta      : std_ulogic;                     -- set if instruction is target of a control-flow transfer
+    cmd32      : std_ulogic_vector(31 downto 0); -- 32-bit (decompressed) instruction word
     -- integer register --
-    rs1_addr  : std_ulogic_vector(4 downto 0);  -- rs1 address
-    rs2_addr  : std_ulogic_vector(4 downto 0);  -- rs2 address
-    rs1_rdata : std_ulogic_vector(31 downto 0); -- rs1 read data
-    rs2_rdata : std_ulogic_vector(31 downto 0); -- rs2 read data
-    rd_addr   : std_ulogic_vector(4 downto 0);  -- rd address
-    rd_wdata  : std_ulogic_vector(31 downto 0); -- rd write data
+    rs1_addr   : std_ulogic_vector(4 downto 0);  -- rs1 address
+    rs2_addr   : std_ulogic_vector(4 downto 0);  -- rs2 address
+    rs3_addr   : std_ulogic_vector(4 downto 0);  -- rs3 address
+    rs1_rdata  : std_ulogic_vector(31 downto 0); -- rs1 read data
+    rs2_rdata  : std_ulogic_vector(31 downto 0); -- rs2 read data
+    rs3_rdata  : std_ulogic_vector(31 downto 0); -- rs3 read data
+    rd_addr    : std_ulogic_vector(4 downto 0);  -- rd address
+    rd_wdata   : std_ulogic_vector(31 downto 0); -- rd write data
+    -- floating-point register
+    frs1_rdata : std_ulogic_vector(31 downto 0); -- float rs1 read data
+    frs2_rdata : std_ulogic_vector(31 downto 0); -- float rs2 read data
+    frs3_rdata : std_ulogic_vector(31 downto 0); -- float rs3 read data
+    frd_wdata  : std_ulogic_vector(31 downto 0); -- float rd write data
+    frd_we     : std_ulogic;                     -- float rd write enable
     -- program counter --
-    pc_rdata  : std_ulogic_vector(31 downto 0); -- current instruction address
-    pc_wdata  : std_ulogic_vector(31 downto 0); -- next instruction address
+    pc_rdata   : std_ulogic_vector(31 downto 0); -- current instruction address
+    pc_wdata   : std_ulogic_vector(31 downto 0); -- next instruction address
     -- control and status register --
-    csr_addr  : std_ulogic_vector(11 downto 0); -- csr address
-    csr_rdata : std_ulogic_vector(31 downto 0); -- csr read data
-    csr_wdata : std_ulogic_vector(31 downto 0); -- csr write data
+    csr_addr   : std_ulogic_vector(11 downto 0); -- csr address
+    csr_rdata  : std_ulogic_vector(31 downto 0); -- csr read data
+    csr_wdata  : std_ulogic_vector(31 downto 0); -- csr write data
     -- memory access --
-    mem_addr  : std_ulogic_vector(31 downto 0); -- address
-    mem_rmask : std_ulogic_vector(3 downto 0);  -- read-enable
-    mem_wmask : std_ulogic_vector(3 downto 0);  -- write-enable
-    mem_rdata : std_ulogic_vector(31 downto 0); -- read data
-    mem_wdata : std_ulogic_vector(31 downto 0); -- write data
+    mem_addr   : std_ulogic_vector(31 downto 0); -- address
+    mem_rmask  : std_ulogic_vector(3 downto 0);  -- read-enable
+    mem_wmask  : std_ulogic_vector(3 downto 0);  -- write-enable
+    mem_rdata  : std_ulogic_vector(31 downto 0); -- read data
+    mem_wdata  : std_ulogic_vector(31 downto 0); -- write data
   end record;
 
   -- trace port termination --
   constant trace_port_terminate_c : trace_port_t := (
-    valid     => '0',
-    order     => (others => '0'),
-    insn      => (others => '0'),
-    trap      => '0',
-    halt      => '0',
-    intr      => '0',
-    mode      => (others => '0'),
-    ixl       => "01",
-    debug     => '0',
-    compr     => '0',
-    delta     => '0',
-    cmd32     => (others => '0'),
-    rs1_addr  => (others => '0'),
-    rs2_addr  => (others => '0'),
-    rs1_rdata => (others => '0'),
-    rs2_rdata => (others => '0'),
-    rd_addr   => (others => '0'),
-    rd_wdata  => (others => '0'),
-    pc_rdata  => (others => '0'),
-    pc_wdata  => (others => '0'),
-    csr_addr  => (others => '0'),
-    csr_rdata => (others => '0'),
-    csr_wdata => (others => '0'),
-    mem_addr  => (others => '0'),
-    mem_rmask => (others => '0'),
-    mem_wmask => (others => '0'),
-    mem_rdata => (others => '0'),
-    mem_wdata => (others => '0')
+    valid      => '0',
+    order      => (others => '0'),
+    insn       => (others => '0'),
+    trap       => '0',
+    halt       => '0',
+    intr       => '0',
+    mode       => (others => '0'),
+    ixl        => "01",
+    debug      => '0',
+    compr      => '0',
+    delta      => '0',
+    cmd32      => (others => '0'),
+    rs1_addr   => (others => '0'),
+    rs2_addr   => (others => '0'),
+    rs3_addr   => (others => '0'),
+    rs1_rdata  => (others => '0'),
+    rs2_rdata  => (others => '0'),
+    rs3_rdata  => (others => '0'),
+    rd_addr    => (others => '0'),
+    rd_wdata   => (others => '0'),
+    frs1_rdata => (others => '0'),
+    frs2_rdata => (others => '0'),
+    frs3_rdata => (others => '0'),
+    frd_wdata  => (others => '0'),
+    frd_we     => '0',
+    pc_rdata   => (others => '0'),
+    pc_wdata   => (others => '0'),
+    csr_addr   => (others => '0'),
+    csr_rdata  => (others => '0'),
+    csr_wdata  => (others => '0'),
+    mem_addr   => (others => '0'),
+    mem_rmask  => (others => '0'),
+    mem_wmask  => (others => '0'),
+    mem_rdata  => (others => '0'),
+    mem_wdata  => (others => '0')
   );
 
 -- **********************************************************************************************************

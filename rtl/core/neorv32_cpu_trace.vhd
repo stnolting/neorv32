@@ -24,10 +24,16 @@ entity neorv32_cpu_trace is
     -- operands --
     rs1_rdata_i : in  std_ulogic_vector(31 downto 0); -- rs1 read data
     rs2_rdata_i : in  std_ulogic_vector(31 downto 0); -- rs2 read data
+    rs3_rdata_i : in  std_ulogic_vector(31 downto 0); -- rs3 read data
     rd_wdata_i  : in  std_ulogic_vector(31 downto 0); -- rd write data
     mem_ben_i   : in  std_ulogic_vector(3 downto 0);  -- memory byte-enable
     mem_addr_i  : in  std_ulogic_vector(31 downto 0); -- memory address
     mem_wdata_i : in  std_ulogic_vector(31 downto 0); -- memory write data
+    frs1_i      : in  std_ulogic_vector(31 downto 0); -- float rs1 read data
+    frs2_i      : in  std_ulogic_vector(31 downto 0); -- float rs2 read data
+    frs3_i      : in  std_ulogic_vector(31 downto 0); -- float rs3 read data
+    frd_i       : in  std_ulogic_vector(31 downto 0); -- float rd write data
+    fwrd_i      : in  std_ulogic;                     -- float rd write enable
     -- trace port --
     trace_o     : out trace_port_t -- execution trace port
   );
@@ -118,12 +124,25 @@ begin
       trace_buf.rs2_addr  <= ctrl_i.rf_rs2;
       trace_buf.rs1_rdata <= rs1_rdata_i;
       trace_buf.rs2_rdata <= rs2_rdata_i;
-      if (ctrl_i.rf_wb_en = '1') and (or_reduce_f(ctrl_i.rf_rd) = '1') then
+      trace_buf.rs3_rdata <= rs3_rdata_i;
+      if (ctrl_i.rf_wb_en = '1') and (or_reduce_f(ctrl_i.rf_rd) = '1') and (fwrd_i = '0') then -- not writing to F reg
         trace_buf.rd_wdata <= rd_wdata_i;
         trace_buf.rd_addr  <= ctrl_i.rf_rd;
       elsif (trace_buf.valid = '1') then
         trace_buf.rd_wdata <= (others => '0');
         trace_buf.rd_addr  <= (others => '0');
+      end if;
+
+      -- floating-point register  --
+      trace_buf.frs1_rdata <= frs1_i;
+      trace_buf.frs2_rdata <= frs2_i;
+      trace_buf.frs3_rdata <= frs3_i;
+      if (fwrd_i = '1') then
+        trace_buf.frd_wdata <= frd_i;
+        trace_buf.frd_we    <= '1';
+      elsif (trace_buf.valid = '1') then
+        trace_buf.frd_wdata <= (others => '0');
+        trace_buf.frd_we    <= '0';
       end if;
 
       -- program counter --

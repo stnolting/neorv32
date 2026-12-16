@@ -142,7 +142,6 @@ architecture neorv32_cpu_rtl of neorv32_cpu is
   signal rs2         : std_ulogic_vector(31 downto 0); -- source register 2
   signal rs3         : std_ulogic_vector(31 downto 0); -- source register 3
   signal rf_we       : std_ulogic;                     -- register write enable
-  signal rs2_fpu     : std_ulogic_vector(31 downto 0); -- fpu register source 2
   signal alu_res     : std_ulogic_vector(31 downto 0); -- ALU result
   signal alu_add     : std_ulogic_vector(31 downto 0); -- ALU address result
   signal alu_cmp     : std_ulogic_vector(1 downto 0);  -- comparator result
@@ -156,6 +155,11 @@ architecture neorv32_cpu_rtl of neorv32_cpu is
   signal irq_machine : std_ulogic_vector(2 downto 0);  -- RISC-V standard machine-level interrupts
   signal ctx_fs      : std_ulogic_vector(1 downto 0);  -- F extension context status
   signal ctx_xs      : std_ulogic_vector(1 downto 0);  -- custom extensions context status
+  signal frs1        : std_ulogic_vector(31 downto 0); -- float rs1 read data
+  signal frs2        : std_ulogic_vector(31 downto 0); -- float rs2 read data
+  signal frs3        : std_ulogic_vector(31 downto 0); -- float rs3 read data
+  signal frd         : std_ulogic_vector(31 downto 0); -- float rd write data
+  signal fwrd        : std_ulogic;                     -- float rd write enable
   signal trace       : trace_port_t;                   -- execution trace port
 
   -- external CSR interface read-back --
@@ -505,24 +509,29 @@ begin
   )
   port map (
     -- global control --
-    clk_i  => clk_i,      -- global clock, rising edge
-    rstn_i => rstn_i,     -- global reset, low-active, async
-    ctrl_i => ctrl,       -- main control bus
+    clk_i  => clk_i,       -- global clock, rising edge
+    rstn_i => rstn_i,      -- global reset, low-active, async
+    ctrl_i => ctrl,        -- main control bus
     -- data input --
-    rs1_i  => rs1,        -- rf source 1
-    rs2_i  => rs2,        -- rf source 2
-    rs3_i  => rs3,        -- rf source 3
-    lsu_i  => lsu_rdata,  -- mem read data
+    rs1_i  => rs1,         -- rf source 1
+    rs2_i  => rs2,         -- rf source 2
+    rs3_i  => rs3,         -- rf source 3
+    lsu_i  => lsu_rdata,   -- mem read data
     -- data output --
-    cmp_o  => alu_cmp,    -- comparator status
-    res_o  => alu_res,    -- ALU result
-    add_o  => alu_add,    -- address computation result
-    csr_o  => xcsr_alu,   -- CSR read data
-    frs2_o => rs2_fpu,    -- fpu register source 2
+    cmp_o  => alu_cmp,     -- comparator status
+    res_o  => alu_res,     -- ALU result
+    add_o  => alu_add,     -- address computation result
+    csr_o  => xcsr_alu,    -- CSR read data
     -- status --
-    fs_o   => ctx_fs,     -- F extension context status
-    xs_o   => ctx_xs,     -- custom extensions context status
-    done_o => alu_cp_done -- iterative processing units done?
+    fs_o   => ctx_fs,      -- F extension context status
+    xs_o   => ctx_xs,      -- custom extensions context status
+    done_o => alu_cp_done, -- iterative processing units done?
+    -- F-FPU data --
+    fs1_o  => frs1,        -- float rs1 read data
+    fs2_o  => frs2,        -- float rs2 read data
+    fs3_o  => frs3,        -- float rs3 read data
+    fd_o   => frd,         -- float rd write data
+    fdwe_o => fwrd         -- float rd write enable
   );
 
 
@@ -552,7 +561,7 @@ begin
   );
 
   -- memory write data --
-  lsu_wdata <= rs2_fpu when RISCV_ISA_F and (ctrl.ir_opcode = opcode_fstore_c) else rs2;
+  lsu_wdata <= frs2 when RISCV_ISA_F and (ctrl.ir_opcode = opcode_fstore_c) else rs2;
 
   -- memory request --
   dbus_req_o <= dbus_req;
@@ -607,10 +616,16 @@ begin
       -- operands --
       rs1_rdata_i => rs1,           -- rs1 read data
       rs2_rdata_i => rs2,           -- rs2 read data
+      rs3_rdata_i => rs3,           -- rs3 read data
       rd_wdata_i  => rf_wdata,      -- rd write data
       mem_ben_i   => dbus_req.ben,  -- memory byte-enable
       mem_addr_i  => dbus_req.addr, -- memory address
       mem_wdata_i => dbus_req.data, -- memory write data
+      frs1_i      => frs1,          -- float rs1 read data
+      frs2_i      => frs2,          -- float rs2 read data
+      frs3_i      => frs3,          -- float rs3 read data
+      frd_i       => frd,           -- float rd write data
+      fwrd_i      => fwrd,          -- float rd write enable
       -- trace port --
       trace_o     => trace          -- execution trace port
     );
