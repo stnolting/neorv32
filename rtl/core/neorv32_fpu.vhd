@@ -3,9 +3,7 @@
 -- -------------------------------------------------------------------------------- --
 -- The Zfinx floating-point extension uses the integer register file (x) for all FP --
 -- operations. The F extension uses a dedicated floating-point register file.       --
---                                                                                  --
--- [NOTE]: The FPU has been optimized for minimal size and RISC-V compliance and    --
---         not for performance.                                                     --
+-- The FPU was designed for area and RISC-V compliance, not for performance.        --
 -- -------------------------------------------------------------------------------- --
 -- The NEORV32 RISC-V Processor - https://github.com/stnolting/neorv32              --
 -- Copyright (c) NEORV32 contributors.                                              --
@@ -93,14 +91,14 @@ architecture neorv32_fpu_rtl of neorv32_fpu is
   signal fwe : std_ulogic;
 
   -- operands (data + classification) --
+  type op_class_t is array (2 downto 0) of std_ulogic_vector(9 downto 0);
   type ops_t is record
     rs1, rs2, rs3 : std_ulogic_vector(31 downto 0);
     rs1_class, rs2_class, rs3_class : std_ulogic_vector(9 downto 0);
     frm : std_ulogic_vector(2 downto 0);
   end record;
-  signal ops : ops_t;
-  type op_class_t is array (2 downto 0) of std_ulogic_vector(9 downto 0);
   signal op_class : op_class_t;
+  signal ops : ops_t;
 
   -- floating-point comparator --
   signal equal, less, comp_equal_ff, comp_less_ff : std_ulogic;
@@ -153,7 +151,7 @@ architecture neorv32_fpu_rtl of neorv32_fpu is
   end record;
   signal fu_divsqrt : fu_divsqrt_t;
 
-  -- normalizer/rounding/int-to-float interface --
+  -- normalizer/rounding/int-to-float unit interface --
   type fu_norm_t is record
     start     : std_ulogic;
     mode      : std_ulogic;
@@ -645,8 +643,8 @@ begin
   );
 
   -- operation select --
-  fu_fma.addsub <= bool_to_ulogic_f(funct = op_addsub_c);
-  fu_fma.fused  <= bool_to_ulogic_f(funct = op_fma_c);
+  fu_fma.addsub <= '1' when (funct = op_addsub_c) else '0';
+  fu_fma.fused  <= '1' when (funct = op_fma_c) else '0';
   fu_fma.neg_p  <= ctrl_i.ir_opcode(3) and fu_fma.fused;  -- FNMSUB/FNMADD: negate the product
   fu_fma.neg_c  <= ctrl_i.ir_opcode(2) when (fu_fma.fused = '1') else (ctrl_i.ir_funct12(7) and fu_fma.addsub); -- FMSUB/FNMADD/FSUB: negate the addend
 
@@ -672,7 +670,7 @@ begin
   );
 
   -- operation select --
-  fu_divsqrt.sqrt <= bool_to_ulogic_f(funct = op_sqrt_c);
+  fu_divsqrt.sqrt <= '1' when (funct = op_sqrt_c) else '0';
 
 -- ****************************************************************************************************************************
 -- Normalize, Round and Output
