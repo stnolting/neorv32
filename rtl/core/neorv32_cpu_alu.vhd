@@ -58,11 +58,16 @@ entity neorv32_cpu_alu is
     res_o  : out std_ulogic_vector(31 downto 0); -- ALU result
     add_o  : out std_ulogic_vector(31 downto 0); -- address computation result
     csr_o  : out std_ulogic_vector(31 downto 0); -- CSR read data
-    frs2_o : out std_ulogic_vector(31 downto 0); -- fpu register source 2
     -- status --
-    fs_o   : out std_ulogic_vector(1 downto 0); -- F extension context status
-    xs_o   : out std_ulogic_vector(1 downto 0); -- custom extensions context status
-    done_o : out std_ulogic                     -- co-processor operation done?
+    fs_o   : out std_ulogic_vector(1 downto 0);  -- F extension context status
+    xs_o   : out std_ulogic_vector(1 downto 0);  -- custom extensions context status
+    done_o : out std_ulogic;                     -- co-processor operation done?
+    -- F-FPU data --
+    fs1_o  : out std_ulogic_vector(31 downto 0); -- float rs1 read data
+    fs2_o  : out std_ulogic_vector(31 downto 0); -- float rs2 read data
+    fs3_o  : out std_ulogic_vector(31 downto 0); -- float rs3 read data
+    fd_o   : out std_ulogic_vector(31 downto 0); -- float rd write data
+    fdwe_o : out std_ulogic                      -- float rd write enable
   );
 end entity;
 
@@ -247,7 +252,8 @@ begin
   if RISCV_ISA_F or RISCV_ISA_Zfinx generate
     fpu_inst: entity neorv32.neorv32_fpu
     generic map (
-      FPU_SUBNORMAL_SUPPORT => false -- subnormal numbers are not supported (to save LUTs)
+      RVF_EN      => RISCV_ISA_F,
+      RF_ARCH_SEL => RF_ARCH_SEL
     )
     port map (
       -- global control --
@@ -260,13 +266,20 @@ begin
       csr_wdata_i => ctrl_i.csr_wdata,            -- write data
       csr_rdata_o => fpu_csr_rd,                  -- read data
       -- data input --
-      rs1_i       => fpu_rs1,                     -- register source 1
-      rs2_i       => fpu_rs2,                     -- register source 2
-      rs3_i       => fpu_rs3,                     -- register source 3
+      rs1_i       => rs1_i,                       -- rf source 1
+      rs2_i       => rs2_i,                       -- rf source 2
+      rs3_i       => rs3_i,                       -- rf source 3
+      lsu_i       => lsu_i,                       -- memory read data
       -- result and status --
       status_o    => fs_o,                        -- context status
       res_o       => cp_result(3),                -- operation result
-      valid_o     => cp_valid(3)                  -- data output valid
+      valid_o     => cp_valid(3),                 -- data output valid
+      -- F register data --
+      frs1_o      => fs1_o,                       -- frs1 read data
+      frs2_o      => fs2_o,                       -- frs2 read data
+      frs3_o      => fs3_o,                       -- frs3 read data
+      frd_o       => fd_o,                        -- frd write data
+      frdwe_o     => fdwe_o                       -- frd write enable
     );
 
     -- CSR proxy --
@@ -284,6 +297,11 @@ begin
     csr_o        <= (others => '0');
     cp_result(3) <= (others => '0');
     cp_valid(3)  <= '0';
+    fs1_o        <= (others => '0');
+    fs2_o        <= (others => '0');
+    fs3_o        <= (others => '0');
+    fd_o         <= (others => '0');
+    fdwe_o       <= '0';
   end generate;
 
   -- CUSTOM/OP32-Opcode Co-Processor: Custom Functions Unit (Xcfu ISA Extension) ------------
