@@ -53,10 +53,10 @@ architecture neorv32_fpu_norm_rtl of neorv32_fpu_norm is
   end function;
 
   -- controller --
-  type ctrl_engine_state_t is (S_IDLE, S_PREPARE_I2F, S_CHECK_I2F, S_PREPARE_NORM, S_NORMALIZE_BUSY, S_ROUND, S_CHECK, S_FINALIZE);
+  type ctrl_engine_state_t is (S_IDLE, S_NORMALIZE_BUSY, S_ROUND, S_CHECK, S_FINALIZE);
   type ctrl_t is record
     state   : ctrl_engine_state_t; -- current state
-    norm_r  : std_ulogic; -- normalization round 0 or 1
+    norm    : std_ulogic; -- normalization round 0 or 1
     cnt     : std_ulogic_vector(9 downto 0); -- iteration counter/exponent (signed, biased)
     tiny    : std_ulogic; -- result is tiny (detected after rounding)
     res_sgn : std_ulogic;
@@ -66,6 +66,7 @@ architecture neorv32_fpu_norm_rtl of neorv32_fpu_norm is
     flags   : std_ulogic_vector(4 downto 0);
   end record;
   signal ctrl : ctrl_t;
+  signal special : std_ulogic;
 
   -- normalization shift register --
   type sreg_t is record
@@ -89,7 +90,7 @@ begin
   begin
     if (rstn_i = '0') then
       ctrl.state   <= S_IDLE;
-      ctrl.norm_r  <= '0';
+      ctrl.norm    <= '0';
       ctrl.cnt     <= (others => '0');
       ctrl.tiny    <= '0';
       ctrl.res_sgn <= '0';
@@ -107,63 +108,34 @@ begin
 
         when S_IDLE => -- wait for operation trigger
         -- ------------------------------------------------------------
-          ctrl.norm_r <= '0'; -- start with first normalization
-          ctrl.tiny   <= '0';
+          ctrl.norm <= '0';
+          ctrl.tiny <= '0';
           if (start_i = '1') then
             ctrl.cnt     <= exp_i;
             ctrl.res_sgn <= sign_i;
             ctrl.class   <= class_i;
             ctrl.flags   <= flags_i;
             if (funct_i = '0') then -- float -> float
-              ctrl.state <= S_PREPARE_NORM;
+              sreg.upper(31 downto 3) <= (others => '0');
+              sreg.upper(2 downto 0)  <= man_i(51 downto 49);
+              sreg.lower <= man_i(48 downto 26);
+              sreg.ext   <= man_i(25 downto 0);
+              if (special = '1') or (or_reduce_f(man_i) = '0') then -- special case or exact zero: no normalization needed
+                ctrl.state <= S_FINALIZE;
+              else
+                ctrl.state <= S_NORMALIZE_BUSY;
+              end if;
             else -- integer -> float
-              ctrl.state <= S_PREPARE_I2F;
+              sreg.upper <= int_i;
+              sreg.lower <= (others => '0');
+              sreg.ext   <= (others => '0');
+              if (or_reduce_f(int_i) = '0') then -- converting zero
+                ctrl.class(fp_class_pos_zero_c) <= '1';
+                ctrl.state <= S_FINALIZE;
+              else
+                ctrl.state <= S_NORMALIZE_BUSY;
+              end if;
             end if;
-          end if;
-
-        when S_PREPARE_I2F => -- prepare integer-to-float conversion
-        -- ------------------------------------------------------------
-          sreg.upper <= int_i;
-          sreg.lower <= (others => '0');
-          sreg.ext   <= (others => '0');
-          if (abort_i = '1') then
-            ctrl.state <= S_IDLE;
-          else
-            ctrl.state <= S_CHECK_I2F;
-          end if;
-
-        when S_CHECK_I2F => -- check if converting zero
-        -- ------------------------------------------------------------
-          if (abort_i = '1') then
-            ctrl.state <= S_IDLE;
-          elsif (or_reduce_f(sreg.upper) = '0') then -- all zero including hidden bit
-            ctrl.class(fp_class_pos_zero_c) <= '1';
-            ctrl.state <= S_FINALIZE;
-          else
-            ctrl.state <= S_NORMALIZE_BUSY;
-          end if;
-
-        when S_PREPARE_NORM => -- prepare "normal" normalization & rounding
-        -- ------------------------------------------------------------
-          sreg.upper(31 downto 3) <= (others => '0');
-          sreg.upper(2 downto 0)  <= man_i(51 downto 49);
-          sreg.lower <= man_i(48 downto 26);
-          sreg.ext   <= man_i(25 downto 0);
-          if (abort_i = '1') then
-            ctrl.state <= S_IDLE;
-          elsif ((ctrl.class(fp_class_snan_c)     or ctrl.class(fp_class_qnan_c)     or -- NaN
-                  ctrl.class(fp_class_neg_zero_c) or ctrl.class(fp_class_pos_zero_c) or -- zero
-                  ctrl.class(fp_class_neg_inf_c)  or ctrl.class(fp_class_pos_inf_c)  or -- infinity
-                  ctrl.flags(fp_exc_nv_c)) = '1') then -- invalid
-            ctrl.state <= S_FINALIZE;
-          -- The normalizer only checks the class of the inputs and not the result.
-          -- Check whether adder result is 0.0 which can happen if eg. 1.0 - 1.0.
-          -- The all-zero shift register generates a zero result (exponent field = 0).
-          -- Do not change sign as that should be the right sign from the add/sub.
-          elsif (or_reduce_f(man_i) = '0') then
-            ctrl.state <= S_FINALIZE;
-          else
-            ctrl.state <= S_NORMALIZE_BUSY;
           end if;
 
         when S_NORMALIZE_BUSY => -- running normalization cycle
@@ -181,8 +153,8 @@ begin
             sreg.lower <= sreg.lower(sreg.lower'left-1 downto 0) & sreg.ext(sreg.ext'left);
             sreg.ext   <= sreg.ext(sreg.ext'left-1 downto 0) & '0';
           else -- normalized or minimal exponent reached (subnormal)
-            ctrl.norm_r <= '1';
-            if (ctrl.norm_r = '0') then -- first normalization cycle done
+            ctrl.norm <= '1';
+            if (ctrl.norm = '0') then -- first normalization cycle done
               ctrl.state <= S_ROUND;
             else -- second normalization cycle done
               ctrl.state <= S_CHECK;
@@ -274,6 +246,12 @@ begin
       end case;
     end if;
   end process;
+
+  -- special case input operand --
+  special <= class_i(fp_class_snan_c)     or class_i(fp_class_qnan_c)     or
+             class_i(fp_class_neg_zero_c) or class_i(fp_class_pos_zero_c) or
+             class_i(fp_class_neg_inf_c)  or class_i(fp_class_pos_inf_c)  or
+             flags_i(fp_exc_nv_c);
 
   -- shift right: exponent below minimum (denormalized) or mantissa overflow (value >= 2.0) --
   shift_r <= '1' when (ctrl.cnt(ctrl.cnt'left) = '1') or (or_reduce_f(ctrl.cnt) = '0') or
