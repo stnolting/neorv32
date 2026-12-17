@@ -593,6 +593,10 @@ begin
 
   -- CPU Control Bus Output -----------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
+  -- machine configuration --
+  ctrl_o.misa         <= misa_c;
+  ctrl_o.mxisa        <= mxisa_c;
+  ctrl_o.mxisah       <= mxisah_c;
   -- instruction fetch --
   ctrl_o.if_reset     <= ctrl_nxt.if_reset; -- this is an ASYNC control signal!
   ctrl_o.if_ready     <= '1' when (exec.state = S_DISPATCH) else '0';

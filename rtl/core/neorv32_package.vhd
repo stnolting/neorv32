@@ -706,6 +706,10 @@ package neorv32_package is
   -- Main CPU Control Bus -------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   type ctrl_bus_t is record
+    -- machine configuration --
+    misa         : std_ulogic_vector(31 downto 0); -- misa CSR value
+    mxisa        : std_ulogic_vector(31 downto 0); -- mxisa CSR value
+    mxisah       : std_ulogic_vector(31 downto 0); -- mxisah CSR value
     -- instruction fetch --
     if_reset     : std_ulogic;                     -- restart instruction fetch
     if_ready     : std_ulogic;                     -- ready for next instruction
@@ -765,6 +769,9 @@ package neorv32_package is
 
   -- control bus reset termination --
   constant ctrl_bus_terminate_c : ctrl_bus_t := (
+    misa         => (others => '0'),
+    mxisa        => (others => '0'),
+    mxisah       => (others => '0'),
     if_reset     => '0',
     if_ready     => '0',
     pc_cur       => (others => '0'),
