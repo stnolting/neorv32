@@ -184,6 +184,67 @@ architecture neorv32_cpu_control_rtl of neorv32_cpu_control is
   signal fenced       : std_ulogic; -- fence operation completed
   signal cache_miss   : std_ulogic_vector(1 downto 0); -- cache miss input synchronizer
 
+  -- MISA CSR: machine ISA extensions --
+  constant misa_c : std_ulogic_vector(31 downto 0) :=
+    "01"                              & -- [31:30] MXL: 32-bit
+    "000000"                          & -- [29:24] reserved
+    '1'                               & -- [23]    X: non-standard extensions (NEORV32-specific)
+    "00"                              & -- [22:21] reserved
+    bool_to_ulogic_f(RISCV_ISA_U)     & -- [20]    U: user mode
+    "0000000"                         & -- [19:13] reserved
+    bool_to_ulogic_f(RISCV_ISA_M)     & -- [12]    M: integer multiply/divide
+    "000"                             & -- [11:9]  reserved
+    bool_to_ulogic_f(not RISCV_ISA_E) & -- [8]     I: base integer ISA (RV32I, if not RV32E)
+    "00"                              & -- [7:6]   reserved
+    bool_to_ulogic_f(RISCV_ISA_F)     & -- [5]     F: single-precision floating-point
+    bool_to_ulogic_f(RISCV_ISA_E)     & -- [4]     E: embedded base ISA (RV32E)
+    '0'                               & -- [3]     reserved
+    bool_to_ulogic_f(RISCV_ISA_C)     & -- [2]     C: compressed instructions
+    bool_to_ulogic_f(RISCV_ISA_B)     & -- [1]     B: bit-manipulation
+    bool_to_ulogic_f(RISCV_ISA_A);      -- [0]     A: atomic instructions
+
+  -- MXISA CSR: machine extended ISA extensions (NEORV32-specific), low word --
+  constant mxisa_c : std_ulogic_vector(31 downto 0) :=
+    bool_to_ulogic_f(RISCV_ISA_Smcntrpmf) & -- [31] Smcntrpmf: counter privilege-mode filtering
+    bool_to_ulogic_f(RISCV_ISA_Zimop)     & -- [30] Zimop: may-be-operations
+    bool_to_ulogic_f(RISCV_ISA_Zibi)      & -- [29] Zibi: branch with immediate-comparison
+    bool_to_ulogic_f(RISCV_ISA_C)         & -- [28] Zca: C without floating-point
+    bool_to_ulogic_f(RISCV_ISA_Zcb)       & -- [27] Zcb: additional code size reduction instructions
+    bool_to_ulogic_f(RISCV_ISA_Zalrsc)    & -- [26] Zalrsc: reservation-set operations
+    bool_to_ulogic_f(RISCV_ISA_Zaamo)     & -- [25] Zaamo: atomic memory operations
+    bool_to_ulogic_f(RISCV_ISA_Zbs)       & -- [24] Zbs: single-bit bit-manipulation
+    bool_to_ulogic_f(RISCV_ISA_Zbb)       & -- [23] Zbb: basic bit-manipulation
+    bool_to_ulogic_f(RISCV_ISA_Zba)       & -- [22] Zba: shifted-add bit-manipulation
+    bool_to_ulogic_f(RISCV_ISA_Zks)       & -- [21] Zks: ShangMi algorithm suite
+    bool_to_ulogic_f(RISCV_ISA_Zksed)     & -- [20] Zksed: ShangMi block ciphers
+    bool_to_ulogic_f(RISCV_ISA_Zksh)      & -- [19] Zksh: ShangMi hash functions
+    bool_to_ulogic_f(RISCV_ISA_Zkn)       & -- [18] Zkn: NIST algorithm suite
+    bool_to_ulogic_f(RISCV_ISA_Zbkc)      & -- [17] Zbkc: carry-less multiplication for cryptography
+    bool_to_ulogic_f(RISCV_ISA_Zbkb)      & -- [16] Zbkb: bit manipulation for cryptography
+    bool_to_ulogic_f(RISCV_ISA_Zknh)      & -- [15] Zknh: NIST hash functions
+    bool_to_ulogic_f(RISCV_ISA_Zkne)      & -- [14] Zkne: NIST AES encryption
+    bool_to_ulogic_f(RISCV_ISA_Zknd)      & -- [13] Zknd: NIST AES decryption
+    bool_to_ulogic_f(RISCV_ISA_Zbkx)      & -- [12] Zbkx: crossbar permutation
+    bool_to_ulogic_f(RISCV_ISA_Sdtrig)    & -- [11] Sdtrig: trigger module
+    bool_to_ulogic_f(RISCV_ISA_Sdext)     & -- [10] Sdext: external debug
+    bool_to_ulogic_f(RISCV_ISA_Zihpm)     & -- [9]  Zihpm: hardware performance monitors
+    bool_to_ulogic_f(RISCV_ISA_Smpmp)     & -- [8]  Smpmp: physical memory protection
+    bool_to_ulogic_f(RISCV_ISA_Zicntr)    & -- [7]  Zicntr: base counters
+    bool_to_ulogic_f(RISCV_ISA_Zicond)    & -- [6]  Zicond: integer conditional operations
+    bool_to_ulogic_f(RISCV_ISA_Zfinx)     & -- [5]  Zfinx: FPU using x registers
+    bool_to_ulogic_f(RISCV_ISA_Zkt)       & -- [4]  Zkt: data-independent execution latency
+    bool_to_ulogic_f(RISCV_ISA_Xcfu)      & -- [3]  Xcfu: custom functions unit
+    bool_to_ulogic_f(RISCV_ISA_Zmmul)     & -- [2]  Zmmul: multiply-only M sub-extension
+    '1'                                   & -- [1]  Zifencei: instruction stream sync. (always enabled)
+    '1';                                    -- [0]  Zicsr: CSR access (always enabled)
+
+  -- MXISAH CSR: machine extended ISA extensions (NEORV32-specific), high word --
+  constant mxisah_c : std_ulogic_vector(31 downto 0) :=
+    "00000000000000000000000000000"   & -- [31:3] reserved
+    bool_to_ulogic_f(RISCV_ISA_Zcf)   & -- [2]    Zcf: compressed F instructions
+    bool_to_ulogic_f(RISCV_ISA_Zcmop) & -- [1]    Zcmop: compressed may-be-operations
+    bool_to_ulogic_f(RISCV_ISA_Zbc);    -- [0]    Zbc: carry-less multiplication
+
 begin
 
   -- ****************************************************************************************************************************
@@ -1120,7 +1181,6 @@ begin
       -- --------------------------------------------------------------------
       if (ctrl.csr_we = '1') then
         case ctrl.csr_addr is
-
           when csr_mstatus_c => -- machine status register (low word)
             csr.mstatus_mie  <= csr_wdata(3);
             csr.mstatus_mpie <= csr_wdata(7);
@@ -1128,50 +1188,38 @@ begin
             csr.mstatus_mprv <= csr_wdata(17);
             csr.mstatus_fs   <= csr_wdata(14 downto 13);
             csr.mstatus_tw   <= csr_wdata(21);
-
           when csr_mie_c => -- machine interrupt enable
             csr.mie_msi  <= csr_wdata(3);
             csr.mie_mti  <= csr_wdata(7);
             csr.mie_mei  <= csr_wdata(11);
             csr.mie_firq <= csr_wdata(31 downto 16);
-
           when csr_mtvec_c => -- machine trap-handler base + mode
             if (csr_wdata(1 downto 0) = "01") then -- vectored mode
               csr.mtvec <= csr_wdata(31 downto 7) & "00000" & "01"; -- enforce alignment
             else -- direct mode (fallback for reserved modes)
               csr.mtvec <= csr_wdata(31 downto 2) & "00";
             end if;
-
           when csr_mcounteren_c => -- machine counter access enable
             csr.mcounteren <= csr_wdata;
-
           when csr_mscratch_c => -- machine scratch
             csr.mscratch <= csr_wdata;
-
           when csr_mepc_c => -- machine exception program counter
             csr.mepc <= csr_wdata(31 downto 1) & '0';
-
           when csr_mcause_c => -- machine trap cause
             csr.mcause <= csr_wdata(31) & csr_wdata(4 downto 0);
-
           when csr_mtval_c => -- machine trap value
             csr.mtval <= csr_wdata;
-
           when csr_dcsr_c => -- debug mode control and status
             csr.dcsr_step    <= csr_wdata(2);
             csr.dcsr_ebreaku <= csr_wdata(12);
             csr.dcsr_ebreakm <= csr_wdata(15);
             csr.dcsr_prv     <= and_reduce_f(csr_wdata(1 downto 0)); -- everything != M will fall back to U
-
           when csr_dpc_c => -- debug mode program counter
             csr.dpc <= csr_wdata(31 downto 1) & '0';
-
           when csr_dscratch0_c => -- debug mode scratch register 0
             csr.dscratch0 <= csr_wdata;
-
           when others => -- undefined or implemented somewhere else
             null;
-
         end case;
 
       -- --------------------------------------------------------------------
@@ -1283,7 +1331,6 @@ begin
       csr_rdata <= (others => '0'); -- output all-zero if there is no CSR read operation
       if (ctrl.csr_re = '1') then
         case ctrl.csr_addr is
-
           -- --------------------------------------------------------------------
           -- machine trap setup
           -- --------------------------------------------------------------------
@@ -1299,55 +1346,36 @@ begin
             csr_rdata(17) <= csr.mstatus_mprv;
             csr_rdata(21) <= csr.mstatus_tw and bool_to_ulogic_f(RISCV_ISA_U);
             csr_rdata(31) <= (and_reduce_f(ctx_xs_i) and bool_to_ulogic_f(RISCV_ISA_Xcfu)) or (and_reduce_f(csr.mstatus_fs) and bool_to_ulogic_f(RISCV_ISA_F));
-
           when csr_misa_c => -- ISA and extensions
-            csr_rdata(0)  <= bool_to_ulogic_f(RISCV_ISA_A);
-            csr_rdata(1)  <= bool_to_ulogic_f(RISCV_ISA_B);
-            csr_rdata(2)  <= bool_to_ulogic_f(RISCV_ISA_C);
-            csr_rdata(4)  <= bool_to_ulogic_f(RISCV_ISA_E);
-            csr_rdata(5)  <= bool_to_ulogic_f(RISCV_ISA_F);
-            csr_rdata(8)  <= bool_to_ulogic_f(not RISCV_ISA_E);
-            csr_rdata(12) <= bool_to_ulogic_f(RISCV_ISA_M);
-            csr_rdata(20) <= bool_to_ulogic_f(RISCV_ISA_U);
-            csr_rdata(23) <= '1'; -- X CPU extension (non-standard / NEORV32-specific)
-            csr_rdata(31 downto 30) <= "01"; -- MXL = 32
-
+            csr_rdata <= misa_c;
           when csr_mie_c => -- machine interrupt-enable register
             csr_rdata(3)  <= csr.mie_msi;
             csr_rdata(7)  <= csr.mie_mti;
             csr_rdata(11) <= csr.mie_mei;
             csr_rdata(31 downto 16) <= csr.mie_firq;
-
           when csr_mtvec_c => -- machine trap-handler base address
             csr_rdata <= csr.mtvec;
-
           when csr_mcounteren_c => -- machine counter enable register
             if RISCV_ISA_U and (RISCV_ISA_Zicntr or RISCV_ISA_Zihpm) then
               csr_rdata <= csr.mcounteren;
             end if;
-
           -- --------------------------------------------------------------------
           -- machine trap handling
           -- --------------------------------------------------------------------
           when csr_mscratch_c => -- machine scratch register
             csr_rdata <= csr.mscratch;
-
           when csr_mepc_c => -- machine exception program counter
             csr_rdata <= csr.mepc(31 downto 1) & '0';
-
           when csr_mcause_c => -- machine trap cause
             csr_rdata(31) <= csr.mcause(5);
             csr_rdata(4 downto 0) <= csr.mcause(4 downto 0);
-
           when csr_mtval_c => -- machine trap value
             csr_rdata <= csr.mtval;
-
           when csr_mip_c => -- machine interrupt pending
             csr_rdata(3)  <= irq_pnd(irq_msi_irq_c);
             csr_rdata(7)  <= irq_pnd(irq_mti_irq_c);
             csr_rdata(11) <= irq_pnd(irq_mei_irq_c);
             csr_rdata(31 downto 16) <= irq_pnd(irq_firq15_c downto irq_firq0_c);
-
           -- --------------------------------------------------------------------
           -- machine information
           -- --------------------------------------------------------------------
@@ -1355,62 +1383,22 @@ begin
           when csr_marchid_c   => csr_rdata <= x"00000013"; -- architecture ID
           when csr_mimpid_c    => csr_rdata <= hw_version_c; -- implementation ID
           when csr_mhartid_c   => csr_rdata <= std_ulogic_vector(to_unsigned(HART_ID, 32)); -- hardware thread ID
-
           -- --------------------------------------------------------------------
           -- debug-mode
           -- --------------------------------------------------------------------
           when csr_dcsr_c      => if RISCV_ISA_Sdext then csr_rdata <= dcsr_rdata;    end if; -- control and status
           when csr_dpc_c       => if RISCV_ISA_Sdext then csr_rdata <= csr.dpc;       end if; -- program counter
           when csr_dscratch0_c => if RISCV_ISA_Sdext then csr_rdata <= csr.dscratch0; end if; -- scratch register 0
-
           -- --------------------------------------------------------------------
           -- NEORV32-specific
           -- --------------------------------------------------------------------
-          when csr_mxisa_c => -- machine extended ISA extensions information, low-word
-            csr_rdata(0)  <= '1';                                   -- Zicsr: CSR access (always enabled)
-            csr_rdata(1)  <= '1';                                   -- Zifencei: instruction stream sync. (always enabled)
-            csr_rdata(2)  <= bool_to_ulogic_f(RISCV_ISA_Zmmul);     -- Zmmul: mul/div
-            csr_rdata(3)  <= bool_to_ulogic_f(RISCV_ISA_Xcfu);      -- Xcfu: custom instructions
-            csr_rdata(4)  <= bool_to_ulogic_f(RISCV_ISA_Zkt);       -- Zkt: data independent execution latency
-            csr_rdata(5)  <= bool_to_ulogic_f(RISCV_ISA_Zfinx);     -- Zfinx: FPU using x registers
-            csr_rdata(6)  <= bool_to_ulogic_f(RISCV_ISA_Zicond);    -- Zicond: integer conditional operations
-            csr_rdata(7)  <= bool_to_ulogic_f(RISCV_ISA_Zicntr);    -- Zicntr: base counters
-            csr_rdata(8)  <= bool_to_ulogic_f(RISCV_ISA_Smpmp);     -- Smpmp: physical memory protection
-            csr_rdata(9)  <= bool_to_ulogic_f(RISCV_ISA_Zihpm);     -- Zihpm: hardware performance monitors
-            csr_rdata(10) <= bool_to_ulogic_f(RISCV_ISA_Sdext);     -- Sdext: external debug
-            csr_rdata(11) <= bool_to_ulogic_f(RISCV_ISA_Sdtrig);    -- Sdtrig: trigger module
-            csr_rdata(12) <= bool_to_ulogic_f(RISCV_ISA_Zbkx);      -- Zbkx: cryptography crossbar permutation
-            csr_rdata(13) <= bool_to_ulogic_f(RISCV_ISA_Zknd);      -- Zknd: cryptography NIST AES decryption
-            csr_rdata(14) <= bool_to_ulogic_f(RISCV_ISA_Zkne);      -- Zkne: cryptography NIST AES encryption
-            csr_rdata(15) <= bool_to_ulogic_f(RISCV_ISA_Zknh);      -- Zknh: cryptography NIST hash functions
-            csr_rdata(16) <= bool_to_ulogic_f(RISCV_ISA_Zbkb);      -- Zbkb: bit manipulation instructions for cryptography
-            csr_rdata(17) <= bool_to_ulogic_f(RISCV_ISA_Zbkc);      -- Zbkc: carry-less multiplication for cryptography
-            csr_rdata(18) <= bool_to_ulogic_f(RISCV_ISA_Zkn);       -- Zkn: NIST algorithm suite
-            csr_rdata(19) <= bool_to_ulogic_f(RISCV_ISA_Zksh);      -- Zksh: ShangMi hash functions
-            csr_rdata(20) <= bool_to_ulogic_f(RISCV_ISA_Zksed);     -- Zksed: ShangMi block ciphers
-            csr_rdata(21) <= bool_to_ulogic_f(RISCV_ISA_Zks);       -- Zks: ShangMi algorithm suite
-            csr_rdata(22) <= bool_to_ulogic_f(RISCV_ISA_Zba);       -- Zba: shifted-add bit-manipulation
-            csr_rdata(23) <= bool_to_ulogic_f(RISCV_ISA_Zbb);       -- Zbb: basic bit-manipulation
-            csr_rdata(24) <= bool_to_ulogic_f(RISCV_ISA_Zbs);       -- Zbs: single-bit bit-manipulation
-            csr_rdata(25) <= bool_to_ulogic_f(RISCV_ISA_Zaamo);     -- Zaamo: atomic memory operations
-            csr_rdata(26) <= bool_to_ulogic_f(RISCV_ISA_Zalrsc);    -- Zalrsc: reservation-set operations
-            csr_rdata(27) <= bool_to_ulogic_f(RISCV_ISA_Zcb);       -- Zcb: additional code size reduction instructions
-            csr_rdata(28) <= bool_to_ulogic_f(RISCV_ISA_C);         -- Zca: C without floating-point
-            csr_rdata(29) <= bool_to_ulogic_f(RISCV_ISA_Zibi);      -- Zibi: branch with immediate-comparison
-            csr_rdata(30) <= bool_to_ulogic_f(RISCV_ISA_Zimop);     -- Zimop: may-be-operations
-            csr_rdata(31) <= bool_to_ulogic_f(RISCV_ISA_Smcntrpmf); -- Smcntrpmf: counter privilege-mode filtering
-
-          when csr_mxisah_c => -- machine extended ISA extensions information, high-word
-            csr_rdata(0) <= bool_to_ulogic_f(RISCV_ISA_Zbc);   -- Zbc: carry-less multiplication
-            csr_rdata(1) <= bool_to_ulogic_f(RISCV_ISA_Zcmop); -- Zcmop: compressed may-be-operations
-            csr_rdata(2) <= bool_to_ulogic_f(RISCV_ISA_Zcf);   -- Zcf: compressed F instructions
-
+          when csr_mxisa_c  => csr_rdata <= mxisa_c;  -- machine extended ISA extensions information, low-word
+          when csr_mxisah_c => csr_rdata <= mxisah_c; -- machine extended ISA extensions information, high-word
           -- --------------------------------------------------------------------
           -- undefined/unavailable or implemented externally
           -- --------------------------------------------------------------------
           when others => -- FPU, PMP, HPM, base counters, etc.
             csr_rdata <= xcsr_rdata_i;
-
         end case;
       end if;
     end if;
