@@ -203,14 +203,13 @@ begin
 
         when S_FINALIZE => -- check for corner cases and finalize result
         -- ------------------------------------------------------------
-        -- per RISCV specification the resulting flags can only be: Not Valid (NV) and Not Exact (NX).
-        -- "All floating-point conversion instructions set the Inexact exception flag if the rounded result differs from
-        -- the operand value and the Invalid exception flag is not set."
-        -- Both flags cannot be set concurrently.
-        -- Overflow and Underflow flags are never set.
-        -- "If the rounded result is not representable in the destination format, it is clipped to the nearest value and
-        -- the invalid flag is set. Table 15 gives the range of valid inputs for FCVT.int.S and the behavior for
-        -- invalid inputs."
+          -- per RISCV specification the resulting flags can only be: Not Valid (NV) and Not Exact (NX).
+          -- "All floating-point conversion instructions set the Inexact exception flag if the rounded result differs from
+          -- the operand value and the Invalid exception flag is not set."
+          -- Both flags cannot be set concurrently.
+          -- Overflow and Underflow flags are never set.
+          -- "If the rounded result is not representable in the destination format, it is clipped to the nearest value and
+          -- the invalid flag is set. Table 15 gives the range of valid inputs for FCVT.int.S and the behavior for invalid inputs."
           if (ctrl.unsign = '1') then -- unsigned conversion
             if (ctrl.class(fp_class_snan_c) = '1') or (ctrl.class(fp_class_qnan_c) = '1') or (ctrl.class(fp_class_pos_inf_c) = '1') or -- NaN or +inf
                ((ctrl.sign = '0') and (ctrl.over = '1')) then -- positive out-of-range
@@ -237,7 +236,6 @@ begin
             else
               ctrl.result <= ctrl.tmp;
             end if;
-
           else -- signed conversion
             if (ctrl.class(fp_class_snan_c) = '1') or (ctrl.class(fp_class_qnan_c) = '1') then -- NaN
               -- Split up the potential causes for +MAX to better manage flags

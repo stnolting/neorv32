@@ -212,12 +212,12 @@ begin
           if (ctrl.cnt(ctrl.cnt'left) = '0') and ((ctrl.cnt(8) = '1') or (and_reduce_f(ctrl.cnt(7 downto 0)) = '1')) then -- overflow
             ctrl.flags(fp_exc_of_c) <= '1';
             -- As is defined in '754, under default exception handling, overflow is
-            -- only signalled when the result is large and inexact. In such a case,
+            -- only signaled when the result is large and inexact. In such a case,
             -- both the overflow and inexact flags are raised.
             ctrl.flags(fp_exc_nx_c) <= '1';
           elsif (ctrl.tiny = '1') and (ctrl.flags(fp_exc_nx_c) = '1') then -- underflow
             -- As is defined in '754, under default exception handling, underflow is
-            -- only signalled when the result is tiny and inexact. In such a case,
+            -- only signaled when the result is tiny and inexact. In such a case,
             -- both the underflow and inexact flags are raised.
             ctrl.flags(fp_exc_uf_c) <= '1';
           end if;
@@ -294,11 +294,7 @@ begin
 
   -- Rounding -------------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-
-  -- round up decision for the actual result --
-  rnd_en <= round_up_f(rmode_i, ctrl.res_sgn, sreg.lower(0), sreg.ext(sreg.ext'left), or_reduce_f(sreg.ext(sreg.ext'left-1 downto 0)));
-
-  -- round up decision for 24-bit precision --
+  rnd_en   <= round_up_f(rmode_i, ctrl.res_sgn, sreg.lower(0), sreg.ext(sreg.ext'left), or_reduce_f(sreg.ext(sreg.ext'left-1 downto 0)));
   rnd_en24 <= round_up_f(rmode_i, ctrl.res_sgn, sreg.ext(sreg.ext'left), sreg.ext(sreg.ext'left-1), or_reduce_f(sreg.ext(sreg.ext'left-2 downto 0)));
 
   -- increment --

@@ -1,8 +1,8 @@
 -- ================================================================================ --
 -- NEORV32 FPU - Single-Precision Floating-Point Unit (RISC-V F/Zfinx ISA Ext.)     --
 -- -------------------------------------------------------------------------------- --
--- The Zfinx floating-point extension uses the integer register file (x) for all FP --
--- operations. The F extension uses a dedicated floating-point register file.       --
+-- The Zfinx floating-point extension uses the integer register file (x) for all    --
+-- operations. The F extension uses a dedicated floating-point register file (f).   --
 -- [NOTE] The FPU was designed for area and RISC-V compliance, not for performance. --
 -- -------------------------------------------------------------------------------- --
 -- The NEORV32 RISC-V Processor - https://github.com/stnolting/neorv32              --
@@ -126,7 +126,7 @@ architecture neorv32_fpu_rtl of neorv32_fpu is
   type fu_fma_t is record
     start  : std_ulogic;
     addsub : std_ulogic; -- FADD/FSUB operation
-    fused  : std_ulogic; -- fsued operation
+    fused  : std_ulogic; -- fused operation
     neg_p  : std_ulogic; -- negate product
     neg_c  : std_ulogic; -- negate addend
     sign   : std_ulogic;
