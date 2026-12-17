@@ -6,52 +6,54 @@ The extensions can be enabled/configured via the according <<_processor_top_enti
 This chapter gives a brief overview of all available ISA extensions.
 
 .NEORV32 Instruction Set Extensions
-[cols="<2,<5,<3"]
+[cols="<1,<5,<3"]
 [options="header",grid="rows"]
 |=======================
 | Name | Description | <<_processor_top_entity_generics, Enabled by Generic>>
-| <<_a_isa_extension,`A`>>                 | Atomic memory instructions                                   | _Implicitly_ enabled
-| <<_b_isa_extension,`B`>>                 | Bit manipulation instructions                                | _Implicitly_ enabled
-| <<_c_isa_extension,`C`>>                 | Compressed (16-bit) instructions                             | <<_processor_top_entity_generics, `RISCV_ISA_C`>>
-| <<_e_isa_extension,`E`>>                 | Embedded CPU extension (reduced register file size)          | <<_processor_top_entity_generics, `RISCV_ISA_E`>>
-| <<_i_isa_extension,`I`>>                 | Integer base ISA                                             | Enabled if `RISCV_ISA_E` is **not** enabled
-| <<_m_isa_extension,`M`>>                 | Integer multiplication and division instructions             | <<_processor_top_entity_generics, `RISCV_ISA_M`>>
-| <<_u_isa_extension,`U`>>                 | Less-privileged _user_ mode extension                        | <<_processor_top_entity_generics, `RISCV_ISA_U`>>
-| <<_x_isa_extension,`X`>>                 | Platform-specific / NEORV32-specific extension               | Always enabled
-| <<_zaamo_isa_extension,`Zaamo`>>         | Atomic read-modify-write memory operations                   | <<_processor_top_entity_generics, `RISCV_ISA_Zaamo`>>
-| <<_zalrsc_isa_extension,`Zalrsc`>>       | Atomic reservation-set memory operations                     | <<_processor_top_entity_generics, `RISCV_ISA_Zalrsc`>>
-| <<_zba_isa_extension,`Zba`>>             | Shifted-add bit manipulation instructions                    | <<_processor_top_entity_generics, `RISCV_ISA_Zba`>>
-| <<_zbb_isa_extension,`Zbb`>>             | Basic bit manipulation instructions                          | <<_processor_top_entity_generics, `RISCV_ISA_Zbb`>>
-| <<_zbc_isa_extension,`Zbc`>>             | Carry-less multiplication instructions                       | <<_processor_top_entity_generics, `RISCV_ISA_Zbc`>>
-| <<_zbkb_isa_extension,`Zbkb`>>           | Scalar cryptography bit manipulation instructions            | <<_processor_top_entity_generics, `RISCV_ISA_Zbkb`>>
-| <<_zbkc_isa_extension,`Zbkc`>>           | Scalar cryptography carry-less multiplication instructions   | <<_processor_top_entity_generics, `RISCV_ISA_Zbkc`>>
-| <<_zbkx_isa_extension,`Zbkx`>>           | Scalar cryptography crossbar permutation instructions        | <<_processor_top_entity_generics, `RISCV_ISA_Zbkx`>>
-| <<_zbs_isa_extension,`Zbs`>>             | Single-bit bit manipulation instructions                     | <<_processor_top_entity_generics, `RISCV_ISA_Zbs`>>
-| <<_c_isa_extension,`Zca`>> (an alias)    | Compressed instruction without floating-point operations     | Implicitly enabled via <<_processor_top_entity_generics, `RISCV_ISA_C`>>
-| <<_zcb_isa_extension,`Zcb`>>             | Additional code size reduction instructions (build upon `C`) | <<_processor_top_entity_generics, `RISCV_ISA_Zcb`>>
-| <<_zcmop_isa_extension,`Zcmop`>>         | Compressed may-be-operation (build upon `C` + `Zimop`)       | <<_processor_top_entity_generics, `RISCV_ISA_Zcmop`>>
-| <<_zfinx_isa_extension,`Zfinx`>>         | Floating-point instructions using integer registers          | <<_processor_top_entity_generics, `RISCV_ISA_Zfinx`>>
-| <<_zibi_isa_extension,`Zibi`>>           | Branches with immediate-comparison                           | <<_processor_top_entity_generics, `RISCV_ISA_Zibi`>>
-| <<_zicntr_isa_extension,`Zicntr`>>       | Base counters extension                                      | <<_processor_top_entity_generics, `RISCV_ISA_Zicntr`>>
-| <<_zicond_isa_extension,`Zicond`>>       | Integer conditional operations                               | <<_processor_top_entity_generics, `RISCV_ISA_Zicond`>>
-| <<_zicsr_isa_extension,`Zicsr`>>         | Control and status register access instructions              | Always enabled
-| <<_zifencei_isa_extension,`Zifencei`>>   | Instruction stream synchronization instruction               | Always enabled
-| <<_zihpm_isa_extension,`Zihpm`>>         | Hardware performance monitors extension                      | <<_processor_top_entity_generics, `RISCV_ISA_Zihpm`>>
-| <<_zimop_isa_extension,`Zimop`>>         | May-be-operations                                            | <<_processor_top_entity_generics, `RISCV_ISA_Zimop`>>
-| <<_zkn_isa_extension,`Zkn`>>             | Scalar cryptography NIST algorithm suite                     | _Implicitly_ enabled
-| <<_zknd_isa_extension,`Zknd`>>           | Scalar cryptography NIST AES decryption instructions         | <<_processor_top_entity_generics, `RISCV_ISA_Zknd`>>
-| <<_zkne_isa_extension,`Zkne`>>           | Scalar cryptography NIST AES encryption instructions         | <<_processor_top_entity_generics, `RISCV_ISA_Zkne`>>
-| <<_zknh_isa_extension,`Zknh`>>           | Scalar cryptography NIST hash function instructions          | <<_processor_top_entity_generics, `RISCV_ISA_Zknh`>>
-| <<_zks_isa_extension,`Zks`>>             | Scalar cryptography ShangMi algorithm suite                  | _Implicitly_ enabled
-| <<_zksed_isa_extension,`Zksed`>>         | Scalar cryptography ShangMi block cipher instructions        | <<_processor_top_entity_generics, `RISCV_ISA_Zksed`>>
-| <<_zksh_isa_extension,`Zksh`>>           | Scalar cryptography ShangMi hash instructions                | <<_processor_top_entity_generics, `RISCV_ISA_Zksh`>>
-| <<_zkt_isa_extension,`Zkt`>>             | Data independent execution time (of cryptography operations) | _Implicitly_ enabled
-| <<_zmmul_isa_extension,`Zmmul`>>         | Integer multiplication-only instructions (subset of `M`)     | <<_processor_top_entity_generics, `RISCV_ISA_Zmmul`>>
-| <<_sdext_isa_extension,`Sdext`>>         | External debug support extension (on-chip debugger)          | <<_processor_top_entity_generics, `OCD_EN`>>
-| <<_sdtrig_isa_extension,`Sdtrig`>>       | Debug trigger module extension (hardware breakpoint)         | <<_processor_top_entity_generics, `OCD_NUM_HW_TRIGGERS`>>
-| <<_smcntrpmf_isa_extension,`Smcntrpmf`>> | Counter privilege-mode filtering                             | <<_processor_top_entity_generics, `RISCV_ISA_Smcntrpmf`>>
-| <<_smpmp_isa_extension,`Smpmp`>>         | Physical memory protection (PMP) extension                   | <<_processor_top_entity_generics, `RISCV_ISA_Smpmp`>>
-| <<_xcfu_isa_extension,`Xcfu`>>           | Custom / user-defined instructions                           | <<_processor_top_entity_generics, `RISCV_ISA_Xcfu`>>
+| <<_a_isa_extension,`A`>>                 | Atomic memory instructions                                    | _Implicitly_ enabled
+| <<_b_isa_extension,`B`>>                 | Bit manipulation instructions                                 | _Implicitly_ enabled
+| <<_c_isa_extension,`C`>>                 | Compressed (16-bit) instructions                              | <<_processor_top_entity_generics, `RISCV_ISA_C`>>
+| <<_e_isa_extension,`E`>>                 | Embedded CPU extension (reduced register file size)           | <<_processor_top_entity_generics, `RISCV_ISA_E`>>
+| <<_f_isa_extension,`F`>>                 | Floating-point instructions using dedicated `f` registers     | <<_processor_top_entity_generics, `RISCV_ISA_F`>>
+| <<_i_isa_extension,`I`>>                 | Integer base ISA                                              | Enabled if `RISCV_ISA_E` is **not** enabled
+| <<_m_isa_extension,`M`>>                 | Integer multiplication and division instructions              | <<_processor_top_entity_generics, `RISCV_ISA_M`>>
+| <<_u_isa_extension,`U`>>                 | Less-privileged _user_ mode extension                         | <<_processor_top_entity_generics, `RISCV_ISA_U`>>
+| <<_x_isa_extension,`X`>>                 | Platform-specific / NEORV32-specific extension                | _Always enabled_
+| <<_zaamo_isa_extension,`Zaamo`>>         | Atomic read-modify-write memory operations                    | <<_processor_top_entity_generics, `RISCV_ISA_Zaamo`>>
+| <<_zalrsc_isa_extension,`Zalrsc`>>       | Atomic reservation-set memory operations                      | <<_processor_top_entity_generics, `RISCV_ISA_Zalrsc`>>
+| <<_zba_isa_extension,`Zba`>>             | Shifted-add bit manipulation instructions                     | <<_processor_top_entity_generics, `RISCV_ISA_Zba`>>
+| <<_zbb_isa_extension,`Zbb`>>             | Basic bit manipulation instructions                           | <<_processor_top_entity_generics, `RISCV_ISA_Zbb`>>
+| <<_zbc_isa_extension,`Zbc`>>             | Carry-less multiplication instructions                        | <<_processor_top_entity_generics, `RISCV_ISA_Zbc`>>
+| <<_zbkb_isa_extension,`Zbkb`>>           | Scalar cryptography bit manipulation instructions             | <<_processor_top_entity_generics, `RISCV_ISA_Zbkb`>>
+| <<_zbkc_isa_extension,`Zbkc`>>           | Scalar cryptography carry-less multiplication instructions    | <<_processor_top_entity_generics, `RISCV_ISA_Zbkc`>>
+| <<_zbkx_isa_extension,`Zbkx`>>           | Scalar cryptography crossbar permutation instructions         | <<_processor_top_entity_generics, `RISCV_ISA_Zbkx`>>
+| <<_zbs_isa_extension,`Zbs`>>             | Single-bit bit manipulation instructions                      | <<_processor_top_entity_generics, `RISCV_ISA_Zbs`>>
+| <<_c_isa_extension,`Zca`>> (_alias_)     | Compressed instruction without floating-point operations      | Implicitly enabled via <<_processor_top_entity_generics, `RISCV_ISA_C`>>
+| <<_zcb_isa_extension,`Zcb`>>             | Additional code size reduction instructions (builds upon `C`) | <<_processor_top_entity_generics, `RISCV_ISA_Zcb`>>
+| <<_zbf_isa_extension,`Zbf`>>             | Compressed floating-point instructions (builds upon `C+F`)    | <<_processor_top_entity_generics, `RISCV_ISA_Zcf`>>
+| <<_zcmop_isa_extension,`Zcmop`>>         | Compressed may-be-operation (build upon `C` + `Zimop`)        | <<_processor_top_entity_generics, `RISCV_ISA_Zcmop`>>
+| <<_zfinx_isa_extension,`Zfinx`>>         | Floating-point instructions using integer registers           | <<_processor_top_entity_generics, `RISCV_ISA_Zfinx`>>
+| <<_zibi_isa_extension,`Zibi`>>           | Branches with immediate-comparison                            | <<_processor_top_entity_generics, `RISCV_ISA_Zibi`>>
+| <<_zicntr_isa_extension,`Zicntr`>>       | Base counters extension                                       | <<_processor_top_entity_generics, `RISCV_ISA_Zicntr`>>
+| <<_zicond_isa_extension,`Zicond`>>       | Integer conditional operations                                | <<_processor_top_entity_generics, `RISCV_ISA_Zicond`>>
+| <<_zicsr_isa_extension,`Zicsr`>>         | Control and status register access instructions               | _Always enabled_
+| <<_zifencei_isa_extension,`Zifencei`>>   | Instruction stream synchronization instruction                | _Always enabled_
+| <<_zihpm_isa_extension,`Zihpm`>>         | Hardware performance monitors extension                       | <<_processor_top_entity_generics, `RISCV_ISA_Zihpm`>>
+| <<_zimop_isa_extension,`Zimop`>>         | May-be-operations                                             | <<_processor_top_entity_generics, `RISCV_ISA_Zimop`>>
+| <<_zkn_isa_extension,`Zkn`>>             | Scalar cryptography NIST algorithm suite                      | _Implicitly_ enabled
+| <<_zknd_isa_extension,`Zknd`>>           | Scalar cryptography NIST AES decryption instructions          | <<_processor_top_entity_generics, `RISCV_ISA_Zknd`>>
+| <<_zkne_isa_extension,`Zkne`>>           | Scalar cryptography NIST AES encryption instructions          | <<_processor_top_entity_generics, `RISCV_ISA_Zkne`>>
+| <<_zknh_isa_extension,`Zknh`>>           | Scalar cryptography NIST hash function instructions           | <<_processor_top_entity_generics, `RISCV_ISA_Zknh`>>
+| <<_zks_isa_extension,`Zks`>>             | Scalar cryptography ShangMi algorithm suite                   | _Implicitly_ enabled
+| <<_zksed_isa_extension,`Zksed`>>         | Scalar cryptography ShangMi block cipher instructions         | <<_processor_top_entity_generics, `RISCV_ISA_Zksed`>>
+| <<_zksh_isa_extension,`Zksh`>>           | Scalar cryptography ShangMi hash instructions                 | <<_processor_top_entity_generics, `RISCV_ISA_Zksh`>>
+| <<_zkt_isa_extension,`Zkt`>>             | Data independent execution time (of cryptography operations)  | _Implicitly_ enabled
+| <<_zmmul_isa_extension,`Zmmul`>>         | Integer multiplication-only instructions (subset of `M`)      | <<_processor_top_entity_generics, `RISCV_ISA_Zmmul`>>
+| <<_sdext_isa_extension,`Sdext`>>         | External debug support extension (on-chip debugger)           | <<_processor_top_entity_generics, `OCD_EN`>>
+| <<_sdtrig_isa_extension,`Sdtrig`>>       | Debug trigger module extension (hardware breakpoint)          | <<_processor_top_entity_generics, `OCD_NUM_HW_TRIGGERS`>>
+| <<_smcntrpmf_isa_extension,`Smcntrpmf`>> | Counter privilege-mode filtering                              | <<_processor_top_entity_generics, `RISCV_ISA_Smcntrpmf`>>
+| <<_smpmp_isa_extension,`Smpmp`>>         | Physical memory protection (PMP) extension                    | <<_processor_top_entity_generics, `RISCV_ISA_Smpmp`>>
+| <<_xcfu_isa_extension,`Xcfu`>>           | Custom / user-defined instructions                            | <<_processor_top_entity_generics, `RISCV_ISA_Xcfu`>>
 |=======================
 
 .RISC-V ISA Specification
@@ -170,9 +172,9 @@ The `I` ISA extensions is the base RISC-V integer ISA that is always enabled.
 | Class | Instructions | Execution cycles
 | ALU            | `add[i]` `slt[i]` `slt[i]u` `xor[i]` `or[i]` `and[i]` `sub` `lui` `auipc` | 2
 | ALU shifts     | `sll[i]` `srl[i]` `sra[i]`                                                | 3 + `T_shift_latency`
-| Branch         | `beq` `bne` `blt` `bge` `bltu` `bgeu`                                     | not taken: 3, taken: 5 + `T_inst_latency`
+| Branch         | `beq` `bne` `blt[u]` `bge[u]`                                             | not taken: 3, taken: 5 + `T_inst_latency`
 | Jump/call      | `jal[r]`                                                                  | 5 + `T_inst_latency`
-| Load/store     | `lb` `lh` `lw` `lbu` `lhu` `sb` `sh` `sw`                                 | 4 + `T_data_latency`
+| Load/store     | `lb[u]` `lh[u]` `lw` `sb` `sh` `sw`                                       | 4 + `T_data_latency`
 | Data fence     | `fence`                                                                   | 3 + `T_cache_sync`
 | System         | `ecall` `ebreak` `mret`                                                   | 6 + `T_inst_latency`
 | System         | `wfi`                                                                     | min  3
@@ -199,8 +201,8 @@ This ISA extension is implemented as multi-cycle ALU co-process (`rtl/core/neorv
 [options="header", grid="rows"]
 |=======================
 | Class | Instructions | Execution cycles
-| Multiplication | `mul` `mulh` `mulhsu` `mulhu` | 3 + `T_mul_latency`
-| Division       | `div` `divu` `rem` `remu`     | 3 + 32
+| Multiplication | `mul` `mulh[u]` `mulhsu` | 3 + `T_mul_latency`
+| Division       | `div[u]` `rem[u]`        | 3 + 32
 |=======================
 
 .Multiplication Tuning Options
@@ -284,10 +286,10 @@ Some instructions may require additional ISA (sub-) extensions.
 [options="header", grid="rows"]
 |=======================
 | Class | Instructions | Depends on ISA Ext. | Execution cycles
-| Memory     | `c.lbu` `c.lh` `c.lhu` `c.sb` `c.sh` | -              | 4 + `T_data_latency`
-| Logic      | `c.not`                              | -              | 2
-| Logic      | `c.sext.b` `c.sext.h` `c.zext.h`     | `B` or `Zbb`   | 3
-| Arithmetic | `c.mul`                              | `M` or `Zmmul` | 3 + `T_mul_latency`
+| Memory     | `c.lbu` `c.lh[u]` `c.sb` `c.sh`  | -              | 4 + `T_data_latency`
+| Logic      | `c.not`                          | -              | 2
+| Logic      | `c.sext.b` `c.sext.h` `c.zext.h` | `B` or `Zbb`   | 3
+| Arithmetic | `c.mul`                          | `M` or `Zmmul` | 3 + `T_mul_latency`
 |=======================
 
 .RISC-V GCC ISA String
@@ -295,6 +297,21 @@ Some instructions may require additional ISA (sub-) extensions.
 Technically, `Zcb` requires the `Zca` extension which is `C` excluding the floating-point operations.
 Therefore, `Zca` and `Zcb` must be contained in the ISA string so that the compiler generates `Zcb` instructions..
 Example: `MARCH=rv32imc_zca_zcb_...`
+
+
+==== `Zcf` ISA Extension
+
+This ISA extension adds compressed floating-point load and store instructions.
+It requires the <<_c_isa_extension>> and the <<_f_isa_extension>>; it is incompatible with the <<_zfinx_isa_extension>>.
+
+.Instructions and Timing
+[cols="<2,<5,<4"]
+[options="header", grid="rows"]
+|=======================
+| Class | Instructions | Execution cycles
+| Load  | `c.flw[sp]` | 4 + `T_data_latency`
+| Store | `c.fsw[sp]` | 4 + `T_data_latency`
+|=======================
 
 
 ==== `Zifencei` ISA Extension
@@ -314,38 +331,18 @@ and will also flush its instruction prefetch buffer.
 
 ==== `Zfinx` ISA Extension
 
-The `Zfinx` floating-point extension is an _alternative_ of the standard `F` floating-point ISA extension.
-It also uses the integer register file `x` to store and operate on floating-point data
-instead of a dedicated floating-point register file. Thus, the `Zfinx` extension requires
-less hardware resources and features faster context changes. This also implies that there are NO dedicated `f`
-register file-related load/store or move instructions. The `Zfinx` floating-point unit is controlled
-via dedicated <<_floating_point_csrs>>.
-This ISA extension is implemented as multi-cycle ALU co-process (`rtl/core/neorv32_cpu_alu_fpu.vhd`).
+The `Zfinx` floating-point extension is an _alternative_ of the standard  intended for
+size-constrained setups as it omit the original `f` register set (32x 32-bit register). In contrast to `F`,
+`Zfinx` operates on the standard `X` integer register file. Hence, dedicated floating-point load/store/move
+instructions are not available. Additionally, `Zfinx` does not provide any context state tracking via the
+<<_mstatus>> `FS` bits.
 
-.Fused / Multiply-Add and Division / Square Root Instructions
-[WARNING]
-Fused multiply-add instructions `f[n]m[add/sub].s` and division `fdiv.s` and square root `fsqrt.s`
-instructions are not supported yet. Special GCC flags are used to prevent the compiler from emitting
-these operations (see <<_default_compiler_flags>>).
-
-.Subnormal Numbers
-[WARNING]
-Subnormal numbers ("de-normalized" numbers, i.e. exponent = 0) are not supported by the NEORV32 FPU.
-Subnormal numbers are _flushed to zero_ setting them to +/- 0 before being processed by **any** FPU operation.
-If a computational instruction generates a subnormal result it is also flushed to zero during normalization.
-
-.Instructions and Timing
-[cols="<3,<4,<2"]
+.Instructions and Timing (worst case)
+[cols="<3,<5,<3"]
 [options="header", grid="rows"]
 |=======================
 | Class | Instructions | Execution cycles
-| Add/sub                | `fadd.s` `fsub.s`                         | 21
-| Multiply               | `fmul.s`                                  | 13
-| Compare                | `fmin.s` `fmax.s` `feq.s` `flt.s` `fle.s` | 5
-| Convert (float -> int) | `fcvt.w.s` `fcvt.wu.s`                    | 10
-| Convert (int -> float) | `fcvt.s.w` `fcvt.s.wu`                    | 42
-| Sign-injection         | `fsgnj.s` `fsgnjn.s` `fsgnjx.s`           | 4
-| Classify               | `fclass.s`                                | 4
+3+^| see table in <<_f_isa_extension>>
 |=======================
 
 
@@ -512,7 +509,7 @@ This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neo
 [options="header", grid="rows"]
 |=======================
 | Class | Instructions | Execution cycles
-| Carry-less multiply | `clmul` `clmulh` `clmulr` | 4 + 32
+| Carry-less multiply | `clmul[h]` `clmulr` | 4 + 32
 |=======================
 
 
@@ -543,9 +540,9 @@ This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neo
 [options="header", grid="rows"]
 |=======================
 | Class | Instructions | Execution cycles
-| Packing                | `pack` `packh` | 4
-| Interleaving           | `zip` `unzip`  | 4
-| Byte-wise bit reversal | `brev8`        | 4
+| Packing                | `pack[h]` | 4
+| Interleaving           | `[un]zip` | 4
+| Byte-wise bit reversal | `brev8`   | 4
 |=======================
 
 
@@ -560,7 +557,7 @@ This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neo
 [options="header", grid="rows"]
 |=======================
 | Class | Instructions | Execution cycles
-| Carry-less multiply | `clmul` `clmulh` | 4 + 32
+| Carry-less multiply | `clmul[h]` | 4 + 32
 |=======================
 
 
@@ -608,7 +605,7 @@ This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neo
 [options="header", grid="rows"]
 |=======================
 | Class | Instructions | Execution cycles
-| AES decryption | `aes32dsi` `aes32dsmi` | 6
+| AES decryption | `aes32ds[m]i` | 6
 |=======================
 
 
@@ -623,7 +620,7 @@ This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neo
 [options="header", grid="rows"]
 |=======================
 | Class | Instructions | Execution cycles
-| AES encryption | `aes32esi` `aes32esmi` | 6
+| AES encryption | `aes32es[m]i` | 6
 |=======================
 
 
