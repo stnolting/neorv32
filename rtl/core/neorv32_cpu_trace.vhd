@@ -745,8 +745,63 @@ architecture neorv32_cpu_trace_simlog_rtl of neorv32_cpu_trace_simlog is
     end case;
   end function;
 
+  -- is source operand rs1 or rs2 a float register? (F ISA extension only) --
+  function is_fsrc_f(inst : std_ulogic_vector(31 downto 0); n : natural) return boolean is
+  begin
+    if (inst(6 downto 0) = opcode_fmadd_c) or (inst(6 downto 0) = opcode_fnmadd_c) or
+       (inst(6 downto 0) = opcode_fmsub_c) or (inst(6 downto 0) = opcode_fnmsub_c) then
+      return true; -- rs1, rs2 (and rs3) are f-regsiter
+    elsif (inst(6 downto 0) = opcode_fstore_c) then
+      return boolean(n = 2); -- fsw: rs1 = x (base), rs2 = f (data)
+    elsif (inst(6 downto 0) = opcode_fpu_c) then
+      case inst(31 downto 27) is
+        when "11010" | "11110"           => return false;          -- fcvt.s.w[u], fmv.w.x: rs1 = x
+        when "01011" | "11000" | "11100" => return boolean(n = 1); -- fsqrt, fcvt.w[u].s, fmv.x.w, fclass: only rs1
+        when others                      => return true;           -- all other: rs1, rs2 = f
+      end case;
+    else
+      return false;
+    end if;
+  end function;
+
+  -- decode floating-point instruction operands --
+  function decode_foperands_f(rvf : std_ulogic; inst : std_ulogic_vector(31 downto 0)) return string is
+    variable rs1_iv, rs2_iv, rs3_iv, rd_iv, ii_iv, is_iv : integer;
+    variable ii_v, is_v : std_ulogic_vector(31 downto 0);
+    variable f_v : string(1 to 1);
+  begin
+    rs1_iv := to_integer(unsigned(inst(instr_rs1_msb_c downto instr_rs1_lsb_c)));
+    rs2_iv := to_integer(unsigned(inst(instr_rs2_msb_c downto instr_rs2_lsb_c)));
+    rs3_iv := to_integer(unsigned(inst(instr_rs3_msb_c downto instr_rs3_lsb_c)));
+    rd_iv  := to_integer(unsigned(inst(instr_rd_msb_c  downto instr_rd_lsb_c)));
+    ii_v   := replicate_f(inst(31), 21) & inst(30 downto 21) & inst(20);
+    is_v   := replicate_f(inst(31), 21) & inst(30 downto 25) & inst(11 downto 7);
+    ii_iv  := to_integer(signed(ii_v));
+    is_iv  := to_integer(signed(is_v));
+    if (rvf = '1') then
+      f_v := "f"; -- F -> float-regs are are "f"
+    else
+      f_v := "x"; -- F -> float-regs are are "x"
+    end if;
+    case inst(instr_opcode_msb_c downto instr_opcode_lsb_c) is
+      when opcode_fload_c  => return f_v & integer'image(rd_iv) & ", " & integer'image(ii_iv) & "(x" & integer'image(rs1_iv) & ")"; -- flw
+      when opcode_fstore_c => return f_v & integer'image(rs2_iv) & ", " & integer'image(is_iv) & "(x" & integer'image(rs1_iv) & ")"; -- fsw
+      when opcode_fmadd_c | opcode_fmsub_c | opcode_fnmsub_c | opcode_fnmadd_c =>
+        return f_v & integer'image(rd_iv) & ", " & f_v & integer'image(rs1_iv) & ", " & f_v & integer'image(rs2_iv) & ", " & f_v & integer'image(rs3_iv);
+      when opcode_fpu_c =>
+        case inst(instr_funct5_msb_c downto instr_funct5_lsb_c) is
+          when "01011"           => return f_v & integer'image(rd_iv) & ", " & f_v & integer'image(rs1_iv); -- fsqrt.s
+          when "11000" | "11100" => return "x" & integer'image(rd_iv) & ", " & f_v & integer'image(rs1_iv); -- fcvt.w[u].s, fmv.x.w, fclass.s
+          when "10100"           => return "x" & integer'image(rd_iv) & ", " & f_v & integer'image(rs1_iv) & ", " & f_v & integer'image(rs2_iv); -- feq/flt/fle
+          when "11010" | "11110" => return f_v & integer'image(rd_iv) & ", x" & integer'image(rs1_iv); -- fcvt.s.w[u], fmv.w.x
+          when others            => return f_v & integer'image(rd_iv) & ", " & f_v & integer'image(rs1_iv) & ", " & f_v & integer'image(rs2_iv); -- fadd/fsub/fmul/fdiv/fsgnj/fmin/fmax
+        end case;
+      when others => return "";
+    end case;
+  end function;
+
   -- decode instruction operands --
-  function decode_operands_f(inst : std_ulogic_vector(31 downto 0)) return string is
+  function decode_operands_f(misa : std_ulogic_vector(31 downto 0); inst : std_ulogic_vector(31 downto 0)) return string is
     variable is_v, ib_v, iu_v, ij_v, ii_v : std_ulogic_vector(31 downto 0);
     variable rs1_iv, rs2_iv, rd_iv, is_iv, ib_iv, ij_iv, ii_iv : integer;
   begin
@@ -797,6 +852,8 @@ architecture neorv32_cpu_trace_simlog_rtl of neorv32_cpu_trace_simlog is
         else -- csr-immediate
           return "x" & integer'image(rd_iv) & ", " & decode_csr_f(inst(31 downto 20)) & ", " & integer'image(rs1_iv);
         end if;
+      when opcode_fpu_c | opcode_fload_c | opcode_fstore_c | opcode_fmadd_c | opcode_fmsub_c | opcode_fnmsub_c | opcode_fnmadd_c =>
+        return decode_foperands_f(misa(5), inst); -- F ISA extension available?
       when others => return "";
     end case;
   end function;
@@ -838,7 +895,7 @@ begin
             writeline(file_v, line_v);
             write(line_v, string'("-----------------------------------------------------------------------------------------------------------------------------------------------------------------"));
             writeline(file_v, line_v);
-            write(line_v, string'("Index        Time         Address     Instr       P  Mnemonic    Operands              Registers                                        @Memory      Events"));
+            write(line_v, string'("Index        Time         Address     Instr       P  Mnemonic    Operands                Registers                                        @Memory      Events"));
             writeline(file_v, line_v);
             write(line_v, string'("-----------------------------------------------------------------------------------------------------------------------------------------------------------------"));
             writeline(file_v, line_v);
@@ -848,53 +905,79 @@ begin
           -- timestamp --
           write(line_v, integer'(to_integer(unsigned(cycle_cnt))), left, 13);
           -- instruction address --
-          write(line_v, string'("0x"));
-          write(line_v, string'(to_hexstring_f(trace_i.pc_rdata)));
-          write(line_v, string'("  "));
+          write(line_v, string'("0x" & to_hexstring_f(trace_i.pc_rdata) & "  "));
           -- instruction word --
-          write(line_v, string'("0x"));
           if (trace_i.compr = '1') then -- compressed instruction
-            write(line_v, string'(to_hexstring_f(trace_i.insn(15 downto 0))), left, 10);
+            write(line_v, string'("0x" & to_hexstring_f(trace_i.insn(15 downto 0))), left, 10);
           else
-            write(line_v, string'(to_hexstring_f(trace_i.insn)), left, 10);
+            write(line_v, string'("0x" & to_hexstring_f(trace_i.insn)), left, 10);
           end if;
           -- privilege level --
           if (trace_i.debug = '1') then
-            write(line_v, string'("D"), left, 3);
+            write(line_v, string'("  D  "));
           elsif (trace_i.mode = "11") then
-            write(line_v, string'("M"), left, 3);
+            write(line_v, string'("  M  "));
           elsif (trace_i.mode = "00") then
-            write(line_v, string'("U"), left, 3);
+            write(line_v, string'("  U  "));
           else
-            write(line_v, string'("?"), left, 3);
+            write(line_v, string'("  ?  "));
           end if;
           -- decoded instruction (mnemonic + operands) --
           write(line_v, string'(decode_mnemonic_f(trace_i.insn)), left, 12);
-          write(line_v, string'(decode_operands_f(trace_i.cmd32)), left, 24);
-          -- registers --
-          if (trace_i.rd_addr = "00000") then
+          write(line_v, string'(decode_operands_f(trace_i.misa, trace_i.cmd32)), left, 24);
+          -- rd --
+          if (trace_i.frd_wvalid = '1') then
+            write(line_v, string'("f"));
+            write(line_v, integer'(to_integer(unsigned(trace_i.cmd32(instr_rd_msb_c downto instr_rd_lsb_c)))), left, 2);
+            write(line_v, string'("<=0x" & to_hexstring_f(trace_i.frd_wdata) & ", "));
+          elsif (trace_i.rd_addr = "00000") then
             write(line_v, string'(" "), left, 17);
           else
             write(line_v, string'("x"));
             write(line_v, integer'(to_integer(unsigned(trace_i.rd_addr))), left, 2);
-            write(line_v, string'("<=0x"));
-            write(line_v, string'(to_hexstring_f(trace_i.rd_wdata)));
-            write(line_v, string'(", "));
+            write(line_v, string'("<=0x" & to_hexstring_f(trace_i.rd_wdata) & ", "));
           end if;
-          write(line_v, string'("x"));
-          write(line_v, integer'(to_integer(unsigned(trace_i.rs1_addr))), left, 2);
-          write(line_v, string'("=0x"));
-          write(line_v, string'(to_hexstring_f(trace_i.rs1_rdata)));
-          write(line_v, string'(", x"));
-          write(line_v, integer'(to_integer(unsigned(trace_i.rs2_addr))), left, 2);
-          write(line_v, string'("=0x"));
-          write(line_v, string'(to_hexstring_f(trace_i.rs2_rdata)));
-          write(line_v, string'("  "));
+          -- rs1 --
+          if ((trace_i.misa(5) = '1') and is_fsrc_f(trace_i.cmd32, 1)) then
+            write(line_v, string'("f"));
+            write(line_v, integer'(to_integer(unsigned(trace_i.rs1_addr))), left, 2);
+            write(line_v, string'("=0x" & to_hexstring_f(trace_i.frs1_rdata)));
+          else
+            write(line_v, string'("x"));
+            write(line_v, integer'(to_integer(unsigned(trace_i.rs1_addr))), left, 2);
+            write(line_v, string'("=0x" & to_hexstring_f(trace_i.rs1_rdata)));
+          end if;
+          -- rs2 --
+          if ((trace_i.misa(5) = '1') and is_fsrc_f(trace_i.cmd32, 2)) then
+            write(line_v, string'(", f"));
+            write(line_v, integer'(to_integer(unsigned(trace_i.rs2_addr))), left, 2);
+            write(line_v, string'("=0x" & to_hexstring_f(trace_i.frs2_rdata)));
+          else
+            write(line_v, string'(", x"));
+            write(line_v, integer'(to_integer(unsigned(trace_i.rs2_addr))), left, 2);
+            write(line_v, string'("=0x" & to_hexstring_f(trace_i.rs2_rdata)));
+          end if;
+          -- rs3 --
+          if (trace_i.cmd32(6 downto 0) = opcode_fmadd_c) or (trace_i.cmd32(6 downto 0) = opcode_fnmadd_c) or
+             (trace_i.cmd32(6 downto 0) = opcode_fmsub_c) or (trace_i.cmd32(6 downto 0) = opcode_fnmsub_c) then
+            write(line_v, string'(", "));
+            if (trace_i.misa(5) = '1') then
+              write(line_v, string'("f"));
+            else
+              write(line_v, string'("x"));
+            end if;
+            write(line_v, integer'(to_integer(unsigned(trace_i.rs3_addr))), left, 2);
+            if (trace_i.misa(5) = '1') then
+              write(line_v, string'("=0x" & to_hexstring_f(trace_i.frs3_rdata)));
+            else
+              write(line_v, string'("=0x" & to_hexstring_f(trace_i.rs3_rdata)));
+            end if;
+          else
+            write(line_v, string'("  "));
+          end if;
           -- memory access address --
           if (trace_i.mem_rmask /= "0000") or (trace_i.mem_wmask /= "0000") then
-            write(line_v, string'("@0x"));
-            write(line_v, string'(to_hexstring_f(trace_i.mem_addr)));
-            write(line_v, string'(" "));
+            write(line_v, string'("@0x" & to_hexstring_f(trace_i.mem_addr) & " "));
           else
             write(line_v, string'(" "), left, 12);
           end if;
