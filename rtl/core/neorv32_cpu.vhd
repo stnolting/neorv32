@@ -112,6 +112,7 @@ end entity;
 architecture neorv32_cpu_rtl of neorv32_cpu is
 
   -- auto-configuration --
+  constant trace_log_c   : string  := sel_string_f(boolean(HART_ID = 0), "neorv32_trace0.log", "neorv32_trace1.log"); -- log file name
   constant rf_awidth_c   : natural := sel_natural_f(RISCV_ISA_E, 4, 5); -- register file address width
   constant rf_rs3_en_c   : boolean := RISCV_ISA_Xcfu or RISCV_ISA_Zfinx; -- third register file read port
   constant any_amo_c     : boolean := RISCV_ISA_Zaamo or RISCV_ISA_Zalrsc; -- any AMO extension available
@@ -218,10 +219,6 @@ begin
       sel_string_f(RISCV_ISA_Smpmp,     "_smpmp",     "" ) &
       sel_string_f(RISCV_ISA_xcfu,      "_xcfu",      "" )
       severity note;
-
-    -- trace logging --
-    assert not (TRACE_SIMLOG_EN and is_simulation_c) report
-      "[NEORV32] Trace logging enabled" severity note;
 
     -- CPU tuning options --
     assert false report "[NEORV32] CPU tuning options: " &
@@ -626,35 +623,21 @@ begin
     trace <= trace_port_terminate_c;
   end generate;
 
-  -- simulation-only trace logger - CPU0 --
-  sim_trace0_enabled:
-  if TRACE_SIMLOG_EN and is_simulation_c and (HART_ID = 0) generate
-    trace_simlog_inst: entity neorv32.neorv32_cpu_trace_simlog
-    generic map (
-      LOG_FILE => "neorv32_trace0.log"
-    )
-    port map (
-      clk_i   => clk_i,
-      rstn_i  => rstn_i,
-      trace_i => trace
-    );
-  end generate;
-
-  -- simulation-only trace logger - CPU1 --
-  sim_trace1_enabled:
-  if TRACE_SIMLOG_EN and is_simulation_c and (HART_ID = 1) generate
-    trace_simlog_inst: entity neorv32.neorv32_cpu_trace_simlog
-    generic map (
-      LOG_FILE => "neorv32_trace1.log"
-    )
-    port map (
-      clk_i   => clk_i,
-      rstn_i  => rstn_i,
-      trace_i => trace
-    );
-  end generate;
-
   -- external trace port --
   trace_o <= trace when TRACE_PORT_EN else trace_port_terminate_c;
+
+  -- simulation-only trace logger --
+  sim_trace_enabled:
+  if TRACE_SIMLOG_EN and is_simulation_c generate
+    trace_simlog_inst: entity neorv32.neorv32_cpu_trace_simlog
+    generic map (
+      LOG_FILE => trace_log_c
+    )
+    port map (
+      clk_i   => clk_i,
+      rstn_i  => rstn_i,
+      trace_i => trace
+    );
+  end generate;
 
 end architecture;
