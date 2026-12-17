@@ -523,48 +523,52 @@ package file (`neorv32_package.vhd`).
 [cols="^2,^1,^2,<8"]
 [options="header",grid="rows"]
 |=======================
-| Signal       | Width | RVFI Equivalent  | Description
-| `valid`      |     1 | `rvfi_valid`     | All others signals are valid when set; high for one cycle
+| Signal       | Width | RVFI Equivalent   | Description
+| `valid`      |     1 | `rvfi_valid`      | All others signals are valid when set; high for one cycle
+4+^| **Machine configuration**
+| `misa`       |    32 | -                 | Machine base ISA, driven by <<_misa>> CSR
+| `mxisa`      |    32 | -                 | Machine extended ISA low-word (NEORV32 specific), driven by <<_mxisa>> CSR
+| `mxisah`     |    32 | -                 | Machine extended ISA high-word (NEORV32 specific), driven by <<_mxisah>> CSR
 4+^| **Instruction Metadata**
-| `order`      |    64 | `rvfi_order`     | Instruction index (linear incrementing counter; resets to zero on overflow); bits `63:32` are hardwired to all-zero
-| `insn`       |    32 | `rvfi_insn`      | Instruction word; for compressed instructions bits `31:16` are set to zero
-| `trap`       |     1 | `rvfi_trap`      | Set if the current instruction causes a synchronous exception
-| `halt`       |     1 | `rvfi_halt`      | Set if the current instruction is last instruction before halting
-| `intr`       |     1 | `rvfi_intr`      | Set if the current instruction is the first instruction of a trap handler
-| `mode`       |     2 | `rvfi_mode`      | Current privilege level; `00` = user, `11` = machine
-| `ixl`        |     2 | `rvfi_ixl`       | Current `XLEN`; hardwired to `01` = 32-bit
-| `debug`      |     1 | -                | Set if the current instruction is executed in debug-mode
-| `compr`      |     1 | -                | Set if the current instruction is a decompressed instruction
-| `delta`      |     1 | -                | Set if the current instruction is the target of a control-flow transfer
-| `cmd32`      |    32 | -                | 32-bit instruction word; compressed instructions are shown in their decompressed 32-bit format
+| `order`      |    64 | `rvfi_order`      | Instruction index (linear incrementing counter; resets to zero on overflow); bits `63:32` are hardwired to all-zero
+| `insn`       |    32 | `rvfi_insn`       | Instruction word; for compressed instructions bits `31:16` are set to zero
+| `trap`       |     1 | `rvfi_trap`       | Set if the current instruction causes a synchronous exception
+| `halt`       |     1 | `rvfi_halt`       | Set if the current instruction is last instruction before halting
+| `intr`       |     1 | `rvfi_intr`       | Set if the current instruction is the first instruction of a trap handler
+| `mode`       |     2 | `rvfi_mode`       | Current privilege level; `00` = user, `11` = machine
+| `ixl`        |     2 | `rvfi_ixl`        | Current `XLEN`; hardwired to `01` = 32-bit
+| `debug`      |     1 | -                 | Set if the current instruction is executed in debug-mode
+| `compr`      |     1 | -                 | Set if the current instruction is a decompressed instruction
+| `delta`      |     1 | -                 | Set if the current instruction is the target of a control-flow transfer
+| `cmd32`      |    32 | -                 | 32-bit instruction word; compressed instructions are shown in their decompressed 32-bit format
 4+^| **Integer Register**
-| `rs1_addr`   |     5 | `rvfi_rs1_addr`  | register `rs1` address
-| `rs2_addr`   |     5 | `rvfi_rs2_addr`  | register `rs2` address
-| `rs3_addr`   |     5 | -                | register `rs3` address
-| `rs1_rdata`  |    32 | `rvfi_rs1_rdata` | register `rs1` read data (_before_ instruction execution)
-| `rs2_rdata`  |    32 | `rvfi_rs2_rdata` | register `rs2` read data (_before_ instruction execution)
-| `rs3_rdata`  |    32 | -                | register `rs3` read data (_before_ instruction execution)
-| `rd_addr`    |     5 | `rvfi_rd_addr`   | register `rd` address; all-zero if no write
-| `rd_wdata`   |    32 | `rvfi_rd_wdata`  | register `rd` write data
+| `rs1_addr`   |     5 | `rvfi_rs1_addr`   | register `rs1` address
+| `rs2_addr`   |     5 | `rvfi_rs2_addr`   | register `rs2` address
+| `rs3_addr`   |     5 | -                 | register `rs3` address
+| `rs1_rdata`  |    32 | `rvfi_rs1_rdata`  | register `rs1` read data (_before_ instruction execution)
+| `rs2_rdata`  |    32 | `rvfi_rs2_rdata`  | register `rs2` read data (_before_ instruction execution)
+| `rs3_rdata`  |    32 | -                 | register `rs3` read data (_before_ instruction execution)
+| `rd_addr`    |     5 | `rvfi_rd_addr`    | register `rd` address; all-zero if no write
+| `rd_wdata`   |    32 | `rvfi_rd_wdata`   | register `rd` write data
 4+^| **Floating-Point Register (<<_f_isa_extension>> only)**
-| `frs1_rdata`  |    32 | -               | floating-point register `frs1` read data (_before_ instruction execution)
-| `frs2_rdata`  |    32 | -               | floating-point register `frs2` read data (_before_ instruction execution)
-| `frs3_rdata`  |    32 | -               | floating-point register `frs3` read data (_before_ instruction execution)
-| `frd_wdata`   |    32 | -               | floating-point register `frd` write data
-| `frd_we`      |    1  | -               | floating-point register `frd` write enable
+| `frs1_rdata` |    32 | `rvfi_frs1_rdata` | floating-point register `frs1` read data (_before_ instruction execution)
+| `frs2_rdata` |    32 | `rvfi_frs2_rdata` | floating-point register `frs2` read data (_before_ instruction execution)
+| `frs3_rdata` |    32 | `rvfi_frs3_rdata` | floating-point register `frs3` read data (_before_ instruction execution)
+| `frd_wdata`  |    32 | `rvfi_frd_wdata`  | floating-point register `frd` write data
+| `frd_wvalid` |    1  | `rvfi_frd_wvalid` | floating-point register `frd` write enable
 4+^| **Program Counter**
-| `pc_rdata`   |    32 | `rvfi_pc_rdata`  | address of current instruction
-| `pc_wdata`   |    32 | `rvfi_pc_wdata`  | address of next address; e.g. branch destination (_after_ instruction execution)
+| `pc_rdata`   |    32 | `rvfi_pc_rdata`   | address of current instruction
+| `pc_wdata`   |    32 | `rvfi_pc_wdata`   | address of next address; e.g. branch destination (_after_ instruction execution)
 4+^| **Control and Status Register**
-| `csr_addr`   |    12 | -                | CSR access address; all-zero if no CSR access
-| `csr_rdata`  |    32 | -                | CSR read data (valid if `csr_addr != 0`)
-| `csr_wdata`  |    32 | -                | CSR write data
+| `csr_addr`   |    12 | -                 | CSR access address; all-zero if no CSR access
+| `csr_rdata`  |    32 | -                 | CSR read data (valid if `csr_addr != 0`)
+| `csr_wdata`  |    32 | -                 | CSR write data
 4+^| **Memory Access**
-| `mem_addr`   |    32 | `rvfi_mem_addr`  | memory access address
-| `mem_rmask`  |     4 | `rvfi_mem_rmask` | memory read-mask (byte-wise read-enable; all-zero if no memory read)
-| `mem_wmask`  |     4 | `rvfi_mem_wmask` | memory write-mask (byte-wise write-enable; all-zero if no memory write)
-| `mem_rdata`  |    32 | `rvfi_mem_rdata` | memory read data (valid if `mem_rmask != 0`)
-| `mem_wdata`  |    32 | `rvfi_mem_wdata` | memory write data (valid if `mem_wmask != 0`)
+| `mem_addr`   |    32 | `rvfi_mem_addr`   | memory access address
+| `mem_rmask`  |     4 | `rvfi_mem_rmask`  | memory read-mask (byte-wise read-enable; all-zero if no memory read)
+| `mem_wmask`  |     4 | `rvfi_mem_wmask`  | memory write-mask (byte-wise write-enable; all-zero if no memory write)
+| `mem_rdata`  |    32 | `rvfi_mem_rdata`  | memory read data (valid if `mem_rmask != 0`)
+| `mem_wdata`  |    32 | `rvfi_mem_wdata`  | memory write data (valid if `mem_wmask != 0`)
 |=======================
 
 :sectnums:

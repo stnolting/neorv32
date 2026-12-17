@@ -250,6 +250,10 @@ package neorv32_package is
   -- -------------------------------------------------------------------------------------------
   type trace_port_t is record
     valid      : std_ulogic; -- all other signals are valid when set
+    -- machine configuration --
+    misa       : std_ulogic_vector(31 downto 0); -- misa CSR value
+    mxisa      : std_ulogic_vector(31 downto 0); -- mxisa CSR value
+    mxisah     : std_ulogic_vector(31 downto 0); -- mxisah CSR value
     -- instruction metadata --
     order      : std_ulogic_vector(63 downto 0); -- instruction index
     insn       : std_ulogic_vector(31 downto 0); -- instruction word
@@ -276,7 +280,7 @@ package neorv32_package is
     frs2_rdata : std_ulogic_vector(31 downto 0); -- float rs2 read data
     frs3_rdata : std_ulogic_vector(31 downto 0); -- float rs3 read data
     frd_wdata  : std_ulogic_vector(31 downto 0); -- float rd write data
-    frd_we     : std_ulogic;                     -- float rd write enable
+    frd_wvalid : std_ulogic;                     -- float rd write enable
     -- program counter --
     pc_rdata   : std_ulogic_vector(31 downto 0); -- current instruction address
     pc_wdata   : std_ulogic_vector(31 downto 0); -- next instruction address
@@ -295,6 +299,9 @@ package neorv32_package is
   -- trace port termination --
   constant trace_port_terminate_c : trace_port_t := (
     valid      => '0',
+    misa       => (others => '0'),
+    mxisa      => (others => '0'),
+    mxisah     => (others => '0'),
     order      => (others => '0'),
     insn       => (others => '0'),
     trap       => '0',
@@ -318,7 +325,7 @@ package neorv32_package is
     frs2_rdata => (others => '0'),
     frs3_rdata => (others => '0'),
     frd_wdata  => (others => '0'),
-    frd_we     => '0',
+    frd_wvalid => '0',
     pc_rdata   => (others => '0'),
     pc_wdata   => (others => '0'),
     csr_addr   => (others => '0'),

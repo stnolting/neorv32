@@ -94,6 +94,11 @@ begin
       -- trace data is valid --
       trace_buf.valid <= valid;
 
+      -- machine configuration --
+      trace_buf.misa   <= ctrl_i.misa;
+      trace_buf.mxisa  <= ctrl_i.mxisa;
+      trace_buf.mxisah <= ctrl_i.mxisah;
+
       -- instruction metadata --
       trace_buf.order <= x"00000000" & arbiter.order;
       trace_buf.trap  <= ctrl_i.cpu_sync_exc;
@@ -138,11 +143,11 @@ begin
       trace_buf.frs2_rdata <= frs2_i;
       trace_buf.frs3_rdata <= frs3_i;
       if (fwrd_i = '1') then
-        trace_buf.frd_wdata <= frd_i;
-        trace_buf.frd_we    <= '1';
+        trace_buf.frd_wdata  <= frd_i;
+        trace_buf.frd_wvalid <= '1';
       elsif (trace_buf.valid = '1') then
-        trace_buf.frd_wdata <= (others => '0');
-        trace_buf.frd_we    <= '0';
+        trace_buf.frd_wdata  <= (others => '0');
+        trace_buf.frd_wvalid <= '0';
       end if;
 
       -- program counter --
@@ -809,6 +814,9 @@ begin
 -- pragma translate_off
 -- RTL_SYNTHESIS OFF
 
+  -- say hello --
+  assert not is_simulation_c report "[NEORV32] Trace logging enabled: " & LOG_FILE severity note;
+
   -- write trace to log file (SIMULATION ONLY) --
   sim_trace_gen:
   if is_simulation_c generate
@@ -821,17 +829,20 @@ begin
         reset     <= '1';
         header    <= '0';
       elsif rising_edge(clk_i) then
-        if (header = '0') then
-          header <= '1';
-          write(line_v, string'("-----------------------------------------------------------------------------------------------------------------------------------------------------------------"));
-          writeline(file_v, line_v);
-          write(line_v, string'("Index        Time         Address     Instr       P  Mnemonic    Operands                Registers                                        Memory       Events"));
-          writeline(file_v, line_v);
-          write(line_v, string'("-----------------------------------------------------------------------------------------------------------------------------------------------------------------"));
-          writeline(file_v, line_v);
-        end if;
         cycle_cnt <= std_ulogic_vector(unsigned(cycle_cnt) + 1);
         if (trace_i.valid = '1') then
+          if (header = '0') then
+            header <= '1';
+            write(line_v, string'("NEORV32 trace log | mimpid 0x" & to_hexstring_f(hw_version_c) & " | misa 0x" & to_hexstring_f(trace_i.misa) & " | "));
+            write(line_v, string'("mxisa 0x" & to_hexstring_f(trace_i.mxisa) & " | mxisah 0x" & to_hexstring_f(trace_i.mxisah)));
+            writeline(file_v, line_v);
+            write(line_v, string'("-----------------------------------------------------------------------------------------------------------------------------------------------------------------"));
+            writeline(file_v, line_v);
+            write(line_v, string'("Index        Time         Address     Instr       P  Mnemonic    Operands              Registers                                        @Memory      Events"));
+            writeline(file_v, line_v);
+            write(line_v, string'("-----------------------------------------------------------------------------------------------------------------------------------------------------------------"));
+            writeline(file_v, line_v);
+          end if;
           -- index --
           write(line_v, integer'(to_integer(unsigned(trace_i.order(31 downto 0)))), left, 13);
           -- timestamp --
