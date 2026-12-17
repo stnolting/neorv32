@@ -91,7 +91,6 @@ begin
     if (rstn_i = '0') then
       trace_buf <= trace_port_terminate_c;
     elsif rising_edge(clk_i) then
-
       -- trace data is valid --
       trace_buf.valid <= valid;
 
@@ -174,7 +173,6 @@ begin
       trace_buf.mem_addr  <= mem_addr_i;
       trace_buf.mem_rdata <= rd_wdata_i;
       trace_buf.mem_wdata <= mem_wdata_i;
-
     end if;
   end process;
 
@@ -288,7 +286,7 @@ architecture neorv32_cpu_trace_simlog_rtl of neorv32_cpu_trace_simlog is
     39  => ("00000000000100000000000001110011", "ebreak     "),
     40  => ("00010000010100000000000001110011", "wfi        "),
     41  => ("00110000001000000000000001110011", "mret       "),
-    42  => ("01111011001000000000000001110011", "dret       "),
+    42  => ("01111011001000000000000001110011", "dret       "), -- Sdext
     43  => ("-----------------010-----1100011", "beqi       "), -- Zibi
     44  => ("-----------------011-----1100011", "bnei       "),
     45  => ("-------------------------0001011", "custom0    "), -- custom instructions

@@ -246,7 +246,7 @@ begin
     cp_valid(2)  <= '0';
   end generate;
 
-  -- FLOAT-Opcode Co-Processor: Single-Precision FPU (F/Zfinx ISA Extension) ----------------
+  -- FLOAT-Opcodes Co-Processor: Single-Precision FPU (F/Zfinx ISA Extension) ---------------
   -- -------------------------------------------------------------------------------------------
   fpu_enabled:
   if RISCV_ISA_F or RISCV_ISA_Zfinx generate

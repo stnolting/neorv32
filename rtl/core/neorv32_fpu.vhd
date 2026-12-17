@@ -1,9 +1,9 @@
 -- ================================================================================ --
--- NEORV32 FPU - Single-Precision FPU (RISC-V F/Zfinx ISA Extension)                --
+-- NEORV32 FPU - Single-Precision Floating-Point Unit (RISC-V F/Zfinx ISA Ext.)     --
 -- -------------------------------------------------------------------------------- --
 -- The Zfinx floating-point extension uses the integer register file (x) for all FP --
 -- operations. The F extension uses a dedicated floating-point register file.       --
--- The FPU was designed for area and RISC-V compliance, not for performance.        --
+-- [NOTE] The FPU was designed for area and RISC-V compliance, not for performance. --
 -- -------------------------------------------------------------------------------- --
 -- The NEORV32 RISC-V Processor - https://github.com/stnolting/neorv32              --
 -- Copyright (c) NEORV32 contributors.                                              --
@@ -218,25 +218,30 @@ begin
   if RVF_EN generate
     f_regfile_inst: neorv32_cpu_regfile -- component declaration in package file
     generic map (
-      AWIDTH  => 5,
-      DWIDTH  => 32,
-      ARCHSEL => RF_ARCH_SEL,
-      RS3_EN  => true,
-      R0_ZERO => false
+      AWIDTH  => 5,           -- 32 registers
+      DWIDTH  => 32,          -- 32-bit
+      ARCHSEL => RF_ARCH_SEL, -- architecture style select
+      RS3_EN  => true,        -- rs3 for fused operation
+      R0_ZERO => false        -- r0 is a normal read/write register
     )
     port map (
-      clk_i      => clk_i,
-      rstn_i     => rstn_i,
-      zero_i     => '0', -- r0 is a normal read/write register
-      rd_we_i    => fwe,
-      rd_addr_i  => ctrl_i.rf_rd,
-      rd_data_i  => frd,
-      rs1_addr_i => ctrl_i.rf_rs1,
-      rs1_data_o => frs1,
-      rs2_addr_i => ctrl_i.rf_rs2,
-      rs2_data_o => frs2,
-      rs3_addr_i => ctrl_i.rf_rs3,
-      rs3_data_o => frs3
+      -- global control --
+      clk_i      => clk_i,         -- global clock, rising edge
+      rstn_i     => rstn_i,        -- global reset, low-active, async
+      zero_i     => '0',           -- force write to x0 (for SRAM memory only)
+      -- write port (rd) --
+      rd_we_i    => fwe,           -- write-enable
+      rd_addr_i  => ctrl_i.rf_rd,  -- address
+      rd_data_i  => frd,           -- write data
+      -- read port 1 (rs1) --
+      rs1_addr_i => ctrl_i.rf_rs1, -- address
+      rs1_data_o => frs1,          -- read data
+      -- read port 2 (rs2) --
+      rs2_addr_i => ctrl_i.rf_rs2, -- address
+      rs2_data_o => frs2,          -- read data
+      -- read port 3 (rs3) --
+      rs3_addr_i => ctrl_i.rf_rs3, -- address
+      rs3_data_o => frs3           -- read data
     );
 
     -- data mux --
@@ -563,19 +568,22 @@ begin
   -- -------------------------------------------------------------------------------------------
   f2i_inst: entity neorv32.neorv32_fpu_f2i
   port map (
-    clk_i    => clk_i,
-    rstn_i   => rstn_i,
-    start_i  => fu_conv_f2i.start,
-    abort_i  => abort,
-    rmode_i  => ops.frm,
-    funct_i  => ctrl_i.ir_funct12(0),
-    sign_i   => ops.rs1(31),
-    exp_i    => ops.rs1(30 downto 23),
-    man_i    => ops.rs1(22 downto 0),
-    class_i  => ops.rs1_class,
-    result_o => fu_conv_f2i.result,
-    flags_o  => fu_conv_f2i.flags,
-    done_o   => fu_conv_f2i.done
+    -- control --
+    clk_i    => clk_i,                 -- global clock, rising edge
+    rstn_i   => rstn_i,                -- global reset, low-active, async
+    start_i  => fu_conv_f2i.start,     -- trigger operation
+    abort_i  => abort,                 -- abort current operation
+    rmode_i  => ops.frm,               -- rounding mode
+    funct_i  => ctrl_i.ir_funct12(0),  -- 0=signed, 1=unsigned
+    -- input --
+    sign_i   => ops.rs1(31),           -- sign
+    exp_i    => ops.rs1(30 downto 23), -- exponent
+    man_i    => ops.rs1(22 downto 0),  -- mantissa
+    class_i  => ops.rs1_class,         -- operand class
+    -- output --
+    result_o => fu_conv_f2i.result,    -- integer result
+    flags_o  => fu_conv_f2i.flags,     -- exception flags
+    done_o   => fu_conv_f2i.done       -- operation done
   );
 
   -- Sign-Injection -------------------------------------------------------------------------
@@ -619,27 +627,30 @@ begin
   -- -------------------------------------------------------------------------------------------
   fma_inst: entity neorv32.neorv32_fpu_fma
   port map (
-    clk_i       => clk_i,
-    rstn_i      => rstn_i,
-    start_i     => fu_fma.start,
-    abort_i     => abort,
-    rmode_i     => ops.frm,
-    addsub_i    => fu_fma.addsub,
-    fused_i     => fu_fma.fused,
-    neg_p_i     => fu_fma.neg_p,
-    neg_c_i     => fu_fma.neg_c,
-    rs1_i       => ops.rs1,
-    rs2_i       => ops.rs2,
-    rs3_i       => ops.rs3,
-    rs1_class_i => ops.rs1_class,
-    rs2_class_i => ops.rs2_class,
-    rs3_class_i => ops.rs3_class,
-    sign_o      => fu_fma.sign,
-    exp_o       => fu_fma.xexp,
-    man_o       => fu_fma.xman,
-    class_o     => fu_fma.class,
-    flags_o     => fu_fma.flags,
-    done_o      => fu_fma.done
+    -- control --
+    clk_i       => clk_i,         -- global clock, rising edge
+    rstn_i      => rstn_i,        -- global reset, low-active, async
+    start_i     => fu_fma.start,  -- trigger operation
+    abort_i     => abort,         -- abort current operation
+    rmode_i     => ops.frm,       -- rounding mode
+    addsub_i    => fu_fma.addsub, -- FADD/FSUB operation (b = 1.0, c = rs2)
+    fused_i     => fu_fma.fused,  -- F[N]MADD/F[N]MSUB operation (c = rs3)
+    neg_p_i     => fu_fma.neg_p,  -- negate product
+    neg_c_i     => fu_fma.neg_c,  -- negate addend
+    -- input --
+    rs1_i       => ops.rs1,       -- source 1
+    rs2_i       => ops.rs2,       -- source 2
+    rs3_i       => ops.rs3,       -- source 3
+    rs1_class_i => ops.rs1_class, -- class of source 1
+    rs2_class_i => ops.rs2_class, -- class of source 2
+    rs3_class_i => ops.rs3_class, -- class of source 3
+    -- output --
+    sign_o      => fu_fma.sign,   -- result sign
+    exp_o       => fu_fma.xexp,   -- extended exponent (signed, biased)
+    man_o       => fu_fma.xman,   -- extended mantissa
+    class_o     => fu_fma.class,  -- result class (special cases only)
+    flags_o     => fu_fma.flags,  -- exception flags
+    done_o      => fu_fma.done    -- operation done
   );
 
   -- operation select --
@@ -652,21 +663,24 @@ begin
   -- -------------------------------------------------------------------------------------------
   divsqrt_inst: entity neorv32.neorv32_fpu_divsqrt
   port map (
-    clk_i       => clk_i,
-    rstn_i      => rstn_i,
-    start_i     => fu_divsqrt.start,
-    abort_i     => abort,
-    sqrt_i      => fu_divsqrt.sqrt,
-    rs1_i       => ops.rs1,
-    rs2_i       => ops.rs2,
-    rs1_class_i => ops.rs1_class,
-    rs2_class_i => ops.rs2_class,
-    sign_o      => fu_divsqrt.sign,
-    exp_o       => fu_divsqrt.xexp,
-    man_o       => fu_divsqrt.xman,
-    class_o     => fu_divsqrt.class,
-    flags_o     => fu_divsqrt.flags,
-    done_o      => fu_divsqrt.done
+    -- control --
+    clk_i       => clk_i,            -- global clock, rising edge
+    rstn_i      => rstn_i,           -- global reset, low-active, async
+    start_i     => fu_divsqrt.start, -- trigger operation
+    abort_i     => abort,            -- abort current operation
+    sqrt_i      => fu_divsqrt.sqrt,  -- operation select: 0 = FDIV, 1 = FSQRT
+    -- input --
+    rs1_i       => ops.rs1,          -- source 1 (dividend / radicand)
+    rs2_i       => ops.rs2,          -- source 2 (divisor, unused by FSQRT)
+    rs1_class_i => ops.rs1_class,    -- class of source 1
+    rs2_class_i => ops.rs2_class,    -- class of source 2
+    -- output --
+    sign_o      => fu_divsqrt.sign,  -- result sign
+    exp_o       => fu_divsqrt.xexp,  -- extended exponent (signed, biased)
+    man_o       => fu_divsqrt.xman,  -- extended mantissa
+    class_o     => fu_divsqrt.class, -- result class (special cases only)
+    flags_o     => fu_divsqrt.flags, -- exception flags
+    done_o      => fu_divsqrt.done   -- operation done
   );
 
   -- operation select --
@@ -709,23 +723,26 @@ begin
   end process;
 
   -- normalizer / rounding / float-to-int --
-  normalizer_inst: entity neorv32.neorv32_fpu_norm
+  norm_inst: entity neorv32.neorv32_fpu_norm
   port map (
-    clk_i   => clk_i,
-    rstn_i  => rstn_i,
-    start_i => fu_norm.start,
-    abort_i => abort,
-    rmode_i => ops.frm,
-    funct_i => fu_norm.mode,
-    sign_i  => fu_norm.sign,
-    exp_i   => fu_norm.xexp,
-    man_i   => fu_norm.xman,
-    int_i   => fu_conv_i2f.result,
-    class_i => fu_norm.class,
-    flags_i => fu_norm.flags_in,
-    res_o   => fu_norm.result,
-    flags_o => fu_norm.flags_out,
-    done_o  => fu_norm.done
+    -- control --
+    clk_i   => clk_i,              -- global clock, rising edge
+    rstn_i  => rstn_i,             -- global reset, low-active, async
+    start_i => fu_norm.start,      -- trigger operation
+    abort_i => abort,              -- abort current operation
+    rmode_i => ops.frm,            -- rounding mode
+    funct_i => fu_norm.mode,       -- operating mode (0=norm&round, 1=int-to-float)
+    -- input --
+    sign_i  => fu_norm.sign,       -- sign
+    exp_i   => fu_norm.xexp,       -- extended exponent (signed, biased)
+    man_i   => fu_norm.xman,       -- extended mantissa
+    int_i   => fu_conv_i2f.result, -- integer input
+    class_i => fu_norm.class,      -- input number class
+    flags_i => fu_norm.flags_in,   -- exception flags input
+    -- output --
+    res_o   => fu_norm.result,     -- result
+    flags_o => fu_norm.flags_out,  -- exception flags output
+    done_o  => fu_norm.done        -- operation done
   );
 
   -- Output Stage ---------------------------------------------------------------------------

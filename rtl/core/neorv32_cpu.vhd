@@ -225,14 +225,15 @@ begin
 
     -- CPU tuning options --
     assert false report "[NEORV32] CPU tuning options: " &
-      sel_string_f(CPU_CONSTT_BR_EN,             "constt_br ",          "") &
-      sel_string_f(CPU_FAST_MUL_EN,              "fast_mul ",           "") &
-      "fast_mul_regs=" & natural'image(CPU_FAST_MUL_REGS) & " " &
-      sel_string_f(CPU_FAST_SHIFT_EN,            "fast_shift ",         "") &
-      sel_string_f(boolean(CPU_RF_ARCH_SEL = 0), "rf_arch=sram_sync ",  "") &
-      sel_string_f(boolean(CPU_RF_ARCH_SEL = 1), "rf_arch=sram_async ", "") &
-      sel_string_f(boolean(CPU_RF_ARCH_SEL = 2), "rf_arch=reg",         "") &
-      sel_string_f(boolean(CPU_RF_ARCH_SEL = 3), "rf_arch=latch ",      "")
+      sel_string_f(CPU_CONSTT_BR_EN,                                   "constt_br ",          "") &
+      sel_string_f(CPU_FAST_MUL_EN and boolean(CPU_FAST_MUL_REGS = 1), "fast_mul(1) ",        "") &
+      sel_string_f(CPU_FAST_MUL_EN and boolean(CPU_FAST_MUL_REGS = 2), "fast_mul(2) ",        "") &
+      sel_string_f(CPU_FAST_MUL_EN and boolean(CPU_FAST_MUL_REGS = 3), "fast_mul(3) ",        "") &
+      sel_string_f(CPU_FAST_SHIFT_EN,                                  "fast_shift ",         "") &
+      sel_string_f(boolean(CPU_RF_ARCH_SEL = 0),                       "rf_arch=sram_sync ",  "") &
+      sel_string_f(boolean(CPU_RF_ARCH_SEL = 1),                       "rf_arch=sram_async ", "") &
+      sel_string_f(boolean(CPU_RF_ARCH_SEL = 2),                       "rf_arch=reg ",        "") &
+      sel_string_f(boolean(CPU_RF_ARCH_SEL = 3),                       "rf_arch=latch ",      "")
       severity note;
 
     -- ISA configuration checks --
@@ -240,8 +241,6 @@ begin
       "[NEORV32] CPU ISA: Zcb requires C!" severity error;
     assert not (RISCV_ISA_Zcmop and ((not RISCV_ISA_C) or (not RISCV_ISA_Zimop))) report
       "[NEORV32] CPU ISA: Zcmop requires C and Zimop!" severity error;
-
-    -- FPU extensions --
     assert not (RISCV_ISA_F and RISCV_ISA_Zfinx) report
       "[NEORV32] CPU ISA: F and Zfinx cannot coexist!" severity error;
     assert not (RISCV_ISA_Zcf and ((not RISCV_ISA_C) or (not RISCV_ISA_F))) report
@@ -252,7 +251,6 @@ begin
       "[NEORV32] CPU ISA: F/Zcf ISA extension is still EXPERIMENTAL and NOT OFFICIALLY SUPPORTED yet!" severity warning;
 
   end generate;
-
 
   -- Front-End (Instruction Fetch) ----------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -279,7 +277,6 @@ begin
     -- back-end interface --
     frontend_o => frontend     -- fetch data and status
   );
-
 
   -- Control Unit / Back-End (Instruction Execution) ----------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -378,7 +375,6 @@ begin
   fence_o(1) <= ctrl.fence_w; -- data write/store (release) fence
   fence_o(2) <= ctrl.fence_x; -- instruction execute/fetch fence
 
-
   -- Hardware Trigger Module (Sdtrig) -------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   trigger_module_enabled:
@@ -406,7 +402,6 @@ begin
     xcsr_tm <= (others => '0');
     hwtrig  <= '0';
   end generate;
-
 
   -- Hardware Counters ----------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -437,7 +432,6 @@ begin
   if not (RISCV_ISA_Zicntr or RISCV_ISA_Zihpm) generate
     xcsr_cnt <= (others => '0');
   end generate;
-
 
   -- Register File --------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -475,7 +469,6 @@ begin
 
   -- write-back enable --
   rf_we <= ctrl.rf_wb_en when (not RISCV_ISA_F) or (ctrl.alu_fpu_op = '0') or (ctrl.alu_fpu_rdx = '1') else '0';
-
 
   -- Arithmetic/Logic Unit (ALU) and ALU Co-Processors --------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -534,7 +527,6 @@ begin
     fdwe_o => fwrd         -- float rd write enable
   );
 
-
   -- Load/Store Unit (LSU) ------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   cpu_lsu_inst: entity neorv32.neorv32_cpu_lsu
@@ -565,7 +557,6 @@ begin
 
   -- memory request --
   dbus_req_o <= dbus_req;
-
 
   -- Physical Memory Protection (PMP) -------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -601,7 +592,6 @@ begin
     if_pmp_err <= '0';
     rw_pmp_err <= '0';
   end generate;
-
 
   -- Execution Trace ------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
