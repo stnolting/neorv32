@@ -243,10 +243,6 @@ begin
     assert not (RISCV_ISA_Zcf and ((not RISCV_ISA_C) or (not RISCV_ISA_F))) report
       "[NEORV32] CPU ISA: Zcf requires F and C!" severity error;
 
-    -- F ISA Extension is still experimental! --
-    assert not (RISCV_ISA_F or RISCV_ISA_Zcf) report
-      "[NEORV32] CPU ISA: F/Zcf ISA extension is still EXPERIMENTAL and NOT OFFICIALLY SUPPORTED yet!" severity warning;
-
   end generate;
 
   -- Front-End (Instruction Fetch) ----------------------------------------------------------
