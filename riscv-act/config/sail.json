@@ -3,7 +3,16 @@
   "base": {
     "xlen": 32,
     "E": false,
-    "writable_misa": false,
+    "misa": {
+      // Whether the `misa` CSR is implemented.  If not implemented,
+      // reads of `misa` always return 0.  Note that if `misa` is not
+      // implemented, then `mutable_misa` cannot be set to `true`
+      // in the extensions with this field below.
+      "implemented": true,
+      // Whether non-standard extensions are supported.  This affects
+      // the value of the `misa.X` bit, which is currently read-only.
+      "has_non_standard_extensions": true
+    },
     "writable_fiom": false,
     // The top 29 bits in this value control whether the corresponding
     // HPM counters (hpmcounter31 .. hpmcounter3) are supported
@@ -144,7 +153,19 @@
       "delegatable_bits": {
         "len": "xlen",
         "value": "0x0000_2222"
-      }
+      },
+      // A bit set to 1 in this value specifies that the corresponding
+      // bit of `mideleg` is read-only one, i.e. the corresponding
+      // interrupt is always delegated. These bits are implicitly
+      // delegatable and do not need to be set in `delegatable_bits`.
+      // The specification does not allow bits for machine-level
+      // interrupts to be read-only one, and delegation of reserved
+      // interrupts is not supported. Bit 13 (LCOFI) may only be set
+      // when Sscofpmf is supported. The read-only-one bits for VS-level
+      // interrupts that are mandated by the H extension are handled
+      // separately and must not be set here. This value is ignored when
+      // the `mideleg` CSR does not exist.
+      "read_only_one_bits": { "len": "xlen", "value": "0x0000_0000" }
     },
     // These settings control whether the specified exceptions
     // cause information to be written into the appropriate
@@ -195,6 +216,15 @@
       // "Xtvec_Fatal"  – raise a Sail exception, stopping execution.
       // "Xtvec_Ignore" – use old Mode of xtvec.
       "xtvec_mode": "Xtvec_Ignore",
+      // WARL policy for an unsupported privilege encoding written to `mstatus.MPP`
+      // (Reserved, or a mode the hart does not implement).
+      // "IllegalPriv_Lowest" – map to the least-privileged implemented mode (U if U is
+      //                        present, else M).
+      // "IllegalPriv_Ignore" – keep the previous field value if it is still a supported
+      //                        mode. Fall back to lowest if the previous
+      //                        value is not legal.
+      // Wally keeps the old MPP (csrsr.sv:94-99).
+      "illegal_privilege": "IllegalPriv_Lowest",
       // The configuration option determines how to handle the reserved behavior: Odd-numbered registers for RV32Zdinx.
       // "Zdinx_Fatal"  – raise a Sail exception, stopping execution.
       // "Zdinx_Illegal" – treat it as an illegal instruction.
@@ -209,6 +239,25 @@
       // - "ExtContext_Off" allows only {Off}.  This makes the field read-only zero.
       "fs_legal_states": "ExtContext_Off",
       "vs_legal_states": "ExtContext_Off"
+    },
+    "envcfg": {
+      // The `CBIE` field of `menvcfg`, `senvcfg` and `henvcfg` is WARL, and
+      // an implementation does not have to support every legal encoding.
+      // Each option below specifies the encodings supported by the
+      // corresponding CSR; 0b00 is always supported.  The values can be
+      // one of:
+      // - "CBIE_AllowFlushAndInval" allows 0b00, 0b01 (exec.flush) and
+      //   0b11 (exec.inval).
+      // - "CBIE_AllowFlush" allows 0b00 and 0b01 (exec.flush).
+      // - "CBIE_AllowInval" allows 0b00 and 0b11 (exec.inval).
+      // - "CBIE_None" allows only 0b00, i.e. `CBO.INVAL` raises an
+      //   illegal-instruction exception.
+      // Writes of unsupported encodings leave the field unchanged.  The
+      // reserved encoding 0b10 is controlled by
+      // `base.reserved_behavior.xenvcfg_cbie`.
+      "menvcfg_legal_cbie": "CBIE_AllowFlushAndInval",
+      "senvcfg_legal_cbie": "CBIE_AllowFlushAndInval",
+      "henvcfg_legal_cbie": "CBIE_AllowFlushAndInval"
     },
     // Set the version of the privileged ISA. `"Privileged_ISA_1_13"`
     // is the latest that the Sail model supports.  The other
@@ -438,7 +487,7 @@
   "platform": {
     "vendorid": 0,
     "archid": 19,
-    "impid": 18024706,
+    "impid": 18024707,
     "hartid": 0,
     // Cache block size, specified as a power of 2.
     "cache_block_size_exp": 6,
@@ -456,7 +505,9 @@
       // reservation on stores from the same hart.  If this is set to `true`, the
       // model invalidates the reservation if a store from the same hart lies within
       // the reservation set.
-      "invalidate_on_same_hart_store": true
+      "invalidate_on_same_hart_store": true,
+      // Whether xRET clears any outstanding LR reservation.
+      "invalidate_on_xret": false
     },
     "interrupts": {
       "machine": {
@@ -606,6 +657,7 @@
       "supported": false,
       "mutable_misa": false,
       "geilen": 0,
+      "hedeleg_zero_writable": true,
       "implicit_vs_pte_access_sets_gstage_d": false,
       "guest_page_fault_writes_htval": true,
       "transformed_instruction": {
@@ -882,14 +934,25 @@
       // . `No_reentrancy_support`: no specific support for reentrancy
       "breakpoint_reentrancy": "Use_interrupt_enables",
       // CSRs
+      "tcontrol": {
+        "supported": false
+      },
       "mcontext": {
         "supported": false
       },
       "hcontext": {
-        "supported": false
+        "supported": false,
+        // The implemented width in bits, upto a max of 14. A valid
+        // value must be provided in this range even if `hcontext` is
+        // not supported.
+        "width": 7
       },
       "scontext": {
-        "supported": false
+        "supported": false,
+        // The implemented width in bits, upto a max of 32. A valid
+        // value must be provided in this range even if `scontext` is
+        // not supported.
+        "width": 16
       },
       // Triggers
       "icount": {
@@ -921,6 +984,32 @@
           "value": "0x00000000"
         }
       },
+      // Triggers: This is specified as a list of trigger objects
+      // (i.e. JSON dicts), with each object describing an implemented
+      // trigger variant.  There can be multiple objects per trigger type
+      // (e.g. there could be two `"mcontrol6"` objects, if one
+      // implemented variant uses `textra` and the other does not:
+      // these would use different values for their `"textra_cfg"`
+      // field, with the first using a `"Some"` object and the other
+      // using a `"None"`).  These trigger objects are named by the
+      // trigger type, e.g. `icount` triggers are defined with
+      // `"icount"` objects.  The `"tselects"` field of each trigger
+      // object specifies the `tselect` indices at which its
+      // implemented trigger variant can be accessed.
+      //
+      // These trigger objects need to have the following properties:
+      // - The indices in each `"tselects"` should not have
+      //   duplicates, and should be within range (see `"num_triggers"`
+      //   above).
+      //
+      // - No `tselect` index should have more than one trigger object
+      //  of the same base trigger type (e.g. there cannot be two or
+      //  more `"icount"` objects specifying the index 2 in their
+      //  `"tselects"`).
+      //
+      // - Each index from 0 to `num_triggers - 1` should appear in
+      //   at least one a trigger object.
+      "triggers": [],
       "mcontrol6": {
         "supported": false,
         "maskmax6": 31,
@@ -928,6 +1017,7 @@
         "max_chain_length": 4
       },
       "textra": {
+        "supported": false,
         "mhselect": {
           "mcontext_match": false,
           "vmid_match": false
@@ -968,6 +1058,9 @@
       "supported": false
     },
     "Shgatpa": {
+      "supported": false
+    },
+    "Shlcofideleg": {
       "supported": false
     },
     "Shtvala": {
@@ -1012,8 +1105,12 @@
       "supported_pmlen_7": true,
       "supported_pmlen_16": true
     },
+    "Smcdeleg": { "supported": false },
     "Smcntrpmf": {
       "supported": true
+    },
+    "Ssccfg": {
+      "supported": false
     },
     "Smdbltrp": {
       "supported": false
@@ -1047,6 +1144,7 @@
       "mstateen0": {
         "SE0": "CSRBit_Writable",
         "ENVCFG": "CSRBit_ReadOnlyZero",
+        "CSRIND": "CSRBit_ReadOnlyZero",
         "CONTEXT": "CSRBit_ReadOnlyZero",
         "P1P13": "CSRBit_ReadOnlyZero",
         "SRMCFG": "CSRBit_ReadOnlyZero",
@@ -1064,6 +1162,7 @@
       },
       "hstateen0": {
         "ENVCFG": "CSRBit_ReadOnlyZero",
+        "CSRIND": "CSRBit_ReadOnlyZero",
         "CONTEXT": "CSRBit_ReadOnlyZero",
         "FCSR": "CSRBit_ReadOnlyZero",
         "C": "CSRBit_ReadOnlyZero"
@@ -1079,10 +1178,22 @@
       "mcid_length": 12
     },
     "Svpbmt": {
-      "supported": false
+      "supported": false,
+      "nc_overrides": { "None": null },
+      "io_overrides": { "None": null }
     },
     "Svvptc": {
       "supported": false
+    },
+    "Sscsrind": {
+      "supported": false,
+      // Number of writable siselect and vsiselect bits, at least 12, maximum XLEN.
+      "siselectlen": 12
+    },
+    "Smcsrind": {
+      "supported": false,
+      // Number of writable miselect bits, maximum XLEN.
+      "miselectlen": 12
     }
   }
 }
