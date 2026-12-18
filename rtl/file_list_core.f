@@ -9,7 +9,11 @@ $NEORV32_HOME/rtl/core/neorv32_cpu_counters.vhd
 $NEORV32_HOME/rtl/core/neorv32_cpu_alu_shifter.vhd
 $NEORV32_HOME/rtl/core/neorv32_cpu_alu_muldiv.vhd
 $NEORV32_HOME/rtl/core/neorv32_cpu_alu_bitmanip.vhd
-$NEORV32_HOME/rtl/core/neorv32_cpu_alu_fpu.vhd
+$NEORV32_HOME/rtl/core/neorv32_fpu_f2i.vhd
+$NEORV32_HOME/rtl/core/neorv32_fpu_fma.vhd
+$NEORV32_HOME/rtl/core/neorv32_fpu_divsqrt.vhd
+$NEORV32_HOME/rtl/core/neorv32_fpu_norm.vhd
+$NEORV32_HOME/rtl/core/neorv32_fpu.vhd
 $NEORV32_HOME/rtl/core/neorv32_cpu_alu_cond.vhd
 $NEORV32_HOME/rtl/core/neorv32_cpu_alu_crypto.vhd
 $NEORV32_HOME/rtl/core/neorv32_cpu_alu.vhd

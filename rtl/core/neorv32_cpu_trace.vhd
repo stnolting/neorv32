@@ -24,10 +24,16 @@ entity neorv32_cpu_trace is
     -- operands --
     rs1_rdata_i : in  std_ulogic_vector(31 downto 0); -- rs1 read data
     rs2_rdata_i : in  std_ulogic_vector(31 downto 0); -- rs2 read data
+    rs3_rdata_i : in  std_ulogic_vector(31 downto 0); -- rs3 read data
     rd_wdata_i  : in  std_ulogic_vector(31 downto 0); -- rd write data
     mem_ben_i   : in  std_ulogic_vector(3 downto 0);  -- memory byte-enable
     mem_addr_i  : in  std_ulogic_vector(31 downto 0); -- memory address
     mem_wdata_i : in  std_ulogic_vector(31 downto 0); -- memory write data
+    frs1_i      : in  std_ulogic_vector(31 downto 0); -- float rs1 read data
+    frs2_i      : in  std_ulogic_vector(31 downto 0); -- float rs2 read data
+    frs3_i      : in  std_ulogic_vector(31 downto 0); -- float rs3 read data
+    frd_i       : in  std_ulogic_vector(31 downto 0); -- float rd write data
+    fwrd_i      : in  std_ulogic;                     -- float rd write enable
     -- trace port --
     trace_o     : out trace_port_t -- execution trace port
   );
@@ -85,9 +91,13 @@ begin
     if (rstn_i = '0') then
       trace_buf <= trace_port_terminate_c;
     elsif rising_edge(clk_i) then
-
       -- trace data is valid --
       trace_buf.valid <= valid;
+
+      -- machine configuration --
+      trace_buf.misa   <= ctrl_i.misa;
+      trace_buf.mxisa  <= ctrl_i.mxisa;
+      trace_buf.mxisah <= ctrl_i.mxisah;
 
       -- instruction metadata --
       trace_buf.order <= x"00000000" & arbiter.order;
@@ -116,14 +126,28 @@ begin
       -- integer register --
       trace_buf.rs1_addr  <= ctrl_i.rf_rs1;
       trace_buf.rs2_addr  <= ctrl_i.rf_rs2;
+      trace_buf.rs3_addr  <= ctrl_i.rf_rs3;
       trace_buf.rs1_rdata <= rs1_rdata_i;
       trace_buf.rs2_rdata <= rs2_rdata_i;
-      if (ctrl_i.rf_wb_en = '1') and (or_reduce_f(ctrl_i.rf_rd) = '1') then
+      trace_buf.rs3_rdata <= rs3_rdata_i;
+      if (ctrl_i.rf_wb_en = '1') and (or_reduce_f(ctrl_i.rf_rd) = '1') and (fwrd_i = '0') then -- not writing to F reg
         trace_buf.rd_wdata <= rd_wdata_i;
         trace_buf.rd_addr  <= ctrl_i.rf_rd;
       elsif (trace_buf.valid = '1') then
         trace_buf.rd_wdata <= (others => '0');
         trace_buf.rd_addr  <= (others => '0');
+      end if;
+
+      -- floating-point register  --
+      trace_buf.frs1_rdata <= frs1_i;
+      trace_buf.frs2_rdata <= frs2_i;
+      trace_buf.frs3_rdata <= frs3_i;
+      if (fwrd_i = '1') then
+        trace_buf.frd_wdata  <= frd_i;
+        trace_buf.frd_wvalid <= '1';
+      elsif (trace_buf.valid = '1') then
+        trace_buf.frd_wdata  <= (others => '0');
+        trace_buf.frd_wvalid <= '0';
       end if;
 
       -- program counter --
@@ -154,7 +178,6 @@ begin
       trace_buf.mem_addr  <= mem_addr_i;
       trace_buf.mem_rdata <= rd_wdata_i;
       trace_buf.mem_wdata <= mem_wdata_i;
-
     end if;
   end process;
 
@@ -224,7 +247,7 @@ architecture neorv32_cpu_trace_simlog_rtl of neorv32_cpu_trace_simlog is
     machine  : std_ulogic_vector(31 downto 0); -- instruction word
     mnemonic : string(1 to 11); -- according assembly mnemonic
   end record;
-  type inst_t is array (238 downto 0) of inst_touple_t;
+  type inst_t is array (250 downto 0) of inst_touple_t;
   constant inst_c : inst_t := (
     0   => ("-------------------------0110111", "lui        "), -- base ISA
     1   => ("-------------------------0010111", "auipc      "),
@@ -268,7 +291,7 @@ architecture neorv32_cpu_trace_simlog_rtl of neorv32_cpu_trace_simlog is
     39  => ("00000000000100000000000001110011", "ebreak     "),
     40  => ("00010000010100000000000001110011", "wfi        "),
     41  => ("00110000001000000000000001110011", "mret       "),
-    42  => ("01111011001000000000000001110011", "dret       "),
+    42  => ("01111011001000000000000001110011", "dret       "), -- Sdext
     43  => ("-----------------010-----1100011", "beqi       "), -- Zibi
     44  => ("-----------------011-----1100011", "bnei       "),
     45  => ("-------------------------0001011", "custom0    "), -- custom instructions
@@ -400,71 +423,83 @@ architecture neorv32_cpu_trace_simlog_rtl of neorv32_cpu_trace_simlog is
     171 => ("--11010----------000-----0110011", "sm4ks      "),
     172 => ("0010100----------100-----0110011", "xperm8     "),
     173 => ("0010100----------010-----0110011", "xperm4     "),
-    174 => ("0000000------------------1010011", "fadd.s     "), -- Zfinx
-    175 => ("0000100------------------1010011", "fsub.s     "),
-    176 => ("0001000------------------1010011", "fmul.s     "),
-    177 => ("0001100------------------1010011", "fdiv.s     "),
-    178 => ("010110000000-------------1010011", "fsqrt.s    "),
-    179 => ("0010000----------000-----1010011", "fsgnj.s    "),
-    180 => ("0010000----------001-----1010011", "fsgnjn.s   "),
-    181 => ("0010000----------010-----1010011", "fsgnjx.s   "),
-    182 => ("0010100----------000-----1010011", "fmin.s     "),
-    183 => ("0010100----------001-----1010011", "fmax.s     "),
-    184 => ("110000000000-------------1010011", "fcvt.w.s   "),
-    185 => ("110000000001-------------1010011", "fcvt.wu.s  "),
-    186 => ("1010000----------010-----1010011", "feq.s      "),
-    187 => ("1010000----------001-----1010011", "flt.s      "),
-    188 => ("1010000----------000-----1010011", "fle.s      "),
-    189 => ("111000000000-----001-----1010011", "fclass.s   "),
-    190 => ("110100000000-------------1010011", "fcvt.s.w   "),
-    191 => ("110100000001-------------1010011", "fcvt.s.wu  "),
-    192 => ("----------------0000000000000000", "c.illegal  "), -- C / Zca
-    193 => ("----------------000-----------00", "c.addi4spn "),
-    194 => ("----------------010-----------00", "c.lw       "),
-    195 => ("----------------110-----------00", "c.sw       "),
-    196 => ("----------------000-----------01", "c.addi     "),
-    197 => ("----------------001-----------01", "c.jal      "),
-    198 => ("----------------010-----------01", "c.li       "),
-    199 => ("----------------011-00010-----01", "c.addi16sp "),
-    200 => ("----------------011-----------01", "c.lui      "),
-    201 => ("----------------100-00--------01", "c.srli     "),
-    202 => ("----------------100-01--------01", "c.srai     "),
-    203 => ("----------------100-10--------01", "c.andi     "),
-    204 => ("----------------100011---00---01", "c.sub      "),
-    205 => ("----------------100011---01---01", "c.xor      "),
-    206 => ("----------------100011---10---01", "c.or       "),
-    207 => ("----------------100011---11---01", "c.and      "),
-    208 => ("----------------101-----------01", "c.j        "),
-    209 => ("----------------110-----------01", "c.beqz     "),
-    210 => ("----------------111-----------01", "c.bnez     "),
-    211 => ("----------------000-----------10", "c.slli     "),
-    212 => ("----------------010-----------10", "c.lwsp     "),
-    213 => ("----------------1001000000000010", "c.ebreak   "),
-    214 => ("----------------1001-----0000010", "c.jalr     "),
-    215 => ("----------------1000-----0000010", "c.jr       "),
-    216 => ("----------------1001----------10", "c.add      "),
-    217 => ("----------------1000----------10", "c.mv       "),
-    218 => ("----------------110-----------10", "c.swsp     "),
-    219 => ("----------------100000--------00", "c.lbu      "), -- Zcb
-    220 => ("----------------100001---0----00", "c.lhu      "),
-    221 => ("----------------100001---1----00", "c.lh       "),
-    222 => ("----------------100010--------00", "c.sb       "),
-    223 => ("----------------100011---0----00", "c.sh       "),
-    224 => ("----------------100111---1100001", "c.zext.b   "),
-    225 => ("----------------100111---1100101", "c.sext.b   "),
-    226 => ("----------------100111---1101001", "c.zext.h   "),
-    227 => ("----------------100111---1101101", "c.sext.h   "),
-    228 => ("----------------100111---1110101", "c.not      "),
-    229 => ("----------------100111---10---01", "c.mul      "),
-    230 => ("----------------0110000010000001", "c.mop1     "), -- Zcmop
-    231 => ("----------------0110000110000001", "c.mop3     "),
-    232 => ("----------------0110001010000001", "c.mop5     "),
-    233 => ("----------------0110001110000001", "c.mop7     "),
-    234 => ("----------------0110010010000001", "c.mop9     "),
-    235 => ("----------------0110010110000001", "c.mop11    "),
-    236 => ("----------------0110011010000001", "c.mop13    "),
-    237 => ("----------------0110011110000001", "c.mop15    "),
-    238 => ("--------------------------------", "INVALID    ") -- last entry matches all: invalid
+    174 => ("-----------------010-----0000111", "flw        "), -- F
+    175 => ("-----------------010-----0100111", "fsw        "),
+    176 => ("111000000000-----000-----1010011", "fmv.x.w    "),
+    177 => ("111100000000-----000-----1010011", "fmv.w.x    "),
+    178 => ("-----00------------------1000011", "fmadd.s    "), -- F / Zfinx
+    179 => ("-----00------------------1000111", "fmsub.s    "),
+    180 => ("-----00------------------1001011", "fnmsub.s   "),
+    181 => ("-----00------------------1001111", "fnmadd.s   "),
+    182 => ("0000000------------------1010011", "fadd.s     "),
+    183 => ("0000100------------------1010011", "fsub.s     "),
+    184 => ("0001000------------------1010011", "fmul.s     "),
+    185 => ("0001100------------------1010011", "fdiv.s     "),
+    186 => ("010110000000-------------1010011", "fsqrt.s    "),
+    187 => ("0010000----------000-----1010011", "fsgnj.s    "),
+    188 => ("0010000----------001-----1010011", "fsgnjn.s   "),
+    189 => ("0010000----------010-----1010011", "fsgnjx.s   "),
+    190 => ("0010100----------000-----1010011", "fmin.s     "),
+    191 => ("0010100----------001-----1010011", "fmax.s     "),
+    192 => ("110000000000-------------1010011", "fcvt.w.s   "),
+    193 => ("110000000001-------------1010011", "fcvt.wu.s  "),
+    194 => ("1010000----------010-----1010011", "feq.s      "),
+    195 => ("1010000----------001-----1010011", "flt.s      "),
+    196 => ("1010000----------000-----1010011", "fle.s      "),
+    197 => ("111000000000-----001-----1010011", "fclass.s   "),
+    198 => ("110100000000-------------1010011", "fcvt.s.w   "),
+    199 => ("110100000001-------------1010011", "fcvt.s.wu  "),
+    200 => ("----------------0000000000000000", "c.illegal  "), -- C / Zca
+    201 => ("----------------000-----------00", "c.addi4spn "),
+    202 => ("----------------010-----------00", "c.lw       "),
+    203 => ("----------------110-----------00", "c.sw       "),
+    204 => ("----------------000-----------01", "c.addi     "),
+    205 => ("----------------001-----------01", "c.jal      "),
+    206 => ("----------------010-----------01", "c.li       "),
+    207 => ("----------------011-00010-----01", "c.addi16sp "),
+    208 => ("----------------011-----------01", "c.lui      "),
+    209 => ("----------------100-00--------01", "c.srli     "),
+    210 => ("----------------100-01--------01", "c.srai     "),
+    211 => ("----------------100-10--------01", "c.andi     "),
+    212 => ("----------------100011---00---01", "c.sub      "),
+    213 => ("----------------100011---01---01", "c.xor      "),
+    214 => ("----------------100011---10---01", "c.or       "),
+    215 => ("----------------100011---11---01", "c.and      "),
+    216 => ("----------------101-----------01", "c.j        "),
+    217 => ("----------------110-----------01", "c.beqz     "),
+    218 => ("----------------111-----------01", "c.bnez     "),
+    219 => ("----------------000-----------10", "c.slli     "),
+    220 => ("----------------010-----------10", "c.lwsp     "),
+    221 => ("----------------1001000000000010", "c.ebreak   "),
+    222 => ("----------------1001-----0000010", "c.jalr     "),
+    223 => ("----------------1000-----0000010", "c.jr       "),
+    224 => ("----------------1001----------10", "c.add      "),
+    225 => ("----------------1000----------10", "c.mv       "),
+    226 => ("----------------110-----------10", "c.swsp     "),
+    227 => ("----------------100000--------00", "c.lbu      "), -- Zcb
+    228 => ("----------------100001---0----00", "c.lhu      "),
+    229 => ("----------------100001---1----00", "c.lh       "),
+    230 => ("----------------100010--------00", "c.sb       "),
+    231 => ("----------------100011---0----00", "c.sh       "),
+    232 => ("----------------100111---1100001", "c.zext.b   "),
+    233 => ("----------------100111---1100101", "c.sext.b   "),
+    234 => ("----------------100111---1101001", "c.zext.h   "),
+    235 => ("----------------100111---1101101", "c.sext.h   "),
+    236 => ("----------------100111---1110101", "c.not      "),
+    237 => ("----------------100111---10---01", "c.mul      "),
+    238 => ("----------------0110000010000001", "c.mop1     "), -- Zcmop
+    239 => ("----------------0110000110000001", "c.mop3     "),
+    240 => ("----------------0110001010000001", "c.mop5     "),
+    241 => ("----------------0110001110000001", "c.mop7     "),
+    242 => ("----------------0110010010000001", "c.mop9     "),
+    243 => ("----------------0110010110000001", "c.mop11    "),
+    244 => ("----------------0110011010000001", "c.mop13    "),
+    245 => ("----------------0110011110000001", "c.mop15    "),
+    246 => ("----------------011-----------00", "c.flw      "), -- Zcf
+    247 => ("----------------011-----------10", "c.flwsp    "),
+    248 => ("----------------111-----------00", "c.fsw      "),
+    249 => ("----------------111-----------10", "c.fswsp    "),
+    250 => ("--------------------------------", "INVALID    ") -- last entry matches all: invalid
   );
 
   -- decode instruction mnemonic --
@@ -710,8 +745,63 @@ architecture neorv32_cpu_trace_simlog_rtl of neorv32_cpu_trace_simlog is
     end case;
   end function;
 
+  -- is source operand rs1 or rs2 a float register? (F ISA extension only) --
+  function is_fsrc_f(inst : std_ulogic_vector(31 downto 0); n : natural) return boolean is
+  begin
+    if (inst(6 downto 0) = opcode_fmadd_c) or (inst(6 downto 0) = opcode_fnmadd_c) or
+       (inst(6 downto 0) = opcode_fmsub_c) or (inst(6 downto 0) = opcode_fnmsub_c) then
+      return true; -- rs1, rs2 (and rs3) are f-regsiter
+    elsif (inst(6 downto 0) = opcode_fstore_c) then
+      return boolean(n = 2); -- fsw: rs1 = x (base), rs2 = f (data)
+    elsif (inst(6 downto 0) = opcode_fpu_c) then
+      case inst(31 downto 27) is
+        when "11010" | "11110"           => return false;          -- fcvt.s.w[u], fmv.w.x: rs1 = x
+        when "01011" | "11000" | "11100" => return boolean(n = 1); -- fsqrt, fcvt.w[u].s, fmv.x.w, fclass: only rs1
+        when others                      => return true;           -- all other: rs1, rs2 = f
+      end case;
+    else
+      return false;
+    end if;
+  end function;
+
+  -- decode floating-point instruction operands --
+  function decode_foperands_f(rvf : std_ulogic; inst : std_ulogic_vector(31 downto 0)) return string is
+    variable rs1_iv, rs2_iv, rs3_iv, rd_iv, ii_iv, is_iv : integer;
+    variable ii_v, is_v : std_ulogic_vector(31 downto 0);
+    variable f_v : string(1 to 1);
+  begin
+    rs1_iv := to_integer(unsigned(inst(instr_rs1_msb_c downto instr_rs1_lsb_c)));
+    rs2_iv := to_integer(unsigned(inst(instr_rs2_msb_c downto instr_rs2_lsb_c)));
+    rs3_iv := to_integer(unsigned(inst(instr_rs3_msb_c downto instr_rs3_lsb_c)));
+    rd_iv  := to_integer(unsigned(inst(instr_rd_msb_c  downto instr_rd_lsb_c)));
+    ii_v   := replicate_f(inst(31), 21) & inst(30 downto 21) & inst(20);
+    is_v   := replicate_f(inst(31), 21) & inst(30 downto 25) & inst(11 downto 7);
+    ii_iv  := to_integer(signed(ii_v));
+    is_iv  := to_integer(signed(is_v));
+    if (rvf = '1') then
+      f_v := "f"; -- F -> float-regs are are "f"
+    else
+      f_v := "x"; -- F -> float-regs are are "x"
+    end if;
+    case inst(instr_opcode_msb_c downto instr_opcode_lsb_c) is
+      when opcode_fload_c  => return f_v & integer'image(rd_iv) & ", " & integer'image(ii_iv) & "(x" & integer'image(rs1_iv) & ")"; -- flw
+      when opcode_fstore_c => return f_v & integer'image(rs2_iv) & ", " & integer'image(is_iv) & "(x" & integer'image(rs1_iv) & ")"; -- fsw
+      when opcode_fmadd_c | opcode_fmsub_c | opcode_fnmsub_c | opcode_fnmadd_c =>
+        return f_v & integer'image(rd_iv) & ", " & f_v & integer'image(rs1_iv) & ", " & f_v & integer'image(rs2_iv) & ", " & f_v & integer'image(rs3_iv);
+      when opcode_fpu_c =>
+        case inst(instr_funct5_msb_c downto instr_funct5_lsb_c) is
+          when "01011"           => return f_v & integer'image(rd_iv) & ", " & f_v & integer'image(rs1_iv); -- fsqrt.s
+          when "11000" | "11100" => return "x" & integer'image(rd_iv) & ", " & f_v & integer'image(rs1_iv); -- fcvt.w[u].s, fmv.x.w, fclass.s
+          when "10100"           => return "x" & integer'image(rd_iv) & ", " & f_v & integer'image(rs1_iv) & ", " & f_v & integer'image(rs2_iv); -- feq/flt/fle
+          when "11010" | "11110" => return f_v & integer'image(rd_iv) & ", x" & integer'image(rs1_iv); -- fcvt.s.w[u], fmv.w.x
+          when others            => return f_v & integer'image(rd_iv) & ", " & f_v & integer'image(rs1_iv) & ", " & f_v & integer'image(rs2_iv); -- fadd/fsub/fmul/fdiv/fsgnj/fmin/fmax
+        end case;
+      when others => return "";
+    end case;
+  end function;
+
   -- decode instruction operands --
-  function decode_operands_f(inst : std_ulogic_vector(31 downto 0)) return string is
+  function decode_operands_f(misa : std_ulogic_vector(31 downto 0); inst : std_ulogic_vector(31 downto 0)) return string is
     variable is_v, ib_v, iu_v, ij_v, ii_v : std_ulogic_vector(31 downto 0);
     variable rs1_iv, rs2_iv, rd_iv, is_iv, ib_iv, ij_iv, ii_iv : integer;
   begin
@@ -762,6 +852,8 @@ architecture neorv32_cpu_trace_simlog_rtl of neorv32_cpu_trace_simlog is
         else -- csr-immediate
           return "x" & integer'image(rd_iv) & ", " & decode_csr_f(inst(31 downto 20)) & ", " & integer'image(rs1_iv);
         end if;
+      when opcode_fpu_c | opcode_fload_c | opcode_fstore_c | opcode_fmadd_c | opcode_fmsub_c | opcode_fnmsub_c | opcode_fnmadd_c =>
+        return decode_foperands_f(misa(5), inst); -- F ISA extension available?
       when others => return "";
     end case;
   end function;
@@ -779,6 +871,9 @@ begin
 -- pragma translate_off
 -- RTL_SYNTHESIS OFF
 
+  -- say hello --
+  assert not is_simulation_c report "[NEORV32] Trace logging enabled: " & LOG_FILE severity note;
+
   -- write trace to log file (SIMULATION ONLY) --
   sim_trace_gen:
   if is_simulation_c generate
@@ -791,69 +886,98 @@ begin
         reset     <= '1';
         header    <= '0';
       elsif rising_edge(clk_i) then
-        if (header = '0') then
-          header <= '1';
-          write(line_v, string'("-----------------------------------------------------------------------------------------------------------------------------------------------------------------"));
-          writeline(file_v, line_v);
-          write(line_v, string'("Index        Time         Address     Instr       P  Mnemonic    Operands                Registers                                        Memory       Events"));
-          writeline(file_v, line_v);
-          write(line_v, string'("-----------------------------------------------------------------------------------------------------------------------------------------------------------------"));
-          writeline(file_v, line_v);
-        end if;
         cycle_cnt <= std_ulogic_vector(unsigned(cycle_cnt) + 1);
         if (trace_i.valid = '1') then
+          if (header = '0') then
+            header <= '1';
+            write(line_v, string'("NEORV32 trace log | mimpid 0x" & to_hexstring_f(hw_version_c) & " | misa 0x" & to_hexstring_f(trace_i.misa) & " | "));
+            write(line_v, string'("mxisa 0x" & to_hexstring_f(trace_i.mxisa) & " | mxisah 0x" & to_hexstring_f(trace_i.mxisah)));
+            writeline(file_v, line_v);
+            write(line_v, string'("-----------------------------------------------------------------------------------------------------------------------------------------------------------------"));
+            writeline(file_v, line_v);
+            write(line_v, string'("Index        Time         Address     Instr       P  Mnemonic    Operands                Registers                                        @Memory      Events"));
+            writeline(file_v, line_v);
+            write(line_v, string'("-----------------------------------------------------------------------------------------------------------------------------------------------------------------"));
+            writeline(file_v, line_v);
+          end if;
           -- index --
           write(line_v, integer'(to_integer(unsigned(trace_i.order(31 downto 0)))), left, 13);
           -- timestamp --
           write(line_v, integer'(to_integer(unsigned(cycle_cnt))), left, 13);
           -- instruction address --
-          write(line_v, string'("0x"));
-          write(line_v, string'(to_hexstring_f(trace_i.pc_rdata)));
-          write(line_v, string'("  "));
+          write(line_v, string'("0x" & to_hexstring_f(trace_i.pc_rdata) & "  "));
           -- instruction word --
-          write(line_v, string'("0x"));
           if (trace_i.compr = '1') then -- compressed instruction
-            write(line_v, string'(to_hexstring_f(trace_i.insn(15 downto 0))), left, 10);
+            write(line_v, string'("0x" & to_hexstring_f(trace_i.insn(15 downto 0))), left, 10);
           else
-            write(line_v, string'(to_hexstring_f(trace_i.insn)), left, 10);
+            write(line_v, string'("0x" & to_hexstring_f(trace_i.insn)), left, 10);
           end if;
           -- privilege level --
           if (trace_i.debug = '1') then
-            write(line_v, string'("D"), left, 3);
+            write(line_v, string'("  D  "));
           elsif (trace_i.mode = "11") then
-            write(line_v, string'("M"), left, 3);
+            write(line_v, string'("  M  "));
           elsif (trace_i.mode = "00") then
-            write(line_v, string'("U"), left, 3);
+            write(line_v, string'("  U  "));
           else
-            write(line_v, string'("?"), left, 3);
+            write(line_v, string'("  ?  "));
           end if;
           -- decoded instruction (mnemonic + operands) --
           write(line_v, string'(decode_mnemonic_f(trace_i.insn)), left, 12);
-          write(line_v, string'(decode_operands_f(trace_i.cmd32)), left, 24);
-          -- registers --
-          if (trace_i.rd_addr = "00000") then
+          write(line_v, string'(decode_operands_f(trace_i.misa, trace_i.cmd32)), left, 24);
+          -- rd --
+          if (trace_i.frd_wvalid = '1') then
+            write(line_v, string'("f"));
+            write(line_v, integer'(to_integer(unsigned(trace_i.cmd32(instr_rd_msb_c downto instr_rd_lsb_c)))), left, 2);
+            write(line_v, string'("<=0x" & to_hexstring_f(trace_i.frd_wdata) & ", "));
+          elsif (trace_i.rd_addr = "00000") then
             write(line_v, string'(" "), left, 17);
           else
             write(line_v, string'("x"));
             write(line_v, integer'(to_integer(unsigned(trace_i.rd_addr))), left, 2);
-            write(line_v, string'("<=0x"));
-            write(line_v, string'(to_hexstring_f(trace_i.rd_wdata)));
-            write(line_v, string'(", "));
+            write(line_v, string'("<=0x" & to_hexstring_f(trace_i.rd_wdata) & ", "));
           end if;
-          write(line_v, string'("x"));
-          write(line_v, integer'(to_integer(unsigned(trace_i.rs1_addr))), left, 2);
-          write(line_v, string'("=0x"));
-          write(line_v, string'(to_hexstring_f(trace_i.rs1_rdata)));
-          write(line_v, string'(", x"));
-          write(line_v, integer'(to_integer(unsigned(trace_i.rs2_addr))), left, 2);
-          write(line_v, string'("=0x"));
-          write(line_v, string'(to_hexstring_f(trace_i.rs2_rdata)));
-          write(line_v, string'("  "));
+          -- rs1 --
+          if ((trace_i.misa(5) = '1') and is_fsrc_f(trace_i.cmd32, 1)) then
+            write(line_v, string'("f"));
+            write(line_v, integer'(to_integer(unsigned(trace_i.rs1_addr))), left, 2);
+            write(line_v, string'("=0x" & to_hexstring_f(trace_i.frs1_rdata)));
+          else
+            write(line_v, string'("x"));
+            write(line_v, integer'(to_integer(unsigned(trace_i.rs1_addr))), left, 2);
+            write(line_v, string'("=0x" & to_hexstring_f(trace_i.rs1_rdata)));
+          end if;
+          -- rs2 --
+          if ((trace_i.misa(5) = '1') and is_fsrc_f(trace_i.cmd32, 2)) then
+            write(line_v, string'(", f"));
+            write(line_v, integer'(to_integer(unsigned(trace_i.rs2_addr))), left, 2);
+            write(line_v, string'("=0x" & to_hexstring_f(trace_i.frs2_rdata)));
+          else
+            write(line_v, string'(", x"));
+            write(line_v, integer'(to_integer(unsigned(trace_i.rs2_addr))), left, 2);
+            write(line_v, string'("=0x" & to_hexstring_f(trace_i.rs2_rdata)));
+          end if;
+          -- rs3 --
+          if (trace_i.cmd32(6 downto 0) = opcode_fmadd_c) or (trace_i.cmd32(6 downto 0) = opcode_fnmadd_c) or
+             (trace_i.cmd32(6 downto 0) = opcode_fmsub_c) or (trace_i.cmd32(6 downto 0) = opcode_fnmsub_c) then
+            write(line_v, string'(", "));
+            if (trace_i.misa(5) = '1') then
+              write(line_v, string'("f"));
+            else
+              write(line_v, string'("x"));
+            end if;
+            write(line_v, integer'(to_integer(unsigned(trace_i.rs3_addr))), left, 2);
+            if (trace_i.misa(5) = '1') then
+              write(line_v, string'("=0x" & to_hexstring_f(trace_i.frs3_rdata)));
+            else
+              write(line_v, string'("=0x" & to_hexstring_f(trace_i.rs3_rdata)));
+            end if;
+          else
+            write(line_v, string'("  "));
+          end if;
           -- memory access address --
           if (trace_i.mem_rmask /= "0000") or (trace_i.mem_wmask /= "0000") then
-            write(line_v, string'("@0x"));
-            write(line_v, string'(to_hexstring_f(trace_i.mem_addr)));
-            write(line_v, string'(" "));
+            write(line_v, string'("@0x" & to_hexstring_f(trace_i.mem_addr) & " "));
           else
             write(line_v, string'(" "), left, 12);
           end if;

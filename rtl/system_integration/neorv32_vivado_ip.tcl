@@ -11,7 +11,6 @@
 # -- SPDX-License-Identifier: BSD-3-Clause                                            --
 # -- ================================================================================ --
 
-
 # **************************************************************
 # Global configuration
 # **************************************************************
@@ -21,7 +20,6 @@ set neorv32_home $script_dir/../..
 set ip_logo $neorv32_home/docs/figures/neorv32_logo_riscv_small.png
 set outputdir $script_dir/neorv32_vivado_ip_work
 set ip_top neorv32_vivado_ip
-
 
 # **************************************************************
 # Create empty (!) output/working directory
@@ -33,13 +31,11 @@ if {[llength $files] != 0} {
   file delete -force {*}[glob -directory $outputdir *];
 }
 
-
 # **************************************************************
 # Create Vivado project
 # **************************************************************
 create_project "neorv32-ip" $outputdir
 set_property INCREMENTAL false [get_filesets sim_1]
-
 
 # **************************************************************
 # Import HDL source files
@@ -61,7 +57,6 @@ set_property top $ip_top [current_fileset]
 
 update_compile_order -fileset sources_1
 
-
 # **************************************************************
 # Package as IP block
 # **************************************************************
@@ -70,7 +65,6 @@ set_property display_name "NEORV32" [ipx::current_core]
 set_property vendor_display_name "neorv32" [ipx::current_core]
 set_property company_url https://github.com/stnolting/neorv32 [ipx::current_core]
 set_property description "The NEORV32 RISC-V Processor" [ipx::current_core]
-
 
 # **************************************************************
 # Setup configuration GUI
@@ -116,7 +110,6 @@ proc setup_ip_gui {} {
     }
   }
 
-
   # **************************************************************
   # Interfaces: Configuration Dependencies
   # **************************************************************
@@ -145,7 +138,6 @@ proc setup_ip_gui {} {
   set_property enablement_dependency {!$IO_CLINT_EN}                  [ipx::get_ports irq_msi_i        -of_objects [ipx::current_core]]
   set_property enablement_dependency {$SMC_EN}                        [ipx::get_ports smc_*            -of_objects [ipx::current_core]]
 
-
   # **************************************************************
   # Configuration pages
   # **************************************************************
@@ -155,7 +147,6 @@ proc setup_ip_gui {} {
     ipgui::remove_page -component [ipx::current_core] $page
   }
 
-
   # **************************************************************
   # GUI Page: General
   # **************************************************************
@@ -164,7 +155,6 @@ proc setup_ip_gui {} {
   ipgui::add_static_text -name {About} -component [ipx::current_core] -parent [ipgui::get_pagespec -name "General" -component [ipx::current_core] ] -text $about_text
   set documentation_text "Find more information online at github.com/stnolting/neorv32"
   ipgui::add_static_text -name {Documentation} -component [ipx::current_core] -parent [ipgui::get_pagespec -name "General" -component [ipx::current_core] ] -text $documentation_text
-
 
   # { param_name {display_name} {tooltip} {enablement_expr} {value_expr} }
 
@@ -204,7 +194,6 @@ proc setup_ip_gui {} {
     { TRACE_SIMLOG_EN {Generate trace log - for simulation only!} {Generate full trace log in simulator home folder} }
   }
 
-
   # **************************************************************
   # GUI Page: AXI Connectivity
   # **************************************************************
@@ -223,7 +212,6 @@ proc setup_ip_gui {} {
     { IO_SLINK_RX_FIFO {RX FIFO depth} {Number of entries (use a power of two)} {$IO_SLINK_EN} }
     { IO_SLINK_TX_FIFO {TX FIFO depth} {Number of entries (use a power of two)} {$IO_SLINK_EN} }
   }
-
 
   # **************************************************************
   # GUI Page: CPU ISA
@@ -246,10 +234,17 @@ proc setup_ip_gui {} {
     { RISCV_ISA_Zmmul {Zmmul - Integer multiplication-only hardware}     {} {!$RISCV_ISA_M} {$RISCV_ISA_M ? false : $RISCV_ISA_Zmmul} }
   }
 
+  set group [add_group $page {Floating-Point Unit}]
+  add_params $group {
+    { RISCV_ISA_F     {F - Full FPU (with dedicated float register file)   {} }
+    { RISCV_ISA_Zfinx {Zfinx - Embedded FPU (using integer register file)} {} {!$RISCV_ISA_F} {$RISCV_ISA_F ? false : $RISCV_ISA_Zfinx} }
+  }
+
   set group [add_group $page {Compressed Instructions}]
   add_params $group {
     { RISCV_ISA_C   {C - 16-bit compressed base instructions}           {} }
-    { RISCV_ISA_Zcb {Zcb - Additional code size reduction instructions} {} {$RISCV_ISA_C} {$RISCV_ISA_C ? $RISCV_ISA_Zcb : false} }
+    { RISCV_ISA_Zcb {Zcb - Additional code size reduction instructions} {} {$RISCV_ISA_C}                 {$RISCV_ISA_C ? $RISCV_ISA_Zcb : false} }
+    { RISCV_ISA_Zcf {Zcf - Compressed floating-point isntruction}       {} {$RISCV_ISA_C && $RISCV_ISA_F} {$RISCV_ISA_C && $RISCV_ISA_F ? $RISCV_ISA_Zcf : false} }
   }
 
   set group [add_group $page {Counters and Timers}]
@@ -289,7 +284,6 @@ proc setup_ip_gui {} {
 
   set group [add_group $page {Miscelanous}]
   add_params $group {
-    { RISCV_ISA_Zfinx  {Zfinx - Embedded FPU (using integer register file)} {} }
     { RISCV_ISA_Zibi   {Zibi - Branch with immediate-comparison}            {} }
     { RISCV_ISA_Zicond {Zicond - Conditional-move instructions}             {} }
     { RISCV_ISA_Zimop  {Zimop - May-be-operation}                           {} }
@@ -317,7 +311,6 @@ proc setup_ip_gui {} {
   set_property widget {comboBox} [ipgui::get_guiparamspec -name "CPU_RF_ARCH_SEL" -component [ipx::current_core] ]
   set_property value_validation_type pairs [ipx::get_user_parameters CPU_RF_ARCH_SEL -of_objects [ipx::current_core]]
   set_property value_validation_pairs {{Block RAM} 0 {Distributed RAM} 1 {FFs with reset} 2 {Latches} 3} [ipx::get_user_parameters CPU_RF_ARCH_SEL -of_objects [ipx::current_core]]
-
 
   # **************************************************************
   # GUI Page: Memory
@@ -352,7 +345,6 @@ proc setup_ip_gui {} {
     { SMC_BASE {Serial memory base address} {top 4 MSBs only / 256MB aligned} {$SMC_EN} }
   }
 
-
   # **************************************************************
   # GUI Page: Caches
   # **************************************************************
@@ -375,7 +367,6 @@ proc setup_ip_gui {} {
     { DCACHE_EN         {Enable D-Cache} }
     { DCACHE_NUM_BLOCKS {Number of lines} {Use a power of two} {$DCACHE_EN} }
   }
-
 
   # **************************************************************
   # GUI Page: Peripherals
@@ -493,7 +484,6 @@ proc setup_ip_gui {} {
 
 setup_ip_gui
 
-
 # **************************************************************
 # Helper function to compute the relative path from one
 # absolute location to another.
@@ -516,7 +506,6 @@ proc relativePath {from to} {
   return [eval file join $relList]
 }
 
-
 # **************************************************************
 # Configuration GUI: IP logo
 # **************************************************************
@@ -534,7 +523,6 @@ set_property type LOGO  [ipx::get_files $logo_relative_path -of_objects [ipx::ge
 
 ipx::add_file_group -type product_guide {} [ipx::current_core]
 ipx::add_file {https://stnolting.github.io/neorv32/} [ipx::get_file_groups xilinx_productguide -of_objects [ipx::current_core]]
-
 
 # **************************************************************
 # Finalize and add to IP repository

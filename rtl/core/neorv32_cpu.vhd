@@ -112,6 +112,7 @@ end entity;
 architecture neorv32_cpu_rtl of neorv32_cpu is
 
   -- auto-configuration --
+  constant trace_log_c   : string  := sel_string_f(boolean(HART_ID = 0), "neorv32_trace0.log", "neorv32_trace1.log"); -- log file name
   constant rf_awidth_c   : natural := sel_natural_f(RISCV_ISA_E, 4, 5); -- register file address width
   constant rf_rs3_en_c   : boolean := RISCV_ISA_Xcfu or RISCV_ISA_Zfinx; -- third register file read port
   constant any_amo_c     : boolean := RISCV_ISA_Zaamo or RISCV_ISA_Zalrsc; -- any AMO extension available
@@ -142,7 +143,6 @@ architecture neorv32_cpu_rtl of neorv32_cpu is
   signal rs2         : std_ulogic_vector(31 downto 0); -- source register 2
   signal rs3         : std_ulogic_vector(31 downto 0); -- source register 3
   signal rf_we       : std_ulogic;                     -- register write enable
-  signal rs2_fpu     : std_ulogic_vector(31 downto 0); -- fpu register source 2
   signal alu_res     : std_ulogic_vector(31 downto 0); -- ALU result
   signal alu_add     : std_ulogic_vector(31 downto 0); -- ALU address result
   signal alu_cmp     : std_ulogic_vector(1 downto 0);  -- comparator result
@@ -156,6 +156,11 @@ architecture neorv32_cpu_rtl of neorv32_cpu is
   signal irq_machine : std_ulogic_vector(2 downto 0);  -- RISC-V standard machine-level interrupts
   signal ctx_fs      : std_ulogic_vector(1 downto 0);  -- F extension context status
   signal ctx_xs      : std_ulogic_vector(1 downto 0);  -- custom extensions context status
+  signal frs1        : std_ulogic_vector(31 downto 0); -- float rs1 read data
+  signal frs2        : std_ulogic_vector(31 downto 0); -- float rs2 read data
+  signal frs3        : std_ulogic_vector(31 downto 0); -- float rs3 read data
+  signal frd         : std_ulogic_vector(31 downto 0); -- float rd write data
+  signal fwrd        : std_ulogic;                     -- float rd write enable
   signal trace       : trace_port_t;                   -- execution trace port
 
   -- external CSR interface read-back --
@@ -215,20 +220,17 @@ begin
       sel_string_f(RISCV_ISA_xcfu,      "_xcfu",      "" )
       severity note;
 
-    -- trace logging --
-    assert not (TRACE_SIMLOG_EN and is_simulation_c) report
-      "[NEORV32] Trace logging enabled" severity note;
-
     -- CPU tuning options --
     assert false report "[NEORV32] CPU tuning options: " &
-      sel_string_f(CPU_CONSTT_BR_EN,             "constt_br ",          "") &
-      sel_string_f(CPU_FAST_MUL_EN,              "fast_mul ",           "") &
-      "fast_mul_regs=" & natural'image(CPU_FAST_MUL_REGS) & " " &
-      sel_string_f(CPU_FAST_SHIFT_EN,            "fast_shift ",         "") &
-      sel_string_f(boolean(CPU_RF_ARCH_SEL = 0), "rf_arch=sram_sync ",  "") &
-      sel_string_f(boolean(CPU_RF_ARCH_SEL = 1), "rf_arch=sram_async ", "") &
-      sel_string_f(boolean(CPU_RF_ARCH_SEL = 2), "rf_arch=reg",         "") &
-      sel_string_f(boolean(CPU_RF_ARCH_SEL = 3), "rf_arch=latch ",      "")
+      sel_string_f(CPU_CONSTT_BR_EN,                                   "constt_br ",          "") &
+      sel_string_f(CPU_FAST_MUL_EN and boolean(CPU_FAST_MUL_REGS = 1), "fast_mul(1) ",        "") &
+      sel_string_f(CPU_FAST_MUL_EN and boolean(CPU_FAST_MUL_REGS = 2), "fast_mul(2) ",        "") &
+      sel_string_f(CPU_FAST_MUL_EN and boolean(CPU_FAST_MUL_REGS = 3), "fast_mul(3) ",        "") &
+      sel_string_f(CPU_FAST_SHIFT_EN,                                  "fast_shift ",         "") &
+      sel_string_f(boolean(CPU_RF_ARCH_SEL = 0),                       "rf_arch=sram_sync ",  "") &
+      sel_string_f(boolean(CPU_RF_ARCH_SEL = 1),                       "rf_arch=sram_async ", "") &
+      sel_string_f(boolean(CPU_RF_ARCH_SEL = 2),                       "rf_arch=reg ",        "") &
+      sel_string_f(boolean(CPU_RF_ARCH_SEL = 3),                       "rf_arch=latch ",      "")
       severity note;
 
     -- ISA configuration checks --
@@ -236,19 +238,12 @@ begin
       "[NEORV32] CPU ISA: Zcb requires C!" severity error;
     assert not (RISCV_ISA_Zcmop and ((not RISCV_ISA_C) or (not RISCV_ISA_Zimop))) report
       "[NEORV32] CPU ISA: Zcmop requires C and Zimop!" severity error;
-
-    -- FPU extensions --
     assert not (RISCV_ISA_F and RISCV_ISA_Zfinx) report
       "[NEORV32] CPU ISA: F and Zfinx cannot coexist!" severity error;
     assert not (RISCV_ISA_Zcf and ((not RISCV_ISA_C) or (not RISCV_ISA_F))) report
       "[NEORV32] CPU ISA: Zcf requires F and C!" severity error;
 
-    -- F ISA Extension is still experimental! --
-    assert not (RISCV_ISA_F or RISCV_ISA_Zcf) report
-      "[NEORV32] CPU ISA: F/Zcf ISA extension is still EXPERIMENTAL and NOT OFFICIALLY SUPPORTED yet!" severity warning;
-
   end generate;
-
 
   -- Front-End (Instruction Fetch) ----------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -275,7 +270,6 @@ begin
     -- back-end interface --
     frontend_o => frontend     -- fetch data and status
   );
-
 
   -- Control Unit / Back-End (Instruction Execution) ----------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -374,7 +368,6 @@ begin
   fence_o(1) <= ctrl.fence_w; -- data write/store (release) fence
   fence_o(2) <= ctrl.fence_x; -- instruction execute/fetch fence
 
-
   -- Hardware Trigger Module (Sdtrig) -------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   trigger_module_enabled:
@@ -402,7 +395,6 @@ begin
     xcsr_tm <= (others => '0');
     hwtrig  <= '0';
   end generate;
-
 
   -- Hardware Counters ----------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -433,7 +425,6 @@ begin
   if not (RISCV_ISA_Zicntr or RISCV_ISA_Zihpm) generate
     xcsr_cnt <= (others => '0');
   end generate;
-
 
   -- Register File --------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -472,7 +463,6 @@ begin
   -- write-back enable --
   rf_we <= ctrl.rf_wb_en when (not RISCV_ISA_F) or (ctrl.alu_fpu_op = '0') or (ctrl.alu_fpu_rdx = '1') else '0';
 
-
   -- Arithmetic/Logic Unit (ALU) and ALU Co-Processors --------------------------------------
   -- -------------------------------------------------------------------------------------------
   cpu_alu_inst: entity neorv32.neorv32_cpu_alu
@@ -505,26 +495,30 @@ begin
   )
   port map (
     -- global control --
-    clk_i  => clk_i,      -- global clock, rising edge
-    rstn_i => rstn_i,     -- global reset, low-active, async
-    ctrl_i => ctrl,       -- main control bus
+    clk_i  => clk_i,       -- global clock, rising edge
+    rstn_i => rstn_i,      -- global reset, low-active, async
+    ctrl_i => ctrl,        -- main control bus
     -- data input --
-    rs1_i  => rs1,        -- rf source 1
-    rs2_i  => rs2,        -- rf source 2
-    rs3_i  => rs3,        -- rf source 3
-    lsu_i  => lsu_rdata,  -- mem read data
+    rs1_i  => rs1,         -- rf source 1
+    rs2_i  => rs2,         -- rf source 2
+    rs3_i  => rs3,         -- rf source 3
+    lsu_i  => lsu_rdata,   -- mem read data
     -- data output --
-    cmp_o  => alu_cmp,    -- comparator status
-    res_o  => alu_res,    -- ALU result
-    add_o  => alu_add,    -- address computation result
-    csr_o  => xcsr_alu,   -- CSR read data
-    frs2_o => rs2_fpu,    -- fpu register source 2
+    cmp_o  => alu_cmp,     -- comparator status
+    res_o  => alu_res,     -- ALU result
+    add_o  => alu_add,     -- address computation result
+    csr_o  => xcsr_alu,    -- CSR read data
     -- status --
-    fs_o   => ctx_fs,     -- F extension context status
-    xs_o   => ctx_xs,     -- custom extensions context status
-    done_o => alu_cp_done -- iterative processing units done?
+    fs_o   => ctx_fs,      -- F extension context status
+    xs_o   => ctx_xs,      -- custom extensions context status
+    done_o => alu_cp_done, -- iterative processing units done?
+    -- F-FPU data --
+    fs1_o  => frs1,        -- float rs1 read data
+    fs2_o  => frs2,        -- float rs2 read data
+    fs3_o  => frs3,        -- float rs3 read data
+    fd_o   => frd,         -- float rd write data
+    fdwe_o => fwrd         -- float rd write enable
   );
-
 
   -- Load/Store Unit (LSU) ------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -552,11 +546,10 @@ begin
   );
 
   -- memory write data --
-  lsu_wdata <= rs2_fpu when RISCV_ISA_F and (ctrl.ir_opcode = opcode_fstore_c) else rs2;
+  lsu_wdata <= frs2 when RISCV_ISA_F and (ctrl.ir_opcode = opcode_fstore_c) else rs2;
 
   -- memory request --
   dbus_req_o <= dbus_req;
-
 
   -- Physical Memory Protection (PMP) -------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -593,7 +586,6 @@ begin
     rw_pmp_err <= '0';
   end generate;
 
-
   -- Execution Trace ------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   trace_enabled:
@@ -607,10 +599,16 @@ begin
       -- operands --
       rs1_rdata_i => rs1,           -- rs1 read data
       rs2_rdata_i => rs2,           -- rs2 read data
+      rs3_rdata_i => rs3,           -- rs3 read data
       rd_wdata_i  => rf_wdata,      -- rd write data
       mem_ben_i   => dbus_req.ben,  -- memory byte-enable
       mem_addr_i  => dbus_req.addr, -- memory address
       mem_wdata_i => dbus_req.data, -- memory write data
+      frs1_i      => frs1,          -- float rs1 read data
+      frs2_i      => frs2,          -- float rs2 read data
+      frs3_i      => frs3,          -- float rs3 read data
+      frd_i       => frd,           -- float rd write data
+      fwrd_i      => fwrd,          -- float rd write enable
       -- trace port --
       trace_o     => trace          -- execution trace port
     );
@@ -621,35 +619,21 @@ begin
     trace <= trace_port_terminate_c;
   end generate;
 
-  -- simulation-only trace logger - CPU0 --
-  sim_trace0_enabled:
-  if TRACE_SIMLOG_EN and is_simulation_c and (HART_ID = 0) generate
-    trace_simlog_inst: entity neorv32.neorv32_cpu_trace_simlog
-    generic map (
-      LOG_FILE => "neorv32_trace0.log"
-    )
-    port map (
-      clk_i   => clk_i,
-      rstn_i  => rstn_i,
-      trace_i => trace
-    );
-  end generate;
-
-  -- simulation-only trace logger - CPU1 --
-  sim_trace1_enabled:
-  if TRACE_SIMLOG_EN and is_simulation_c and (HART_ID = 1) generate
-    trace_simlog_inst: entity neorv32.neorv32_cpu_trace_simlog
-    generic map (
-      LOG_FILE => "neorv32_trace1.log"
-    )
-    port map (
-      clk_i   => clk_i,
-      rstn_i  => rstn_i,
-      trace_i => trace
-    );
-  end generate;
-
   -- external trace port --
   trace_o <= trace when TRACE_PORT_EN else trace_port_terminate_c;
+
+  -- simulation-only trace logger --
+  sim_trace_enabled:
+  if TRACE_SIMLOG_EN and is_simulation_c generate
+    trace_simlog_inst: entity neorv32.neorv32_cpu_trace_simlog
+    generic map (
+      LOG_FILE => trace_log_c
+    )
+    port map (
+      clk_i   => clk_i,
+      rstn_i  => rstn_i,
+      trace_i => trace
+    );
+  end generate;
 
 end architecture;

@@ -58,11 +58,16 @@ entity neorv32_cpu_alu is
     res_o  : out std_ulogic_vector(31 downto 0); -- ALU result
     add_o  : out std_ulogic_vector(31 downto 0); -- address computation result
     csr_o  : out std_ulogic_vector(31 downto 0); -- CSR read data
-    frs2_o : out std_ulogic_vector(31 downto 0); -- fpu register source 2
     -- status --
-    fs_o   : out std_ulogic_vector(1 downto 0); -- F extension context status
-    xs_o   : out std_ulogic_vector(1 downto 0); -- custom extensions context status
-    done_o : out std_ulogic                     -- co-processor operation done?
+    fs_o   : out std_ulogic_vector(1 downto 0);  -- F extension context status
+    xs_o   : out std_ulogic_vector(1 downto 0);  -- custom extensions context status
+    done_o : out std_ulogic;                     -- co-processor operation done?
+    -- F-FPU data --
+    fs1_o  : out std_ulogic_vector(31 downto 0); -- float rs1 read data
+    fs2_o  : out std_ulogic_vector(31 downto 0); -- float rs2 read data
+    fs3_o  : out std_ulogic_vector(31 downto 0); -- float rs3 read data
+    fd_o   : out std_ulogic_vector(31 downto 0); -- float rd write data
+    fdwe_o : out std_ulogic                      -- float rd write enable
   );
 end entity;
 
@@ -92,14 +97,9 @@ architecture neorv32_cpu_alu_rtl of neorv32_cpu_alu is
   type cp_data_t  is array (6 downto 0) of std_ulogic_vector(31 downto 0);
   signal cp_result : cp_data_t;
   signal cp_valid : std_ulogic_vector(6 downto 0);
-  signal cfu_inst : std_ulogic_vector(31 downto 0);
+  signal cfu_cmd : std_ulogic_vector(31 downto 0);
   signal fpu_csr_en, fpu_csr_we, cfu_done, cfu_busy : std_ulogic;
   signal fpu_csr_rd, cfu_res : std_ulogic_vector(31 downto 0);
-
-  -- FPU (register file) --
-  signal fpu_rs1, fpu_rs2, fpu_rs3 : std_ulogic_vector(31 downto 0);
-  signal frs1, frs2, frs3, frd : std_ulogic_vector(31 downto 0);
-  signal fwe : std_ulogic;
 
 begin
 
@@ -162,7 +162,7 @@ begin
 
   -- ALU[I]-Opcode Co-Processor: Shifter Unit (Base ISA) ------------------------------------
   -- -------------------------------------------------------------------------------------------
-  cpu_alu_shifter_inst: entity neorv32.neorv32_cpu_alu_shifter
+  shifter_inst: entity neorv32.neorv32_cpu_alu_shifter
   generic map (
     FAST_SHIFT_EN => FAST_SHIFT_EN -- use barrel shifter for shift operations
   )
@@ -181,9 +181,9 @@ begin
 
   -- ALU-Opcode Co-Processor: Integer Multiplication/Division Unit (M ISA Extension) --------
   -- -------------------------------------------------------------------------------------------
-  cpu_alu_muldiv_enabled:
+  muldiv_enabled:
   if RISCV_ISA_M or RISCV_ISA_Zmmul generate
-    cpu_alu_muldiv_inst: entity neorv32.neorv32_cpu_alu_muldiv
+    muldiv_inst: entity neorv32.neorv32_cpu_alu_muldiv
     generic map (
       FAST_MUL_EN   => FAST_MUL_EN,   -- use DSPs for faster multiplication
       FAST_MUL_REGS => FAST_MUL_REGS, -- number of fast multiplier register stages
@@ -203,7 +203,7 @@ begin
     );
   end generate;
 
-  cpu_alu_muldiv_disabled:
+  muldiv_disabled:
   if (not RISCV_ISA_M) and (not RISCV_ISA_Zmmul) generate
     cp_result(1) <= (others => '0');
     cp_valid(1)  <= '0';
@@ -211,9 +211,9 @@ begin
 
   -- ALU[I]-Opcode Co-Processor: Bit-Manipulation Unit (B ISA Extension) --------------------
   -- -------------------------------------------------------------------------------------------
-  cpu_alu_bitmanip_enabled:
+  bitmanip_enabled:
   if RISCV_ISA_Zba or RISCV_ISA_Zbb or RISCV_ISA_Zbc or RISCV_ISA_Zbkb or RISCV_ISA_Zbkc or RISCV_ISA_Zbkx or RISCV_ISA_Zbs generate
-    cpu_alu_bitmanip_inst: entity neorv32.neorv32_cpu_alu_bitmanip
+    bitmanip_inst: entity neorv32.neorv32_cpu_alu_bitmanip
     generic map (
       FAST_SHIFT => FAST_SHIFT_EN,  -- use barrel shifter for shift operations
       ZBA        => RISCV_ISA_Zba,  -- address-generation instruction
@@ -240,67 +240,20 @@ begin
     );
   end generate;
 
-  cpu_alu_bitmanip_disabled:
+  bitmanip_disabled:
   if not (RISCV_ISA_Zba or RISCV_ISA_Zbb or RISCV_ISA_Zbc or RISCV_ISA_Zbkb or RISCV_ISA_Zbkc or RISCV_ISA_Zbkx or RISCV_ISA_Zbs) generate
     cp_result(2) <= (others => '0');
     cp_valid(2)  <= '0';
   end generate;
 
-  -- FLOAT-Opcode Co-Processor: Single-Precision FPU (F/Zfinx ISA Extension) ----------------
+  -- FLOAT-Opcodes Co-Processor: Single-Precision FPU (F/Zfinx ISA Extension) ---------------
   -- -------------------------------------------------------------------------------------------
-  cpu_fpu_regfile_enabled:
-  if RISCV_ISA_F generate
-    cpu_fpu_regfile_inst: neorv32_cpu_regfile -- component declaration in package file
+  fpu_enabled:
+  if RISCV_ISA_F or RISCV_ISA_Zfinx generate
+    fpu_inst: entity neorv32.neorv32_fpu
     generic map (
-      AWIDTH  => 5,           -- address width
-      DWIDTH  => 32,          -- register size
-      ARCHSEL => RF_ARCH_SEL, -- architecture style select
-      RS3_EN  => true,        -- enable third read port
-      R0_ZERO => false        -- hardwire register 0 to zero
-    )
-    port map (
-      -- global control --
-      clk_i      => clk_i,
-      rstn_i     => rstn_i,
-      zero_i     => ctrl_i.rf_zero,
-      -- write port (rd) --
-      rd_we_i    => fwe,
-      rd_addr_i  => ctrl_i.rf_rd,
-      rd_data_i  => frd,
-      -- read port 1 (rs1) --
-      rs1_addr_i => ctrl_i.rf_rs1,
-      rs1_data_o => frs1,
-      -- read port 2 (rs2) --
-      rs2_addr_i => ctrl_i.rf_rs2,
-      rs2_data_o => frs2,
-      -- read port 3 (rs3) --
-      rs3_addr_i => ctrl_i.rf_rs3,
-      rs3_data_o => frs3
-    );
-
-    fpu_rs1 <= rs1_i when (ctrl_i.ir_opcode = opcode_fpu_c) and ((ctrl_i.ir_funct12(11 downto 7) = "11010") or (ctrl_i.ir_funct12(11 downto 7) = "11110")) else frs1; -- fcvt.s.w[u] / fmv.w.x
-    fpu_rs2 <= frs2;
-    fpu_rs3 <= frs3;
-    frd     <= rs1_i when (ctrl_i.ir_opcode = opcode_fpu_c) and (ctrl_i.ir_funct12(11 downto 8) = "1111") else (cp_result(3) or lsu_i); -- fmv.w.x
-    fwe     <= ctrl_i.rf_wb_en when (ctrl_i.alu_fpu_op = '1') and (ctrl_i.alu_fpu_rdx = '0') else '0';
-    frs2_o  <= frs2;
-  end generate;
-
-  cpu_fpu_regfile_disabled:
-  if not RISCV_ISA_F generate
-    fpu_rs1 <= rs1_i;
-    fpu_rs2 <= rs2_i;
-    fpu_rs3 <= rs3_i;
-    fwe     <= '0';
-    frd     <= (others => '0');
-    frs2_o  <= (others => '0');
-  end generate;
-
-  cpu_alu_fpu_enabled:
-  if RISCV_ISA_Zfinx or RISCV_ISA_F generate
-    cpu_alu_fpu_inst: entity neorv32.neorv32_cpu_alu_fpu
-    generic map (
-      FPU_SUBNORMAL_SUPPORT => false -- subnormal numbers are not supported (to save LUTs)
+      RVF_EN      => RISCV_ISA_F,
+      RF_ARCH_SEL => RF_ARCH_SEL
     )
     port map (
       -- global control --
@@ -313,13 +266,20 @@ begin
       csr_wdata_i => ctrl_i.csr_wdata,            -- write data
       csr_rdata_o => fpu_csr_rd,                  -- read data
       -- data input --
-      rs1_i       => fpu_rs1,                     -- register source 1
-      rs2_i       => fpu_rs2,                     -- register source 2
-      rs3_i       => fpu_rs3,                     -- register source 3
+      rs1_i       => rs1_i,                       -- rf source 1
+      rs2_i       => rs2_i,                       -- rf source 2
+      rs3_i       => rs3_i,                       -- rf source 3
+      lsu_i       => lsu_i,                       -- memory read data
       -- result and status --
       status_o    => fs_o,                        -- context status
       res_o       => cp_result(3),                -- operation result
-      valid_o     => cp_valid(3)                  -- data output valid
+      valid_o     => cp_valid(3),                 -- data output valid
+      -- F register data --
+      frs1_o      => fs1_o,                       -- frs1 read data
+      frs2_o      => fs2_o,                       -- frs2 read data
+      frs3_o      => fs3_o,                       -- frs3 read data
+      frd_o       => fd_o,                        -- frd write data
+      frdwe_o     => fdwe_o                       -- frd write enable
     );
 
     -- CSR proxy --
@@ -328,8 +288,8 @@ begin
     csr_o      <= fpu_csr_rd when (fpu_csr_en = '1') else (others => '0');
   end generate;
 
-  cpu_alu_fpu_disabled:
-  if not RISCV_ISA_Zfinx and not RISCV_ISA_F generate
+  fpu_disabled:
+  if (not RISCV_ISA_F) and (not RISCV_ISA_Zfinx) generate
     fpu_csr_en   <= '0';
     fpu_csr_we   <= '0';
     fpu_csr_rd   <= (others => '0');
@@ -337,14 +297,19 @@ begin
     csr_o        <= (others => '0');
     cp_result(3) <= (others => '0');
     cp_valid(3)  <= '0';
+    fs1_o        <= (others => '0');
+    fs2_o        <= (others => '0');
+    fs3_o        <= (others => '0');
+    fd_o         <= (others => '0');
+    fdwe_o       <= '0';
   end generate;
 
   -- CUSTOM/OP32-Opcode Co-Processor: Custom Functions Unit (Xcfu ISA Extension) ------------
   -- -------------------------------------------------------------------------------------------
-  cpu_alu_cfu_enabled:
+  cfu_enabled:
   if RISCV_ISA_Xcfu generate
     -- [NOTE] Use component instantiation here to allow easy replacement by external (Verilog) IP.
-    cpu_alu_cfu_inst: neorv32_cpu_alu_cfu -- component declaration in package file
+    cfu_inst: neorv32_cpu_alu_cfu -- component declaration in package file
     port map (
       -- global control --
       clk_i    => clk_i,             -- global clock, rising edge
@@ -352,7 +317,7 @@ begin
       status_o => xs_o,              -- CFU context status
       -- request
       start_i  => ctrl_i.alu_cp_cfu, -- start trigger, single-shot
-      inst_i   => cfu_inst,          -- instruction word
+      inst_i   => cfu_cmd,           -- instruction word
       rs1_i    => rs1_i,             -- register source 1
       rs2_i    => rs2_i,             -- register source 2
       rs3_i    => rs3_i,             -- register source 3
@@ -362,8 +327,8 @@ begin
     );
 
     -- CFU instruction word --
-    cfu_inst <= ctrl_i.ir_funct12 & ctrl_i.rf_rs1 & ctrl_i.ir_funct3 & ctrl_i.rf_rd &
-                opcode_cust0_c(6) & ctrl_i.ir_opcode(5 downto 4) & opcode_cust0_c(3 downto 0); -- constrained OPCODE
+    cfu_cmd <= ctrl_i.ir_funct12 & ctrl_i.rf_rs1 & ctrl_i.ir_funct3 & ctrl_i.rf_rd &
+               opcode_cust0_c(6) & ctrl_i.ir_opcode(5 downto 4) & opcode_cust0_c(3 downto 0); -- constrained OPCODE
 
     -- response proxy --
     cfu_proxy: process(rstn_i, clk_i)
@@ -387,10 +352,10 @@ begin
     cp_valid(4) <= cfu_done and (ctrl_i.alu_cp_cfu or cfu_busy);
   end generate;
 
-  cpu_alu_cfu_disabled:
+  cfu_disabled:
   if not RISCV_ISA_Xcfu generate
     xs_o         <= (others => '0');
-    cfu_inst     <= (others => '0');
+    cfu_cmd      <= (others => '0');
     cfu_res      <= (others => '0');
     cfu_done     <= '0';
     cfu_busy     <= '0';
@@ -400,9 +365,9 @@ begin
 
   -- ALU-Opcode Co-Processor: Conditional Operations Unit (Zicond ISA Extension) ------------
   -- -------------------------------------------------------------------------------------------
-  cpu_alu_cond_enabled:
+  cond_enabled:
   if RISCV_ISA_Zicond generate
-    cpu_alu_cond_inst: entity neorv32.neorv32_cpu_alu_cond
+    cond_inst: entity neorv32.neorv32_cpu_alu_cond
     port map (
       -- global control --
       clk_i   => clk_i,        -- global clock, rising edge
@@ -416,7 +381,7 @@ begin
     );
   end generate;
 
-  cpu_alu_cond_disabled:
+  cond_disabled:
   if not RISCV_ISA_Zicond generate
     cp_result(5) <= (others => '0');
     cp_valid(5)  <= '0';
@@ -424,9 +389,9 @@ begin
 
   -- ALU[I]-Opcode Co-Processor: Scalar Cryptography Unit (Zk* ISA Extensions) --------------
   -- -------------------------------------------------------------------------------------------
-  cpu_alu_crypto_enabled:
+  crypto_enabled:
   if RISCV_ISA_Zknd or RISCV_ISA_Zkne or RISCV_ISA_Zknh or RISCV_ISA_Zksed or RISCV_ISA_Zksh generate
-    cpu_alu_crypto_inst: entity neorv32.neorv32_cpu_alu_crypto
+    crypto_inst: entity neorv32.neorv32_cpu_alu_crypto
     generic map (
       EN_ZKND  => RISCV_ISA_Zknd,  -- NIST AES decryption extension
       EN_ZKNE  => RISCV_ISA_Zkne,  -- NIST AES encryption extension
@@ -448,7 +413,7 @@ begin
     );
   end generate;
 
-  cpu_alu_crypto_disabled:
+  crypto_disabled:
   if not (RISCV_ISA_Zknd or RISCV_ISA_Zkne or RISCV_ISA_Zknh or RISCV_ISA_Zksed or RISCV_ISA_Zksh) generate
     cp_result(6) <= (others => '0');
     cp_valid(6)  <= '0';

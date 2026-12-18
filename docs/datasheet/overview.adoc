@@ -153,6 +153,7 @@ neorv32                   - Project home folder
 === VHDL File Hierarchy
 
 All required VHDL hardware source files are located in the project's `rtl/core` folder.
+The top module of NEORV32 is `neorv32_top` (from `neorv32_top.vhd`).
 
 .VHDL Library
 [IMPORTANT]
@@ -174,29 +175,28 @@ description that should infer blockRAM on most FPGA platforms.
 ...................................
 rtl/core
 ├─ neorv32_bootrom.vhd           - Bootloader ROM
-├─ neorv32_bootrom_image.vhd     - Bootloader ROM initialization image
+├─ neorv32_bootrom_image.vhd     - Bootloader ROM memory image
 ├─ neorv32_bus.vhd               - SoC bus infrastructure modules
 ├─ neorv32_cache.vhd             - Generic cache module
 ├─ neorv32_cache_ram.vhd         - Cache tag and data RAM
 ├─ neorv32_cfs.vhd               - Custom functions subsystem
 ├─ neorv32_clint.vhd             - Core local interruptor
 ├─ neorv32_core_complex.vhd      - CPU + caches wrapper
-├─ neorv32_cpu.vhd               - NEORV32 CPU TOP ENTITY
+├─ neorv32_cpu.vhd               - CPU top entity
 ├─ neorv32_cpu_alu.vhd           - Arithmetic/logic unit
 ├─ neorv32_cpu_control.vhd       - CPU control, exception system and CSRs
-├─ neorv32_cpu_counters.vhd      - Hardware counters (Zicntr & Zihpm ext.)
-├─ neorv32_cpu_alu_bitmanip.vhd  - Bit-manipulation unit (B ext.)
-├─ neorv32_cpu_alu_cfu.vhd       - Custom instructions unit (Xcfu ext.)
-├─ neorv32_cpu_alu_cond.vhd      - Integer conditional unit (Zicond ext.)
-├─ neorv32_cpu_alu_crypto.vhd    - Scalar cryptography unit (Zk*/Zbk* ext.)
-├─ neorv32_cpu_alu_fpu.vhd       - Floating-point unit (Zfinx ext.)
-├─ neorv32_cpu_alu_muldiv.vhd    - Integer MUL/DIV unit (M ext.)
+├─ neorv32_cpu_counters.vhd      - Hardware counters
+├─ neorv32_cpu_alu_bitmanip.vhd  - Bit-manipulation unit
+├─ neorv32_cpu_alu_cfu.vhd       - Custom instructions unit
+├─ neorv32_cpu_alu_cond.vhd      - Integer conditional unit
+├─ neorv32_cpu_alu_crypto.vhd    - Scalar cryptography unit
+├─ neorv32_cpu_alu_muldiv.vhd    - Integer MUL/DIV unit
 ├─ neorv32_cpu_alu_shifter.vhd   - Bit-shift unit (base ISA)
-├─ neorv32_cpu_decompressor.vhd  - Compressed instructions decoder (C ext.)
+├─ neorv32_cpu_decompressor.vhd  - Compressed instructions decoder
 ├─ neorv32_cpu_frontend.vhd      - Instruction fetch and issue
-├─ neorv32_cpu_hwtrig.vhd        - Hardware trigger module (Sdtrig ext.)
+├─ neorv32_cpu_hwtrig.vhd        - Hardware trigger module
 ├─ neorv32_cpu_lsu.vhd           - Load/store unit
-├─ neorv32_cpu_pmp.vhd           - Physical memory protection unit (Smpmp ext.)
+├─ neorv32_cpu_pmp.vhd           - Physical memory protection unit
 ├─ neorv32_cpu_regfile.vhd       - Data register file
 ├─ neorv32_cpu_trace.vhd         - Trace generator
 ├─ neorv32_debug_auth.vhd        - On-chip debugger: authentication module
@@ -204,10 +204,15 @@ rtl/core
 ├─ neorv32_debug_dtm.vhd         - On-chip debugger: debug transfer module
 ├─ neorv32_dma.vhd               - Direct memory access controller
 ├─ neorv32_dmem.vhd              - Data memory
+├─ neorv32_fpu.vhd               - Floating-point unit (FPU)
+├─ neorv32_fpu_divsqrt.vhd       - FPU division and square-root unit
+├─ neorv32_fpu_f2i.vhd           - FPU float-to-integer conversion unit
+├─ neorv32_fpu_fma.vhd           - FPU fused multiply-add unit
+├─ neorv32_fpu_norm.vhd          - FPU normalizer and rounding unit
 ├─ neorv32_gpio.vhd              - General purpose input/output port unit
 ├─ neorv32_gptmr.vhd             - General purpose 32-bit timer
 ├─ neorv32_imem.vhd              - Instruction memory
-├─ neorv32_imem_image.vhd        - Instruction memory initialization image
+├─ neorv32_imem_image.vhd        - Instruction memory application image
 ├─ neorv32_neoled.vhd            - NeoPixel (TM) compatible smart LED interface
 ├─ neorv32_onewire.vhd           - One-Wire serial interface controller
 ├─ neorv32_package.vhd           - Main VHDL package file
@@ -219,7 +224,7 @@ rtl/core
 ├─ neorv32_spi.vhd               - Serial peripheral interface controller (SPI host)
 ├─ neorv32_sys.vhd               - System infrastructure modules
 ├─ neorv32_sysinfo.vhd           - System configuration information memory
-├─ neorv32_top.vhd               - NEORV32 PROCESSOR/SOC TOP ENTITY
+├─ neorv32_top.vhd               - NEORV32 top entity
 ├─ neorv32_tracebuf.vhd          - Execution trace buffer
 ├─ neorv32_trng.vhd              - True random number generator
 ├─ neorv32_twd.vhd               - Two wire serial device controller
@@ -451,9 +456,10 @@ implements the RISC-V specification_". The NEORV32 port of this test framework i
 
 ++++
 <details>
-<summary><b>ACT Results</b> for NEORV32 v1.13.9.2, 13th of December, 2026 (click to expand)</summary>
+<summary><b>ACT Results</b> for NEORV32 v1.13.9.4 (click to expand)</summary>
 <pre style="white-space: pre; overflow-x: auto;">
-RESULT: All 347 tests passed.
+RESULT: All 460 tests passed.
+priv/Exceptions/Exceptions_F-00.log                        RVCP-SUMMARY: TEST PASSED - Test File "Exceptions_F-00.S"
 priv/Exceptions/Exceptions_Sm-00.log                       RVCP-SUMMARY: TEST PASSED - Test File "Exceptions_Sm-00.S"
 priv/Exceptions/Exceptions_Sm_medeleg_m-00.log             RVCP-SUMMARY: TEST PASSED - Test File "Exceptions_Sm_medeleg_m-00.S"
 priv/Exceptions/Exceptions_Sm_medeleg_s-00.log             RVCP-SUMMARY: TEST PASSED - Test File "Exceptions_Sm_medeleg_s-00.S"
@@ -462,6 +468,28 @@ priv/Exceptions/Exceptions_U-00.log                        RVCP-SUMMARY: TEST PA
 priv/Exceptions/Exceptions_Zaamo-00.log                    RVCP-SUMMARY: TEST PASSED - Test File "Exceptions_Zaamo-00.S"
 priv/Exceptions/Exceptions_Zalrsc-00.log                   RVCP-SUMMARY: TEST PASSED - Test File "Exceptions_Zalrsc-00.S"
 priv/Exceptions/Exceptions_Zc-00.log                       RVCP-SUMMARY: TEST PASSED - Test File "Exceptions_Zc-00.S"
+priv/Interrupts/Interrupts_Sm_enable_M-00.log              RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_enable_M-00.S"
+priv/Interrupts/Interrupts_Sm_enable_U-00.log              RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_enable_U-00.S"
+priv/Interrupts/Interrupts_Sm_mip_seip-00.log              RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_mip_seip-00.S"
+priv/Interrupts/Interrupts_Sm_priority_mideleg_M-00.log    RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_priority_mideleg_M-00.S"
+priv/Interrupts/Interrupts_Sm_priority_mideleg_U-00.log    RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_priority_mideleg_U-00.S"
+priv/Interrupts/Interrupts_Sm_priority_mie_M-00.log        RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_priority_mie_M-00.S"
+priv/Interrupts/Interrupts_Sm_priority_mie_M_vs-00.log     RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_priority_mie_M_vs-00.S"
+priv/Interrupts/Interrupts_Sm_priority_mie_U-00.log        RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_priority_mie_U-00.S"
+priv/Interrupts/Interrupts_Sm_priority_mie_U_vs-00.log     RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_priority_mie_U_vs-00.S"
+priv/Interrupts/Interrupts_Sm_priority_mip_M-00.log        RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_priority_mip_M-00.S"
+priv/Interrupts/Interrupts_Sm_priority_mip_U-00.log        RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_priority_mip_U-00.S"
+priv/Interrupts/Interrupts_Sm_trigger_M-00.log             RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_trigger_M-00.S"
+priv/Interrupts/Interrupts_Sm_trigger_M_reg-00.log         RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_trigger_M_reg-00.S"
+priv/Interrupts/Interrupts_Sm_trigger_M_vs-00.log          RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_trigger_M_vs-00.S"
+priv/Interrupts/Interrupts_Sm_trigger_U-00.log             RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_trigger_U-00.S"
+priv/Interrupts/Interrupts_Sm_trigger_U_reg-00.log         RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_trigger_U_reg-00.S"
+priv/Interrupts/Interrupts_Sm_trigger_U_vs-00.log          RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_trigger_U_vs-00.S"
+priv/Interrupts/Interrupts_Sm_trigger_vsti_sstc_M-00.log   RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_trigger_vsti_sstc_M-00.S"
+priv/Interrupts/Interrupts_Sm_wfi_M-00.log                 RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_wfi_M-00.S"
+priv/Interrupts/Interrupts_Sm_wfi_U-00.log                 RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_wfi_U-00.S"
+priv/Interrupts/Interrupts_Sm_wfi_timeout_U-00.log         RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_wfi_timeout_U-00.S"
+priv/Interrupts/Interrupts_Sm_write_stip_sstc-00.log       RVCP-SUMMARY: TEST PASSED - Test File "Interrupts_Sm_write_stip_sstc-00.S"
 priv/InterruptsSm/InterruptsSm_enable_M-00.log             RVCP-SUMMARY: TEST PASSED - Test File "InterruptsSm_enable_M-00.S"
 priv/InterruptsSm/InterruptsSm_enable_U-00.log             RVCP-SUMMARY: TEST PASSED - Test File "InterruptsSm_enable_U-00.S"
 priv/InterruptsSm/InterruptsSm_priority_mideleg_M-00.log   RVCP-SUMMARY: TEST PASSED - Test File "InterruptsSm_priority_mideleg_M-00.S"
@@ -477,6 +505,7 @@ priv/InterruptsSm/InterruptsSm_wfi_M-00.log                RVCP-SUMMARY: TEST PA
 priv/InterruptsSm/InterruptsSm_wfi_U-00.log                RVCP-SUMMARY: TEST PASSED - Test File "InterruptsSm_wfi_U-00.S"
 priv/InterruptsSm/InterruptsSm_wfi_timeout_U-00.log        RVCP-SUMMARY: TEST PASSED - Test File "InterruptsSm_wfi_timeout_U-00.S"
 priv/InterruptsSm/InterruptsSm_write_stip_sstc-00.log      RVCP-SUMMARY: TEST PASSED - Test File "InterruptsSm_write_stip_sstc-00.S"
+priv/PMP/PMP_F_cfg_wr-00.log                               RVCP-SUMMARY: TEST PASSED - Test File "PMP_F_cfg_wr-00.S"
 priv/PMP/PMP_Sm_all_entries_check-00.log                   RVCP-SUMMARY: TEST PASSED - Test File "PMP_Sm_all_entries_check-00.S"
 priv/PMP/PMP_Sm_cfg_A_all-00.log                           RVCP-SUMMARY: TEST PASSED - Test File "PMP_Sm_cfg_A_all-00.S"
 priv/PMP/PMP_Sm_cfg_A_all_na4-00.log                       RVCP-SUMMARY: TEST PASSED - Test File "PMP_Sm_cfg_A_all_na4-00.S"
@@ -538,7 +567,10 @@ priv/PMP/PMP_Zca_misaligned_napot-00.log                   RVCP-SUMMARY: TEST PA
 priv/PMP/PMP_Zca_misaligned_off-00.log                     RVCP-SUMMARY: TEST PASSED - Test File "PMP_Zca_misaligned_off-00.S"
 priv/PMP/PMP_Zca_misaligned_tor-00.log                     RVCP-SUMMARY: TEST PASSED - Test File "PMP_Zca_misaligned_tor-00.S"
 priv/PMP/PMP_Zca_zcb_legal_lxwr-00.log                     RVCP-SUMMARY: TEST PASSED - Test File "PMP_Zca_zcb_legal_lxwr-00.S"
+priv/PMP/PMP_Zca_zcf_legal_lxwr-00.log                     RVCP-SUMMARY: TEST PASSED - Test File "PMP_Zca_zcf_legal_lxwr-00.S"
+priv/Sm/Sm_F-00.log                                        RVCP-SUMMARY: TEST PASSED - Test File "Sm_F-00.S"
 priv/Sm/Sm_Zicntr-00.log                                   RVCP-SUMMARY: TEST PASSED - Test File "Sm_Zicntr-00.S"
+priv/Sm/Sm_Zicntr_mtime-00.log                             RVCP-SUMMARY: TEST PASSED - Test File "Sm_Zicntr_mtime-00.S"
 priv/Sm/Sm_csr_insufficient_priv-00.log                    RVCP-SUMMARY: TEST PASSED - Test File "Sm_csr_insufficient_priv-00.S"
 priv/Sm/Sm_csr_ro-00.log                                   RVCP-SUMMARY: TEST PASSED - Test File "Sm_csr_ro-00.S"
 priv/Sm/Sm_csr_ro-01.log                                   RVCP-SUMMARY: TEST PASSED - Test File "Sm_csr_ro-01.S"
@@ -567,6 +599,7 @@ priv/Sm/Sm_scsr_from_m-00.log                              RVCP-SUMMARY: TEST PA
 priv/Sm/Sm_shadow-00.log                                   RVCP-SUMMARY: TEST PASSED - Test File "Sm_shadow-00.S"
 priv/Sm/Sm_xret-00.log                                     RVCP-SUMMARY: TEST PASSED - Test File "Sm_xret-00.S"
 priv/U/U-00.log                                            RVCP-SUMMARY: TEST PASSED - Test File "U-00.S"
+priv/U/U_F-00.log                                          RVCP-SUMMARY: TEST PASSED - Test File "U_F-00.S"
 priv/U/U_Zicntr-00.log                                     RVCP-SUMMARY: TEST PASSED - Test File "U_Zicntr-00.S"
 priv/U/U_ucsr-00.log                                       RVCP-SUMMARY: TEST PASSED - Test File "U_ucsr-00.S"
 priv/U/U_ucsr-01.log                                       RVCP-SUMMARY: TEST PASSED - Test File "U_ucsr-01.S"
@@ -575,6 +608,87 @@ priv/U/U_ucsr-03.log                                       RVCP-SUMMARY: TEST PA
 priv/U/U_ucsr-04.log                                       RVCP-SUMMARY: TEST PASSED - Test File "U_ucsr-04.S"
 priv/U/U_ucsr-05.log                                       RVCP-SUMMARY: TEST PASSED - Test File "U_ucsr-05.S"
 priv/U/U_ucsr_ro-00.log                                    RVCP-SUMMARY: TEST PASSED - Test File "U_ucsr_ro-00.S"
+priv/ZicsrF/ZicsrF-00.log                                  RVCP-SUMMARY: TEST PASSED - Test File "ZicsrF-00.S"
+rv32i/F/F-fadd.s-00.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fadd.s-00.S"
+rv32i/F/F-fadd.s-01.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fadd.s-01.S"
+rv32i/F/F-fadd.s-02.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fadd.s-02.S"
+rv32i/F/F-fadd.s-03.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fadd.s-03.S"
+rv32i/F/F-fadd.s-04.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fadd.s-04.S"
+rv32i/F/F-fclass.s-00.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fclass.s-00.S"
+rv32i/F/F-fcvt.s.w-00.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fcvt.s.w-00.S"
+rv32i/F/F-fcvt.s.wu-00.log                                 RVCP-SUMMARY: TEST PASSED - Test File "F-fcvt.s.wu-00.S"
+rv32i/F/F-fcvt.w.s-00.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fcvt.w.s-00.S"
+rv32i/F/F-fcvt.wu.s-00.log                                 RVCP-SUMMARY: TEST PASSED - Test File "F-fcvt.wu.s-00.S"
+rv32i/F/F-fdiv.s-00.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fdiv.s-00.S"
+rv32i/F/F-fdiv.s-01.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fdiv.s-01.S"
+rv32i/F/F-fdiv.s-02.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fdiv.s-02.S"
+rv32i/F/F-fdiv.s-03.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fdiv.s-03.S"
+rv32i/F/F-fdiv.s-04.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fdiv.s-04.S"
+rv32i/F/F-feq.s-00.log                                     RVCP-SUMMARY: TEST PASSED - Test File "F-feq.s-00.S"
+rv32i/F/F-fle.s-00.log                                     RVCP-SUMMARY: TEST PASSED - Test File "F-fle.s-00.S"
+rv32i/F/F-flt.s-00.log                                     RVCP-SUMMARY: TEST PASSED - Test File "F-flt.s-00.S"
+rv32i/F/F-flw-00.log                                       RVCP-SUMMARY: TEST PASSED - Test File "F-flw-00.S"
+rv32i/F/F-fmadd.s-00.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmadd.s-00.S"
+rv32i/F/F-fmadd.s-01.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmadd.s-01.S"
+rv32i/F/F-fmadd.s-02.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmadd.s-02.S"
+rv32i/F/F-fmadd.s-03.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmadd.s-03.S"
+rv32i/F/F-fmadd.s-04.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmadd.s-04.S"
+rv32i/F/F-fmadd.s-05.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmadd.s-05.S"
+rv32i/F/F-fmadd.s-06.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmadd.s-06.S"
+rv32i/F/F-fmadd.s-07.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmadd.s-07.S"
+rv32i/F/F-fmadd.s-08.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmadd.s-08.S"
+rv32i/F/F-fmadd.s-09.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmadd.s-09.S"
+rv32i/F/F-fmax.s-00.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fmax.s-00.S"
+rv32i/F/F-fmax.s-01.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fmax.s-01.S"
+rv32i/F/F-fmin.s-00.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fmin.s-00.S"
+rv32i/F/F-fmin.s-01.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fmin.s-01.S"
+rv32i/F/F-fmsub.s-00.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmsub.s-00.S"
+rv32i/F/F-fmsub.s-01.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmsub.s-01.S"
+rv32i/F/F-fmsub.s-02.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmsub.s-02.S"
+rv32i/F/F-fmsub.s-03.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmsub.s-03.S"
+rv32i/F/F-fmsub.s-04.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmsub.s-04.S"
+rv32i/F/F-fmsub.s-05.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmsub.s-05.S"
+rv32i/F/F-fmsub.s-06.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmsub.s-06.S"
+rv32i/F/F-fmsub.s-07.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmsub.s-07.S"
+rv32i/F/F-fmsub.s-08.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmsub.s-08.S"
+rv32i/F/F-fmsub.s-09.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmsub.s-09.S"
+rv32i/F/F-fmul.s-00.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fmul.s-00.S"
+rv32i/F/F-fmul.s-01.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fmul.s-01.S"
+rv32i/F/F-fmul.s-02.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fmul.s-02.S"
+rv32i/F/F-fmul.s-03.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fmul.s-03.S"
+rv32i/F/F-fmul.s-04.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fmul.s-04.S"
+rv32i/F/F-fmv.w.x-00.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmv.w.x-00.S"
+rv32i/F/F-fmv.x.w-00.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fmv.x.w-00.S"
+rv32i/F/F-fnmadd.s-00.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmadd.s-00.S"
+rv32i/F/F-fnmadd.s-01.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmadd.s-01.S"
+rv32i/F/F-fnmadd.s-02.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmadd.s-02.S"
+rv32i/F/F-fnmadd.s-03.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmadd.s-03.S"
+rv32i/F/F-fnmadd.s-04.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmadd.s-04.S"
+rv32i/F/F-fnmadd.s-05.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmadd.s-05.S"
+rv32i/F/F-fnmadd.s-06.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmadd.s-06.S"
+rv32i/F/F-fnmadd.s-07.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmadd.s-07.S"
+rv32i/F/F-fnmadd.s-08.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmadd.s-08.S"
+rv32i/F/F-fnmadd.s-09.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmadd.s-09.S"
+rv32i/F/F-fnmsub.s-00.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmsub.s-00.S"
+rv32i/F/F-fnmsub.s-01.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmsub.s-01.S"
+rv32i/F/F-fnmsub.s-02.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmsub.s-02.S"
+rv32i/F/F-fnmsub.s-03.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmsub.s-03.S"
+rv32i/F/F-fnmsub.s-04.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmsub.s-04.S"
+rv32i/F/F-fnmsub.s-05.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmsub.s-05.S"
+rv32i/F/F-fnmsub.s-06.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmsub.s-06.S"
+rv32i/F/F-fnmsub.s-07.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmsub.s-07.S"
+rv32i/F/F-fnmsub.s-08.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmsub.s-08.S"
+rv32i/F/F-fnmsub.s-09.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fnmsub.s-09.S"
+rv32i/F/F-fsgnj.s-00.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fsgnj.s-00.S"
+rv32i/F/F-fsgnjn.s-00.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fsgnjn.s-00.S"
+rv32i/F/F-fsgnjx.s-00.log                                  RVCP-SUMMARY: TEST PASSED - Test File "F-fsgnjx.s-00.S"
+rv32i/F/F-fsqrt.s-00.log                                   RVCP-SUMMARY: TEST PASSED - Test File "F-fsqrt.s-00.S"
+rv32i/F/F-fsub.s-00.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fsub.s-00.S"
+rv32i/F/F-fsub.s-01.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fsub.s-01.S"
+rv32i/F/F-fsub.s-02.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fsub.s-02.S"
+rv32i/F/F-fsub.s-03.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fsub.s-03.S"
+rv32i/F/F-fsub.s-04.log                                    RVCP-SUMMARY: TEST PASSED - Test File "F-fsub.s-04.S"
+rv32i/F/F-fsw-00.log                                       RVCP-SUMMARY: TEST PASSED - Test File "F-fsw-00.S"
 rv32i/I/I-add-00.log                                       RVCP-SUMMARY: TEST PASSED - Test File "I-add-00.S"
 rv32i/I/I-addi-00.log                                      RVCP-SUMMARY: TEST PASSED - Test File "I-addi-00.S"
 rv32i/I/I-and-00.log                                       RVCP-SUMMARY: TEST PASSED - Test File "I-and-00.S"
@@ -718,6 +832,10 @@ rv32i/Zcb/ZcbZbb-c.sext.b-00.log                           RVCP-SUMMARY: TEST PA
 rv32i/Zcb/ZcbZbb-c.sext.h-00.log                           RVCP-SUMMARY: TEST PASSED - Test File "ZcbZbb-c.sext.h-00.S"
 rv32i/Zcb/ZcbZbb-c.zext.h-00.log                           RVCP-SUMMARY: TEST PASSED - Test File "ZcbZbb-c.zext.h-00.S"
 rv32i/Zcb/ZcbZmmul-c.mul-00.log                            RVCP-SUMMARY: TEST PASSED - Test File "ZcbZmmul-c.mul-00.S"
+rv32i/Zcf/Zcf-c.flw-00.log                                 RVCP-SUMMARY: TEST PASSED - Test File "Zcf-c.flw-00.S"
+rv32i/Zcf/Zcf-c.flwsp-00.log                               RVCP-SUMMARY: TEST PASSED - Test File "Zcf-c.flwsp-00.S"
+rv32i/Zcf/Zcf-c.fsw-00.log                                 RVCP-SUMMARY: TEST PASSED - Test File "Zcf-c.fsw-00.S"
+rv32i/Zcf/Zcf-c.fswsp-00.log                               RVCP-SUMMARY: TEST PASSED - Test File "Zcf-c.fswsp-00.S"
 rv32i/Zcmop/Zcmop-c.mop.1-00.log                           RVCP-SUMMARY: TEST PASSED - Test File "Zcmop-c.mop.1-00.S"
 rv32i/Zcmop/Zcmop-c.mop.11-00.log                          RVCP-SUMMARY: TEST PASSED - Test File "Zcmop-c.mop.11-00.S"
 rv32i/Zcmop/Zcmop-c.mop.13-00.log                          RVCP-SUMMARY: TEST PASSED - Test File "Zcmop-c.mop.13-00.S"

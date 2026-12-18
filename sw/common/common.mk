@@ -148,11 +148,8 @@ ifeq ($(PLATFORM),windows)
 endif
 
 # Compiler & linker flags
-CC_FLAGS  = -march=$(MARCH) -mabi=$(MABI) $(EFFORT) -Wall -Wextra -ffunction-sections -fdata-sections
-CC_FLAGS += -mno-fdiv -mstrict-align -mbranch-cost=10 -ffp-contract=off -g
-CC_FLAGS += $(USER_FLAGS)
-LD_LIBS   = -lm -lc -lgcc -nostartfiles -Wl,--gc-sections
-LD_LIBS  += $(USER_LIBS)
+CC_FLAGS = -march=$(MARCH) -mabi=$(MABI) $(EFFORT) -Wall -Wextra -ffunction-sections -fdata-sections -mstrict-align -mbranch-cost=10 -g $(USER_FLAGS)
+LD_LIBS  = -lm -lc -lgcc -nostartfiles -Wl,--gc-sections $(USER_LIBS)
 
 # Allow users to use tool-specific flags
 # Uses naming from https://www.gnu.org/software/make/manual/html_node/Implicit-Variables.html

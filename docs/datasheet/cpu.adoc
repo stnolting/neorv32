@@ -174,6 +174,46 @@ the package's `alu_cp_tmo_c` constant; default = 512 clock cycles).
 
 
 :sectnums:
+==== CPU Floating-Point Unit
+
+The NEORV32 floating-point unit (`neorv32_fpu*.vhd`) implements an IEEE-754-compatible single-precision
+floating-point unit for the instructions of the <<_f_isa_extension>> or <<_zfinx_isa_extension>>.
+It is implemented as multi-cycle ALLU co-processor and consists of the following units:
+
+.FPU Structure
+[cols="<6,<4"]
+[options="header",grid="rows"]
+|=======================
+| VHDL File                | Unit
+| `neorv32_fpu.vhd`        | FPU top / control
+| `neorv32_fpu_fma.vhd`    | Fused multiply-add
+| `neorv32_fpu_divsqrt.vhd`| Division/square root
+| `neorv32_fpu_f2i.vhd`    | Float-to-integer
+| `neorv32_fpu_norm.vhd`   | Normalizer
+|=======================
+
+**Fused Multiply-Add Unit**
+
+`FADD`, `FSUB`, `FMUL` and the fused instructions share a single data path that computes `(a * b) + c`.
+It contains one 24x24 multiplier (infers DSP blocks if possible), a serial alignment shifter and
+one _wide_ adder. `FADD`/`FSUB` use `b = 1.0`, `FMUL` uses `c = +/-0`. The product is _exact_ (not
+rounded before the actual addition) so only a single rounding step is required.
+
+**Division and Square Root Unit**
+
+`FDIV` and `FSQRT` share a single bit-serial restoring algorithm unit (one result bit per cycle).
+Subnormal operands are normalized by a serial left shift before the iteration. NaN, infinity and
+zero operands are not iterated but are handed over as result class. The sticky bit is derived from the
+final remainder.
+
+**Normalizer**
+
+The FMA and the division/square root units does not round their results. The normalizer unit normalizes
+the extended result, performs the rounding according to the selected rounding mode and detects
+exception flags. This unit also performs the integer-to-float conversion.
+
+
+:sectnums:
 ==== CPU Load/Store Unit
 
 The load/store unit (VHDL file `neorv32_cpu_lsu.vhd`) takes care of handling data memory accesses via load and store
@@ -523,40 +563,52 @@ package file (`neorv32_package.vhd`).
 [cols="^2,^1,^2,<8"]
 [options="header",grid="rows"]
 |=======================
-| Signal      | Width | RVFI Equivalent  | Description
-| `valid`     |     1 | `rvfi_valid`     | All others signals are valid when set; high for one cycle
+| Signal       | Width | RVFI Equivalent   | Description
+| `valid`      |     1 | `rvfi_valid`      | All others signals are valid when set; high for one cycle
+4+^| **Machine configuration**
+| `misa`       |    32 | -                 | Machine base ISA, driven by <<_misa>> CSR
+| `mxisa`      |    32 | -                 | Machine extended ISA low-word (NEORV32 specific), driven by <<_mxisa>> CSR
+| `mxisah`     |    32 | -                 | Machine extended ISA high-word (NEORV32 specific), driven by <<_mxisah>> CSR
 4+^| **Instruction Metadata**
-| `order`     |    64 | `rvfi_order`     | Instruction index (linear incrementing counter; resets to zero on overflow); bits `63:32` are hardwired to all-zero
-| `insn`      |    32 | `rvfi_insn`      | Instruction word; for compressed instructions bits `31:16` are set to zero
-| `trap`      |     1 | `rvfi_trap`      | Set if the current instruction causes a synchronous exception
-| `halt`      |     1 | `rvfi_halt`      | Set if the current instruction is last instruction before halting
-| `intr`      |     1 | `rvfi_intr`      | Set if the current instruction is the first instruction of a trap handler
-| `mode`      |     2 | `rvfi_mode`      | Current privilege level; `00` = user, `11` = machine
-| `ixl`       |     2 | `rvfi_ixl`       | Current `XLEN`; hardwired to `01` = 32-bit
-| `debug`     |     1 | -                | Set if the current instruction is executed in debug-mode
-| `compr`     |     1 | -                | Set if the current instruction is a decompressed instruction
-| `delta`     |     1 | -                | Set if the current instruction is the target of a control-flow transfer
-| `cmd32`     |    32 | -                | 32-bit instruction word; compressed instructions are shown in their decompressed 32-bit format
+| `order`      |    64 | `rvfi_order`      | Instruction index (linear incrementing counter; resets to zero on overflow); bits `63:32` are hardwired to all-zero
+| `insn`       |    32 | `rvfi_insn`       | Instruction word; for compressed instructions bits `31:16` are set to zero
+| `trap`       |     1 | `rvfi_trap`       | Set if the current instruction causes a synchronous exception
+| `halt`       |     1 | `rvfi_halt`       | Set if the current instruction is last instruction before halting
+| `intr`       |     1 | `rvfi_intr`       | Set if the current instruction is the first instruction of a trap handler
+| `mode`       |     2 | `rvfi_mode`       | Current privilege level; `00` = user, `11` = machine
+| `ixl`        |     2 | `rvfi_ixl`        | Current `XLEN`; hardwired to `01` = 32-bit
+| `debug`      |     1 | -                 | Set if the current instruction is executed in debug-mode
+| `compr`      |     1 | -                 | Set if the current instruction is a decompressed instruction
+| `delta`      |     1 | -                 | Set if the current instruction is the target of a control-flow transfer
+| `cmd32`      |    32 | -                 | 32-bit instruction word; compressed instructions are shown in their decompressed 32-bit format
 4+^| **Integer Register**
-| `rs1_addr`  |     5 | `rvfi_rs1_addr`  | register `rs1` address
-| `rs2_addr`  |     5 | `rvfi_rs2_addr`  | register `rs2` address
-| `rs1_rdata` |    32 | `rvfi_rs1_rdata` | register `rs1` read data (_before_ instruction execution)
-| `rs2_rdata` |    32 | `rvfi_rs2_rdata` | register `rs2` read data (_before_ instruction execution)
-| `rd_addr`   |     5 | `rvfi_rd_addr`   | register `rd` address; all-zero if no write
-| `rd_wdata`  |    32 | `rvfi_rd_wdata`  | register `rd` write data
+| `rs1_addr`   |     5 | `rvfi_rs1_addr`   | register `rs1` address
+| `rs2_addr`   |     5 | `rvfi_rs2_addr`   | register `rs2` address
+| `rs3_addr`   |     5 | -                 | register `rs3` address
+| `rs1_rdata`  |    32 | `rvfi_rs1_rdata`  | register `rs1` read data (_before_ instruction execution)
+| `rs2_rdata`  |    32 | `rvfi_rs2_rdata`  | register `rs2` read data (_before_ instruction execution)
+| `rs3_rdata`  |    32 | -                 | register `rs3` read data (_before_ instruction execution)
+| `rd_addr`    |     5 | `rvfi_rd_addr`    | register `rd` address; all-zero if no write
+| `rd_wdata`   |    32 | `rvfi_rd_wdata`   | register `rd` write data
+4+^| **Floating-Point Register (<<_f_isa_extension>> only)**
+| `frs1_rdata` |    32 | `rvfi_frs1_rdata` | floating-point register `frs1` read data (_before_ instruction execution)
+| `frs2_rdata` |    32 | `rvfi_frs2_rdata` | floating-point register `frs2` read data (_before_ instruction execution)
+| `frs3_rdata` |    32 | `rvfi_frs3_rdata` | floating-point register `frs3` read data (_before_ instruction execution)
+| `frd_wdata`  |    32 | `rvfi_frd_wdata`  | floating-point register `frd` write data
+| `frd_wvalid` |    1  | `rvfi_frd_wvalid` | floating-point register `frd` write enable
 4+^| **Program Counter**
-| `pc_rdata`  |    32 | `rvfi_pc_rdata`  | address of current instruction
-| `pc_wdata`  |    32 | `rvfi_pc_wdata`  | address of next address; e.g. branch destination (_after_ instruction execution)
+| `pc_rdata`   |    32 | `rvfi_pc_rdata`   | address of current instruction
+| `pc_wdata`   |    32 | `rvfi_pc_wdata`   | address of next address; e.g. branch destination (_after_ instruction execution)
 4+^| **Control and Status Register**
-| `csr_addr`  |    12 | -                | CSR access address; all-zero if no CSR access
-| `csr_rdata` |    32 | -                | CSR read data (valid if `csr_addr != 0`)
-| `csr_wdata` |    32 | -                | CSR write data
+| `csr_addr`   |    12 | -                 | CSR access address; all-zero if no CSR access
+| `csr_rdata`  |    32 | -                 | CSR read data (valid if `csr_addr != 0`)
+| `csr_wdata`  |    32 | -                 | CSR write data
 4+^| **Memory Access**
-| `mem_addr`  |    32 | `rvfi_mem_addr`  | memory access address
-| `mem_rmask` |     4 | `rvfi_mem_rmask` | memory read-mask (byte-wise read-enable; all-zero if no memory read)
-| `mem_wmask` |     4 | `rvfi_mem_wmask` | memory write-mask (byte-wise write-enable; all-zero if no memory write)
-| `mem_rdata` |    32 | `rvfi_mem_rdata` | memory read data (valid if `mem_rmask != 0`)
-| `mem_wdata` |    32 | `rvfi_mem_wdata` | memory write data (valid if `mem_wmask != 0`)
+| `mem_addr`   |    32 | `rvfi_mem_addr`   | memory access address
+| `mem_rmask`  |     4 | `rvfi_mem_rmask`  | memory read-mask (byte-wise read-enable; all-zero if no memory read)
+| `mem_wmask`  |     4 | `rvfi_mem_wmask`  | memory write-mask (byte-wise write-enable; all-zero if no memory write)
+| `mem_rdata`  |    32 | `rvfi_mem_rdata`  | memory read data (valid if `mem_rmask != 0`)
+| `mem_wdata`  |    32 | `rvfi_mem_wdata`  | memory write data (valid if `mem_wmask != 0`)
 |=======================
 
 :sectnums:
@@ -577,8 +629,9 @@ The trace log is structured line by line where each line describes an executed i
 .Exemplary cut-out from a simulation trace log (here: `neorv32_trace1.log` showing boot process of core 1 triggered by core 0)
 [%nowrap, log]
 ----
+NEORV32 trace log | mimpid 0x01130904 | misa 0x40901127 | mxisa 0xffffffdf | mxisah 0x00000007
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------
-Index        Time         Address     Instr       P  Mnemonic    Operands                Registers                                        Memory       Events
+Index        Time         Address     Instr       P  Mnemonic    Operands                Registers                                        @Memory      Events
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------
 ...
 47           181          0x00000094  0x30445073  M  csrrwi      x0, mie, 8                               x8 =0x80000000, x4 =0x80002000

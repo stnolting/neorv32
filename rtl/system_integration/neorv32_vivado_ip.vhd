@@ -41,6 +41,7 @@ entity neorv32_vivado_ip is
     -- RISC-V CPU Extensions --
     RISCV_ISA_C           : boolean                        := false;
     RISCV_ISA_E           : boolean                        := false;
+    RISCV_ISA_F           : boolean                        := false;
     RISCV_ISA_M           : boolean                        := false;
     RISCV_ISA_U           : boolean                        := false;
     RISCV_ISA_Zaamo       : boolean                        := false;
@@ -53,6 +54,7 @@ entity neorv32_vivado_ip is
     RISCV_ISA_Zbkx        : boolean                        := false;
     RISCV_ISA_Zbs         : boolean                        := false;
     RISCV_ISA_Zcb         : boolean                        := false;
+    RISCV_ISA_Zcf         : boolean                        := false;
     RISCV_ISA_Zcmop       : boolean                        := false;
     RISCV_ISA_Zfinx       : boolean                        := false;
     RISCV_ISA_Zibi        : boolean                        := false;
@@ -365,6 +367,7 @@ begin
     -- RISC-V CPU Extensions --
     RISCV_ISA_C         => RISCV_ISA_C,
     RISCV_ISA_E         => RISCV_ISA_E,
+    RISCV_ISA_F         => RISCV_ISA_F,
     RISCV_ISA_M         => RISCV_ISA_M,
     RISCV_ISA_U         => RISCV_ISA_U,
     RISCV_ISA_Zaamo     => RISCV_ISA_Zaamo,
@@ -377,6 +380,7 @@ begin
     RISCV_ISA_Zbkx      => RISCV_ISA_Zbkx,
     RISCV_ISA_Zbs       => RISCV_ISA_Zbs,
     RISCV_ISA_Zcb       => RISCV_ISA_Zcb,
+    RISCV_ISA_Zcf       => RISCV_ISA_Zcf,
     RISCV_ISA_Zcmop     => RISCV_ISA_Zcmop,
     RISCV_ISA_Zfinx     => RISCV_ISA_Zfinx,
     RISCV_ISA_Zibi      => RISCV_ISA_Zibi,

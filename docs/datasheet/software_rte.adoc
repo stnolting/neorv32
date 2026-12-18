@@ -142,9 +142,17 @@ a bus access fault exception, continuing execution will most likely fail making 
 ==== Application Context Handling
 
 Upon trap entry the RTE back ups the entire application context (i.e. all `x` general purpose registers) to the
-stack. The context is restored automatically after trap completion. The base address of the according stack frame
-is copied to the <<_mscratch>> CSR. By having this information available, the RTE provides dedicated functions
-for accessing and altering the application context:
+stack. The context is restored automatically after trap completion.
+
+.**Do not use any `F` instructions within an RTE trap handler!**
+[IMPORTANT]
+The default RTE core does not save/restore the FPU context, i.e. the `f` registers and the <<_fcsr>> CSR
+(only relevant for the <<_f_isa_extension>>). Instead, the RTE disabled the FPU by setting `FS` in <<_mstatus>>
+to "off"; the original `FS` state is saved and restored on trap exit). Hence, any FPU instruction within the
+trap handler will raise an exception.
+
+The base address of the according stack frame is copied to the <<_mscratch>> CSR. By having this information
+available, the RTE provides dedicated functions for accessing and altering the application context:
 
 .RTE Context Access Functions
 [source,c]

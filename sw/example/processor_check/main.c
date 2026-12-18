@@ -849,7 +849,7 @@ int main() {
 
   tmp_a = trap_cnt; // current number of traps
   // try executing some illegal instructions
-  asm volatile (".word 0x58007053"); // unsupported fsqrt.s x0, x0
+  asm volatile (".word 0x5a007053"); // unsupported fsqrt.d r0, r0
   asm volatile (".word 0x0e00302f"); // unsupported amoswap.D x0, x0, (x0)
   asm volatile (".word 0x30200077"); // mret with illegal opcode
   asm volatile (".word 0x3020007f"); // mret with illegal opcode

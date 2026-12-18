@@ -256,10 +256,8 @@ be altered. However, experienced users can modify them to further tune compilati
 | `-Wall`, `-Wextra`    | Enable all/extra compiler warnings.
 | `-ffunction-sections` | Put functions in independent sections. This allows a code optimization as dead code can be easily removed.
 | `-fdata-sections`     | Put data segment in independent sections. This allows a code optimization as unused data can be easily removed.
-| `-mno-fdiv`           | Use built-in software functions for floating-point divisions and square roots (since the according instructions are not supported yet).
 | `-mstrict-align`      | Unaligned memory accesses cannot be resolved by the hardware and require emulation.
 | `-mbranch-cost=10`    | Branching is expensive.
-| `-ffp-contract=off`   | Disable floating-point expression contraction (fused multiply-add/sub; not supported by the NEORV32 FPU).
 | `-g`                  | Add (simple) debug information.
 |=======================
 
@@ -465,6 +463,7 @@ The `crt0.S` start-up performs the following operations:
 2+^| install an endless loop as trap handler ("crt0 panic") to <<_mtvec>>: the core will halt if any trap occurs
 2+^| clear <<_mie>> disabling all interrupt sources
 2+^| initialize all integer register `x1..x31` (only `x1..x15` if `E` ISA extension is enabled)
+2+^| if <<_f_isa_extension>> is enabled: enable FPU, clear all `f` registers, clear <<_fcsr>>, set <<_mstatus>> `FS=initial`
 | initialize `.data` section | wait in SMP sleep mode for <<_dual_core_boot>>.
 | clear `.bss` section |
 | call constructors |
