@@ -29,7 +29,7 @@ entity neorv32_fpu_norm is
     exp_i   : in  std_ulogic_vector(9 downto 0);  -- extended exponent (signed, biased)
     man_i   : in  std_ulogic_vector(51 downto 0); -- extended mantissa
     int_i   : in  std_ulogic_vector(31 downto 0); -- integer input
-    class_i : in  std_ulogic_vector(9 downto 0);  -- input number class
+    cls_i   : in  std_ulogic_vector(9 downto 0);  -- input number class
     flags_i : in  std_ulogic_vector(4 downto 0);  -- exception flags input
     -- output --
     res_o   : out std_ulogic_vector(31 downto 0); -- result
@@ -62,7 +62,7 @@ architecture neorv32_fpu_norm_rtl of neorv32_fpu_norm is
     res_sgn : std_ulogic;
     res_exp : std_ulogic_vector(7 downto 0);
     res_man : std_ulogic_vector(22 downto 0);
-    class   : std_ulogic_vector(9 downto 0);
+    cls     : std_ulogic_vector(9 downto 0);
     flags   : std_ulogic_vector(4 downto 0);
   end record;
   signal ctrl : ctrl_t;
@@ -96,7 +96,7 @@ begin
       ctrl.res_sgn <= '0';
       ctrl.res_exp <= (others => '0');
       ctrl.res_man <= (others => '0');
-      ctrl.class   <= (others => '0');
+      ctrl.cls     <= (others => '0');
       ctrl.flags   <= (others => '0');
       sreg.upper   <= (others => '0');
       sreg.lower   <= (others => '0');
@@ -113,7 +113,7 @@ begin
           if (start_i = '1') then
             ctrl.cnt     <= exp_i;
             ctrl.res_sgn <= sign_i;
-            ctrl.class   <= class_i;
+            ctrl.cls     <= cls_i;
             ctrl.flags   <= flags_i;
             if (funct_i = '0') then -- float -> float
               sreg.upper(31 downto 3) <= (others => '0');
@@ -130,7 +130,7 @@ begin
               sreg.lower <= (others => '0');
               sreg.ext   <= (others => '0');
               if (or_reduce_f(int_i) = '0') then -- converting zero
-                ctrl.class(fp_class_pos_zero_c) <= '1';
+                ctrl.cls(fp_cls_pos_zero_c) <= '1';
                 ctrl.state <= S_FINALIZE;
               else
                 ctrl.state <= S_NORMALIZE_BUSY;
@@ -202,12 +202,12 @@ begin
         when S_FINALIZE => -- result finalization
         -- ------------------------------------------------------------
           -- generate result word (the ORDER of checks is important here!) --
-          if (ctrl.class(fp_class_snan_c) = '1') or (ctrl.class(fp_class_qnan_c) = '1') then -- sNaN / qNaN
+          if (ctrl.cls(fp_cls_snan_c) = '1') or (ctrl.cls(fp_cls_qnan_c) = '1') then -- sNaN / qNaN
             ctrl.res_sgn <= fp_single_qnan_c(31);
             ctrl.res_exp <= fp_single_qnan_c(30 downto 23);
             ctrl.res_man <= fp_single_qnan_c(22 downto 0);
-          elsif (ctrl.class(fp_class_neg_inf_c) = '1') or (ctrl.class(fp_class_pos_inf_c) = '1') then -- infinity
-            ctrl.res_sgn <= ctrl.class(fp_class_neg_inf_c);
+          elsif (ctrl.cls(fp_cls_neg_inf_c) = '1') or (ctrl.cls(fp_cls_pos_inf_c) = '1') then -- infinity
+            ctrl.res_sgn <= ctrl.cls(fp_cls_neg_inf_c);
             ctrl.res_exp <= fp_single_pos_inf_c(30 downto 23);
             ctrl.res_man <= fp_single_pos_inf_c(22 downto 0);
           elsif (ctrl.flags(fp_exc_of_c) = '1') then -- overflow
@@ -221,8 +221,8 @@ begin
               ctrl.res_exp <= fp_single_pos_inf_c(30 downto 23); -- keep original sign
               ctrl.res_man <= fp_single_pos_inf_c(22 downto 0);
             end if;
-          elsif (ctrl.class(fp_class_neg_zero_c) = '1') or (ctrl.class(fp_class_pos_zero_c) = '1') then -- zero
-            ctrl.res_sgn <= ctrl.class(fp_class_neg_zero_c);
+          elsif (ctrl.cls(fp_cls_neg_zero_c) = '1') or (ctrl.cls(fp_cls_pos_zero_c) = '1') then -- zero
+            ctrl.res_sgn <= ctrl.cls(fp_cls_neg_zero_c);
             ctrl.res_exp <= fp_single_pos_zero_c(30 downto 23);
             ctrl.res_man <= fp_single_pos_zero_c(22 downto 0);
           else -- finite result: normal number if the hidden one is set, otherwise subnormal number or zero
@@ -234,7 +234,7 @@ begin
             ctrl.res_man <= sreg.lower;
           end if;
           -- generate exception flags --
-          ctrl.flags(fp_exc_nv_c) <= ctrl.flags(fp_exc_nv_c) or ctrl.class(fp_class_snan_c); -- invalid if input is SIGNALING NaN
+          ctrl.flags(fp_exc_nv_c) <= ctrl.flags(fp_exc_nv_c) or ctrl.cls(fp_cls_snan_c); -- invalid if input is SIGNALING NaN
           -- processing done --
           done_o     <= not abort_i;
           ctrl.state <= S_IDLE;
@@ -248,9 +248,9 @@ begin
   end process;
 
   -- special case input operand --
-  special <= class_i(fp_class_snan_c)     or class_i(fp_class_qnan_c)     or
-             class_i(fp_class_neg_zero_c) or class_i(fp_class_pos_zero_c) or
-             class_i(fp_class_neg_inf_c)  or class_i(fp_class_pos_inf_c)  or
+  special <= cls_i(fp_cls_snan_c)     or cls_i(fp_cls_qnan_c)     or
+             cls_i(fp_cls_neg_zero_c) or cls_i(fp_cls_pos_zero_c) or
+             cls_i(fp_cls_neg_inf_c)  or cls_i(fp_cls_pos_inf_c)  or
              flags_i(fp_exc_nv_c);
 
   -- shift right: exponent below minimum (denormalized) or mantissa overflow (value >= 2.0) --

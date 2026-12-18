@@ -23,29 +23,29 @@ use neorv32.neorv32_package.all;
 entity neorv32_fpu_fma is
   port (
     -- control --
-    clk_i       : in  std_ulogic;                     -- global clock, rising edge
-    rstn_i      : in  std_ulogic;                     -- global reset, low-active, async
-    start_i     : in  std_ulogic;                     -- trigger operation
-    abort_i     : in  std_ulogic;                     -- abort current operation
-    rmode_i     : in  std_ulogic_vector(2 downto 0);  -- rounding mode
-    addsub_i    : in  std_ulogic;                     -- FADD/FSUB operation (b = 1.0, c = rs2)
-    fused_i     : in  std_ulogic;                     -- F[N]MADD/F[N]MSUB operation (c = rs3)
-    neg_p_i     : in  std_ulogic;                     -- negate product
-    neg_c_i     : in  std_ulogic;                     -- negate addend
+    clk_i     : in  std_ulogic;                     -- global clock, rising edge
+    rstn_i    : in  std_ulogic;                     -- global reset, low-active, async
+    start_i   : in  std_ulogic;                     -- trigger operation
+    abort_i   : in  std_ulogic;                     -- abort current operation
+    rmode_i   : in  std_ulogic_vector(2 downto 0);  -- rounding mode
+    addsub_i  : in  std_ulogic;                     -- FADD/FSUB operation (b = 1.0, c = rs2)
+    fused_i   : in  std_ulogic;                     -- F[N]MADD/F[N]MSUB operation (c = rs3)
+    neg_p_i   : in  std_ulogic;                     -- negate product
+    neg_c_i   : in  std_ulogic;                     -- negate addend
     -- input --
-    rs1_i       : in  std_ulogic_vector(31 downto 0); -- source 1
-    rs2_i       : in  std_ulogic_vector(31 downto 0); -- source 2
-    rs3_i       : in  std_ulogic_vector(31 downto 0); -- source 3
-    rs1_class_i : in  std_ulogic_vector(9 downto 0);  -- class of source 1
-    rs2_class_i : in  std_ulogic_vector(9 downto 0);  -- class of source 2
-    rs3_class_i : in  std_ulogic_vector(9 downto 0);  -- class of source 3
+    rs1_i     : in  std_ulogic_vector(31 downto 0); -- source 1
+    rs2_i     : in  std_ulogic_vector(31 downto 0); -- source 2
+    rs3_i     : in  std_ulogic_vector(31 downto 0); -- source 3
+    rs1_cls_i : in  std_ulogic_vector(9 downto 0);  -- class of source 1
+    rs2_cls_i : in  std_ulogic_vector(9 downto 0);  -- class of source 2
+    rs3_cls_i : in  std_ulogic_vector(9 downto 0);  -- class of source 3
     -- output --
-    sign_o      : out std_ulogic;                     -- result sign
-    exp_o       : out std_ulogic_vector(9 downto 0);  -- extended exponent (signed, biased)
-    man_o       : out std_ulogic_vector(51 downto 0); -- extended mantissa
-    class_o     : out std_ulogic_vector(9 downto 0);  -- result class (special cases only)
-    flags_o     : out std_ulogic_vector(4 downto 0);  -- exception flags
-    done_o      : out std_ulogic                      -- operation done
+    sign_o    : out std_ulogic;                     -- result sign
+    exp_o     : out std_ulogic_vector(9 downto 0);  -- extended exponent (signed, biased)
+    man_o     : out std_ulogic_vector(51 downto 0); -- extended mantissa
+    cls_o     : out std_ulogic_vector(9 downto 0);  -- result class (special cases only)
+    flags_o   : out std_ulogic_vector(4 downto 0);  -- exception flags
+    done_o    : out std_ulogic                      -- operation done
   );
 end entity;
 
@@ -109,9 +109,9 @@ architecture neorv32_fpu_fma_rtl of neorv32_fpu_fma is
   signal add_stage : std_ulogic_vector(51 downto 0); -- sum incl. overflow + GRS
 
   -- result --
-  signal res_sign  : std_ulogic;
-  signal res_class : std_ulogic_vector(9 downto 0);
-  signal flags     : std_ulogic_vector(4 downto 0);
+  signal res_sign : std_ulogic;
+  signal res_cls  : std_ulogic_vector(9 downto 0);
+  signal flags    : std_ulogic_vector(4 downto 0);
 
 begin
 
@@ -317,8 +317,8 @@ begin
     variable inf_v, zero_v, sinf_v, sneg_v, rdn_v  : std_ulogic;
   begin
     if (rstn_i = '0') then
-      res_class <= (others => '0');
-      flags     <= (others => '0');
+      res_cls <= (others => '0');
+      flags   <= (others => '0');
     elsif rising_edge(clk_i) then
       -- round down (towards -infinity): exact zero sum is -0 --
       if (rmode_i = "010") then
@@ -328,28 +328,28 @@ begin
       end if;
 
       -- operand A: rs1 --
-      a_zero_v := rs1_class_i(fp_class_pos_zero_c) or rs1_class_i(fp_class_neg_zero_c);
-      a_inf_v  := rs1_class_i(fp_class_pos_inf_c)  or rs1_class_i(fp_class_neg_inf_c);
-      a_snan_v := rs1_class_i(fp_class_snan_c);
-      a_qnan_v := rs1_class_i(fp_class_qnan_c);
+      a_zero_v := rs1_cls_i(fp_cls_pos_zero_c) or rs1_cls_i(fp_cls_neg_zero_c);
+      a_inf_v  := rs1_cls_i(fp_cls_pos_inf_c)  or rs1_cls_i(fp_cls_neg_inf_c);
+      a_snan_v := rs1_cls_i(fp_cls_snan_c);
+      a_qnan_v := rs1_cls_i(fp_cls_qnan_c);
 
       -- operand B: rs2 (constant 1.0 for FADD/FSUB) --
-      b_zero_v := (rs2_class_i(fp_class_pos_zero_c) or rs2_class_i(fp_class_neg_zero_c)) and (not addsub_i);
-      b_inf_v  := (rs2_class_i(fp_class_pos_inf_c)  or rs2_class_i(fp_class_neg_inf_c))  and (not addsub_i);
-      b_snan_v := rs2_class_i(fp_class_snan_c) and (not addsub_i);
-      b_qnan_v := rs2_class_i(fp_class_qnan_c) and (not addsub_i);
+      b_zero_v := (rs2_cls_i(fp_cls_pos_zero_c) or rs2_cls_i(fp_cls_neg_zero_c)) and (not addsub_i);
+      b_inf_v  := (rs2_cls_i(fp_cls_pos_inf_c)  or rs2_cls_i(fp_cls_neg_inf_c))  and (not addsub_i);
+      b_snan_v := rs2_cls_i(fp_cls_snan_c) and (not addsub_i);
+      b_qnan_v := rs2_cls_i(fp_cls_qnan_c) and (not addsub_i);
 
       -- addend C: rs3 (F[N]MADD/F[N]MSUB), rs2 (FADD/FSUB) or zero (FMUL) --
       if (fused_i = '1') then
-        c_zero_v := rs3_class_i(fp_class_pos_zero_c) or rs3_class_i(fp_class_neg_zero_c);
-        c_inf_v  := rs3_class_i(fp_class_pos_inf_c)  or rs3_class_i(fp_class_neg_inf_c);
-        c_snan_v := rs3_class_i(fp_class_snan_c);
-        c_qnan_v := rs3_class_i(fp_class_qnan_c);
+        c_zero_v := rs3_cls_i(fp_cls_pos_zero_c) or rs3_cls_i(fp_cls_neg_zero_c);
+        c_inf_v  := rs3_cls_i(fp_cls_pos_inf_c)  or rs3_cls_i(fp_cls_neg_inf_c);
+        c_snan_v := rs3_cls_i(fp_cls_snan_c);
+        c_qnan_v := rs3_cls_i(fp_cls_qnan_c);
       elsif (addsub_i = '1') then
-        c_zero_v := rs2_class_i(fp_class_pos_zero_c) or rs2_class_i(fp_class_neg_zero_c);
-        c_inf_v  := rs2_class_i(fp_class_pos_inf_c)  or rs2_class_i(fp_class_neg_inf_c);
-        c_snan_v := rs2_class_i(fp_class_snan_c);
-        c_qnan_v := rs2_class_i(fp_class_qnan_c);
+        c_zero_v := rs2_cls_i(fp_cls_pos_zero_c) or rs2_cls_i(fp_cls_neg_zero_c);
+        c_inf_v  := rs2_cls_i(fp_cls_pos_inf_c)  or rs2_cls_i(fp_cls_neg_inf_c);
+        c_snan_v := rs2_cls_i(fp_cls_snan_c);
+        c_qnan_v := rs2_cls_i(fp_cls_qnan_c);
       else
         c_zero_v := '1';
         c_inf_v  := '0';
@@ -370,18 +370,18 @@ begin
       sinf_v := (sign_p and p_inf_v) or ((not p_inf_v) and sign_ad); -- sign of the infinite operand
       sneg_v := (sign_p and sign_ad) or (eff_sub and rdn_v); -- zero result: -0 if both negative or different signs and round down
 
-      res_class(fp_class_neg_inf_c)  <= inf_v  and sinf_v;
-      res_class(fp_class_pos_inf_c)  <= inf_v  and (not sinf_v);
-      res_class(fp_class_neg_zero_c) <= zero_v and sneg_v;
-      res_class(fp_class_pos_zero_c) <= zero_v and (not sneg_v);
-      res_class(fp_class_snan_c)     <= a_snan_v or b_snan_v or c_snan_v; -- any sNaN
-      res_class(fp_class_qnan_c)     <= nan_v;
+      res_cls(fp_cls_neg_inf_c)  <= inf_v  and sinf_v;
+      res_cls(fp_cls_pos_inf_c)  <= inf_v  and (not sinf_v);
+      res_cls(fp_cls_neg_zero_c) <= zero_v and sneg_v;
+      res_cls(fp_cls_pos_zero_c) <= zero_v and (not sneg_v);
+      res_cls(fp_cls_snan_c)     <= a_snan_v or b_snan_v or c_snan_v; -- any sNaN
+      res_cls(fp_cls_qnan_c)     <= nan_v;
 
       -- finite results are evaluated by the normalizer --
-      res_class(fp_class_neg_norm_c)   <= '0';
-      res_class(fp_class_pos_norm_c)   <= '0';
-      res_class(fp_class_neg_denorm_c) <= '0';
-      res_class(fp_class_pos_denorm_c) <= '0';
+      res_cls(fp_cls_neg_norm_c)   <= '0';
+      res_cls(fp_cls_pos_norm_c)   <= '0';
+      res_cls(fp_cls_neg_denorm_c) <= '0';
+      res_cls(fp_cls_pos_denorm_c) <= '0';
 
       -- exception flags (overflow/underflow/inexact are generated by the normalizer) --
       flags(fp_exc_nv_c) <= a_snan_v or b_snan_v or c_snan_v or inv_mul_v or inv_add_v;
@@ -393,7 +393,7 @@ begin
   end process;
 
   -- output --
-  class_o <= res_class;
+  cls_o   <= res_cls;
   flags_o <= flags;
 
 end architecture;

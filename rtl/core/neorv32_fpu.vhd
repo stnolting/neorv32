@@ -55,7 +55,7 @@ end entity;
 architecture neorv32_fpu_rtl of neorv32_fpu is
 
   -- core functions --
-  constant op_class_c  : std_ulogic_vector(3 downto 0) := "0000";
+  constant op_cls_c    : std_ulogic_vector(3 downto 0) := "0000";
   constant op_comp_c   : std_ulogic_vector(3 downto 0) := "0001";
   constant op_i2f_c    : std_ulogic_vector(3 downto 0) := "0010";
   constant op_f2i_c    : std_ulogic_vector(3 downto 0) := "0011";
@@ -75,7 +75,7 @@ architecture neorv32_fpu_rtl of neorv32_fpu is
 
   -- commands --
   type cmd_t is record
-    class, sgnj, comp, i2f, f2i, minmax, addsub, mul, fma, div, sqrt, mov : std_ulogic; -- one-hot
+    cls, sgnj, comp, i2f, f2i, minmax, addsub, mul, fma, div, sqrt, mov : std_ulogic; -- one-hot
     funct : std_ulogic_vector(3 downto 0);
     frm   : std_ulogic_vector(2 downto 0); -- effective rounding mode
     valid : std_ulogic;
@@ -91,13 +91,13 @@ architecture neorv32_fpu_rtl of neorv32_fpu is
   signal fwe : std_ulogic;
 
   -- operands (data + classification) --
-  type op_class_t is array (2 downto 0) of std_ulogic_vector(9 downto 0);
+  type op_cls_t is array (2 downto 0) of std_ulogic_vector(9 downto 0);
   type ops_t is record
     rs1, rs2, rs3 : std_ulogic_vector(31 downto 0);
-    rs1_class, rs2_class, rs3_class : std_ulogic_vector(9 downto 0);
+    rs1_cls, rs2_cls, rs3_cls : std_ulogic_vector(9 downto 0);
     frm : std_ulogic_vector(2 downto 0);
   end record;
-  signal op_class : op_class_t;
+  signal op_cls : op_cls_t;
   signal ops : ops_t;
 
   -- floating-point comparator --
@@ -132,7 +132,7 @@ architecture neorv32_fpu_rtl of neorv32_fpu is
     sign   : std_ulogic;
     xexp   : std_ulogic_vector(9 downto 0);
     xman   : std_ulogic_vector(51 downto 0);
-    class  : std_ulogic_vector(9 downto 0);
+    cls    : std_ulogic_vector(9 downto 0);
     flags  : std_ulogic_vector(4 downto 0);
     done   : std_ulogic;
   end record;
@@ -145,7 +145,7 @@ architecture neorv32_fpu_rtl of neorv32_fpu is
     sign  : std_ulogic;
     xexp  : std_ulogic_vector(9 downto 0);
     xman  : std_ulogic_vector(51 downto 0);
-    class : std_ulogic_vector(9 downto 0);
+    cls   : std_ulogic_vector(9 downto 0);
     flags : std_ulogic_vector(4 downto 0);
     done  : std_ulogic;
   end record;
@@ -159,7 +159,7 @@ architecture neorv32_fpu_rtl of neorv32_fpu is
     xexp      : std_ulogic_vector(9 downto 0);
     xman      : std_ulogic_vector(51 downto 0);
     result    : std_ulogic_vector(31 downto 0);
-    class     : std_ulogic_vector(9 downto 0);
+    cls       : std_ulogic_vector(9 downto 0);
     flags_in  : std_ulogic_vector(4 downto 0);
     flags_out : std_ulogic_vector(4 downto 0);
     done      : std_ulogic;
@@ -283,7 +283,7 @@ begin
 
   -- Instruction Decoding -------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  cmd.class  <= '1' when (ctrl_i.ir_opcode(6 downto 2) = "10100") and (ctrl_i.ir_funct12(11 downto 7) = "11100") and (ctrl_i.ir_funct12(4 downto 0) = "00000") and (ctrl_i.ir_funct3 = "001") else '0'; -- FCLASS
+  cmd.cls    <= '1' when (ctrl_i.ir_opcode(6 downto 2) = "10100") and (ctrl_i.ir_funct12(11 downto 7) = "11100") and (ctrl_i.ir_funct12(4 downto 0) = "00000") and (ctrl_i.ir_funct3 = "001") else '0'; -- FCLASS
   cmd.comp   <= '1' when (ctrl_i.ir_opcode(6 downto 2) = "10100") and (ctrl_i.ir_funct12(11 downto 7) = "10100") and (ctrl_i.ir_funct3(2) = '0') and (ctrl_i.ir_funct3(1 downto 0) /= "11")   else '0'; -- FEQ/FLT/FLE
   cmd.i2f    <= '1' when (ctrl_i.ir_opcode(6 downto 2) = "10100") and (ctrl_i.ir_funct12(11 downto 7) = "11010") and (ctrl_i.ir_funct12(4 downto 1) = "0000")                                 else '0'; -- FCVT.S.W[U]
   cmd.f2i    <= '1' when (ctrl_i.ir_opcode(6 downto 2) = "10100") and (ctrl_i.ir_funct12(11 downto 7) = "11000") and (ctrl_i.ir_funct12(4 downto 1) = "0000")                                 else '0'; -- FCVT.W[U].S
@@ -299,7 +299,7 @@ begin
 
   -- valid FPU operation? --
   cmd.valid <= '1' when (ctrl_i.alu_cp_fpu = '1') and (ctrl_i.ir_funct12(6 downto 5) = "00") and -- single-precision format only
-                        ((cmd.class  = '1') or (cmd.comp = '1') or (cmd.i2f = '1') or (cmd.f2i = '1') or (cmd.sgnj = '1') or (cmd.minmax = '1') or
+                        ((cmd.cls    = '1') or (cmd.comp = '1') or (cmd.i2f = '1') or (cmd.f2i = '1') or (cmd.sgnj = '1') or (cmd.minmax = '1') or
                          (cmd.addsub = '1') or (cmd.mul  = '1') or (cmd.fma = '1') or (cmd.div = '1') or (cmd.sqrt = '1') or (cmd.mov    = '1')) else '0';
 
   -- binary re-encoding --
@@ -313,7 +313,7 @@ begin
                op_f2i_c    when (cmd.f2i    = '1') else
                op_i2f_c    when (cmd.i2f    = '1') else
                op_comp_c   when (cmd.comp   = '1') else
-               op_class_c  when (cmd.class  = '1') else
+               op_cls_c    when (cmd.cls    = '1') else
                op_mov_c;
 
   -- effective rounding mode (static or dynamic) --
@@ -348,16 +348,16 @@ begin
       op_is_norm_v   := (not op_e_all_zero_v) and (not op_e_all_one_v); -- normal number
 
       -- actual attributes --
-      op_class(i)(fp_class_neg_inf_c)    <= data_v(31) and op_is_inf_v;          -- negative infinity
-      op_class(i)(fp_class_neg_norm_c)   <= data_v(31) and op_is_norm_v;         -- negative normal number
-      op_class(i)(fp_class_neg_denorm_c) <= data_v(31) and op_is_denorm_v;       -- negative subnormal number
-      op_class(i)(fp_class_neg_zero_c)   <= data_v(31) and op_is_zero_v;         -- negative zero
-      op_class(i)(fp_class_pos_zero_c)   <= (not data_v(31)) and op_is_zero_v;   -- positive zero
-      op_class(i)(fp_class_pos_denorm_c) <= (not data_v(31)) and op_is_denorm_v; -- positive subnormal number
-      op_class(i)(fp_class_pos_norm_c)   <= (not data_v(31)) and op_is_norm_v;   -- positive normal number
-      op_class(i)(fp_class_pos_inf_c)    <= (not data_v(31)) and op_is_inf_v;    -- positive infinity
-      op_class(i)(fp_class_snan_c)       <= op_is_nan_v and (not data_v(22));    -- signaling NaN
-      op_class(i)(fp_class_qnan_c)       <= op_is_nan_v and (    data_v(22));    -- quiet NaN
+      op_cls(i)(fp_cls_neg_inf_c)    <= data_v(31) and op_is_inf_v;          -- negative infinity
+      op_cls(i)(fp_cls_neg_norm_c)   <= data_v(31) and op_is_norm_v;         -- negative normal number
+      op_cls(i)(fp_cls_neg_denorm_c) <= data_v(31) and op_is_denorm_v;       -- negative subnormal number
+      op_cls(i)(fp_cls_neg_zero_c)   <= data_v(31) and op_is_zero_v;         -- negative zero
+      op_cls(i)(fp_cls_pos_zero_c)   <= (not data_v(31)) and op_is_zero_v;   -- positive zero
+      op_cls(i)(fp_cls_pos_denorm_c) <= (not data_v(31)) and op_is_denorm_v; -- positive subnormal number
+      op_cls(i)(fp_cls_pos_norm_c)   <= (not data_v(31)) and op_is_norm_v;   -- positive normal number
+      op_cls(i)(fp_cls_pos_inf_c)    <= (not data_v(31)) and op_is_inf_v;    -- positive infinity
+      op_cls(i)(fp_cls_snan_c)       <= op_is_nan_v and (not data_v(22));    -- signaling NaN
+      op_cls(i)(fp_cls_qnan_c)       <= op_is_nan_v and (    data_v(22));    -- quiet NaN
     end loop;
   end process;
 
@@ -366,20 +366,20 @@ begin
   control_engine_fsm: process(rstn_i, clk_i)
   begin
     if (rstn_i = '0') then
-      status_o      <= (others => '0');
-      busy          <= '0';
-      valid         <= '0';
-      start         <= '0';
-      ops.frm       <= (others => '0');
-      ops.rs1       <= (others => '0');
-      ops.rs1_class <= (others => '0');
-      ops.rs2       <= (others => '0');
-      ops.rs2_class <= (others => '0');
-      ops.rs3       <= (others => '0');
-      ops.rs3_class <= (others => '0');
-      funct         <= (others => '0');
-      equal         <= '0';
-      less          <= '0';
+      status_o    <= (others => '0');
+      busy        <= '0';
+      valid       <= '0';
+      start       <= '0';
+      ops.frm     <= (others => '0');
+      ops.rs1     <= (others => '0');
+      ops.rs1_cls <= (others => '0');
+      ops.rs2     <= (others => '0');
+      ops.rs2_cls <= (others => '0');
+      ops.rs3     <= (others => '0');
+      ops.rs3_cls <= (others => '0');
+      funct       <= (others => '0');
+      equal       <= '0';
+      less        <= '0';
     elsif rising_edge(clk_i) then
       -- context state: make dirty if CSR write or completed operation --
       status_o <= (others => (csr_we_i or valid or fwe));
@@ -389,14 +389,14 @@ begin
       if (busy = '0') then -- waiting for operation trigger
         if (cmd.valid = '1') then
           -- operands --
-          ops.frm       <= cmd.frm;
-          ops.rs1       <= op_rs1;
-          ops.rs1_class <= op_class(0);
-          ops.rs2       <= op_rs2;
-          ops.rs2_class <= op_class(1);
-          ops.rs3       <= op_rs3;
-          ops.rs3_class <= op_class(2);
-          funct         <= cmd.funct;
+          ops.frm     <= cmd.frm;
+          ops.rs1     <= op_rs1;
+          ops.rs1_cls <= op_cls(0);
+          ops.rs2     <= op_rs2;
+          ops.rs2_cls <= op_cls(1);
+          ops.rs3     <= op_rs3;
+          ops.rs3_cls <= op_cls(2);
+          funct       <= cmd.funct;
           -- comparator --
           if (op_rs1 = op_rs2) then
             equal <= '1';
@@ -417,7 +417,7 @@ begin
             busy  <= '1';
           end if;
         end if;
-      else -- operation in progress (multi-cycle)
+      else -- operation in progress
         if (ctrl_i.cpu_trap = '1') then -- abort if trap
           busy <= '0';
         elsif (fu_core_done = '1') then -- processing done
@@ -435,7 +435,7 @@ begin
   abort <= not busy;
 
   -- functional unit interface (operation-start trigger) --
-  fu_classify.start    <= start and cmd.class;
+  fu_classify.start    <= start and cmd.cls;
   fu_compare.start     <= start and cmd.comp;
   fu_sign_inject.start <= start and cmd.sgnj;
   fu_min_max.start     <= start and cmd.minmax;
@@ -455,7 +455,7 @@ begin
   -- -------------------------------------------------------------------------------------------
   fu_classify.flags                <= (others => '0'); -- does not generate flags at all
   fu_classify.result(31 downto 10) <= (others => '0');
-  fu_classify.result(9 downto 0)   <= ops.rs1_class;
+  fu_classify.result(9 downto 0)   <= ops.rs1_cls;
   fu_classify.done                 <= fu_classify.start;
 
   -- Comparator -----------------------------------------------------------------------------
@@ -469,7 +469,7 @@ begin
       comp_less_ff    <= '0';
       fu_compare.done <= '0';
     elsif rising_edge(clk_i) then
-      zero_v := (ops.rs1_class(fp_class_pos_zero_c) or ops.rs1_class(fp_class_neg_zero_c)) and (ops.rs2_class(fp_class_pos_zero_c) or ops.rs2_class(fp_class_neg_zero_c));
+      zero_v := (ops.rs1_cls(fp_cls_pos_zero_c) or ops.rs1_cls(fp_cls_neg_zero_c)) and (ops.rs2_cls(fp_cls_pos_zero_c) or ops.rs2_cls(fp_cls_neg_zero_c));
 
       -- equal = identical --
       comp_equal_ff <= equal or zero_v;
@@ -498,8 +498,8 @@ begin
     variable snan_v, qnan_v : std_ulogic; -- at least one input is sNaN / qNaN
   begin
     -- check for NaN --
-    snan_v := ops.rs1_class(fp_class_snan_c) or ops.rs2_class(fp_class_snan_c);
-    qnan_v := ops.rs1_class(fp_class_qnan_c) or ops.rs2_class(fp_class_qnan_c);
+    snan_v := ops.rs1_cls(fp_cls_snan_c) or ops.rs2_cls(fp_cls_snan_c);
+    qnan_v := ops.rs1_cls(fp_cls_qnan_c) or ops.rs2_cls(fp_cls_qnan_c);
     -- condition evaluation --
     fu_compare.flags  <= (others => '0');
     fu_compare.result <= (others => '0');
@@ -530,21 +530,21 @@ begin
     variable cond_v : std_ulogic_vector(2 downto 0);
   begin
     -- comparison result - check for special cases: -0 is less than +0
-    if ((ops.rs1_class(fp_class_neg_zero_c) = '1') and (ops.rs2_class(fp_class_pos_zero_c) = '1')) then
+    if ((ops.rs1_cls(fp_cls_neg_zero_c) = '1') and (ops.rs2_cls(fp_cls_pos_zero_c) = '1')) then
       cond_v(0) := ctrl_i.ir_funct3(0);
-    elsif ((ops.rs1_class(fp_class_pos_zero_c) = '1') and (ops.rs2_class(fp_class_neg_zero_c) = '1')) then
+    elsif ((ops.rs1_cls(fp_cls_pos_zero_c) = '1') and (ops.rs2_cls(fp_cls_neg_zero_c) = '1')) then
       cond_v(0) := not ctrl_i.ir_funct3(0);
     else -- "normal" comparison
       cond_v(0) := not (comp_less_ff xor ctrl_i.ir_funct3(0)); -- min/max select
     end if;
 
     -- number NaN check --
-    cond_v(2) := ops.rs1_class(fp_class_snan_c) or ops.rs1_class(fp_class_qnan_c);
-    cond_v(1) := ops.rs2_class(fp_class_snan_c) or ops.rs2_class(fp_class_qnan_c);
+    cond_v(2) := ops.rs1_cls(fp_cls_snan_c) or ops.rs1_cls(fp_cls_qnan_c);
+    cond_v(1) := ops.rs2_cls(fp_cls_snan_c) or ops.rs2_cls(fp_cls_qnan_c);
 
     -- exceptions --
     fu_min_max.flags <= (others => '0');
-    if ((ops.rs1_class(fp_class_snan_c) or ops.rs2_class(fp_class_snan_c)) = '1') then
+    if ((ops.rs1_cls(fp_cls_snan_c) or ops.rs2_cls(fp_cls_snan_c)) = '1') then
       fu_min_max.flags(fp_exc_nv_c) <= '1'; -- if one of the operands is sNAN the compare operation must signal NV
     end if;
 
@@ -564,7 +564,7 @@ begin
     end if;
   end process;
 
-  -- Convert: Float to [unsigned] Integer ---------------------------------------------------
+  -- Convert: Float to Integer --------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   f2i_inst: entity neorv32.neorv32_fpu_f2i
   port map (
@@ -579,16 +579,16 @@ begin
     sign_i   => ops.rs1(31),           -- sign
     exp_i    => ops.rs1(30 downto 23), -- exponent
     man_i    => ops.rs1(22 downto 0),  -- mantissa
-    class_i  => ops.rs1_class,         -- operand class
+    cls_i    => ops.rs1_cls,           -- operand class
     -- output --
     result_o => fu_conv_f2i.result,    -- integer result
     flags_o  => fu_conv_f2i.flags,     -- exception flags
     done_o   => fu_conv_f2i.done       -- operation done
   );
 
-  -- Sign-Injection -------------------------------------------------------------------------
+  -- Sign-Inject ----------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  sign_injector: process(ctrl_i, ops)
+  sign_inject: process(ctrl_i, ops)
   begin
     case ctrl_i.ir_funct3(1 downto 0) is
       when "00"   => fu_sign_inject.result(31) <= ops.rs2(31); -- FSGNJ
@@ -628,29 +628,29 @@ begin
   fma_inst: entity neorv32.neorv32_fpu_fma
   port map (
     -- control --
-    clk_i       => clk_i,         -- global clock, rising edge
-    rstn_i      => rstn_i,        -- global reset, low-active, async
-    start_i     => fu_fma.start,  -- trigger operation
-    abort_i     => abort,         -- abort current operation
-    rmode_i     => ops.frm,       -- rounding mode
-    addsub_i    => fu_fma.addsub, -- FADD/FSUB operation (b = 1.0, c = rs2)
-    fused_i     => fu_fma.fused,  -- F[N]MADD/F[N]MSUB operation (c = rs3)
-    neg_p_i     => fu_fma.neg_p,  -- negate product
-    neg_c_i     => fu_fma.neg_c,  -- negate addend
+    clk_i     => clk_i,         -- global clock, rising edge
+    rstn_i    => rstn_i,        -- global reset, low-active, async
+    start_i   => fu_fma.start,  -- trigger operation
+    abort_i   => abort,         -- abort current operation
+    rmode_i   => ops.frm,       -- rounding mode
+    addsub_i  => fu_fma.addsub, -- FADD/FSUB operation (b = 1.0, c = rs2)
+    fused_i   => fu_fma.fused,  -- F[N]MADD/F[N]MSUB operation (c = rs3)
+    neg_p_i   => fu_fma.neg_p,  -- negate product
+    neg_c_i   => fu_fma.neg_c,  -- negate addend
     -- input --
-    rs1_i       => ops.rs1,       -- source 1
-    rs2_i       => ops.rs2,       -- source 2
-    rs3_i       => ops.rs3,       -- source 3
-    rs1_class_i => ops.rs1_class, -- class of source 1
-    rs2_class_i => ops.rs2_class, -- class of source 2
-    rs3_class_i => ops.rs3_class, -- class of source 3
+    rs1_i     => ops.rs1,       -- source 1
+    rs2_i     => ops.rs2,       -- source 2
+    rs3_i     => ops.rs3,       -- source 3
+    rs1_cls_i => ops.rs1_cls,   -- class of source 1
+    rs2_cls_i => ops.rs2_cls,   -- class of source 2
+    rs3_cls_i => ops.rs3_cls,   -- class of source 3
     -- output --
-    sign_o      => fu_fma.sign,   -- result sign
-    exp_o       => fu_fma.xexp,   -- extended exponent (signed, biased)
-    man_o       => fu_fma.xman,   -- extended mantissa
-    class_o     => fu_fma.class,  -- result class (special cases only)
-    flags_o     => fu_fma.flags,  -- exception flags
-    done_o      => fu_fma.done    -- operation done
+    sign_o    => fu_fma.sign,   -- result sign
+    exp_o     => fu_fma.xexp,   -- extended exponent (signed, biased)
+    man_o     => fu_fma.xman,   -- extended mantissa
+    cls_o     => fu_fma.cls,    -- result class (special cases only)
+    flags_o   => fu_fma.flags,  -- exception flags
+    done_o    => fu_fma.done    -- operation done
   );
 
   -- operation select --
@@ -664,23 +664,23 @@ begin
   divsqrt_inst: entity neorv32.neorv32_fpu_divsqrt
   port map (
     -- control --
-    clk_i       => clk_i,            -- global clock, rising edge
-    rstn_i      => rstn_i,           -- global reset, low-active, async
-    start_i     => fu_divsqrt.start, -- trigger operation
-    abort_i     => abort,            -- abort current operation
-    sqrt_i      => fu_divsqrt.sqrt,  -- operation select: 0 = FDIV, 1 = FSQRT
+    clk_i     => clk_i,            -- global clock, rising edge
+    rstn_i    => rstn_i,           -- global reset, low-active, async
+    start_i   => fu_divsqrt.start, -- trigger operation
+    abort_i   => abort,            -- abort current operation
+    sqrt_i    => fu_divsqrt.sqrt,  -- operation select: 0 = FDIV, 1 = FSQRT
     -- input --
-    rs1_i       => ops.rs1,          -- source 1 (dividend / radicand)
-    rs2_i       => ops.rs2,          -- source 2 (divisor, unused by FSQRT)
-    rs1_class_i => ops.rs1_class,    -- class of source 1
-    rs2_class_i => ops.rs2_class,    -- class of source 2
+    rs1_i     => ops.rs1,          -- source 1 (dividend / radicand)
+    rs2_i     => ops.rs2,          -- source 2 (divisor, unused by FSQRT)
+    rs1_cls_i => ops.rs1_cls,      -- class of source 1
+    rs2_cls_i => ops.rs2_cls,      -- class of source 2
     -- output --
-    sign_o      => fu_divsqrt.sign,  -- result sign
-    exp_o       => fu_divsqrt.xexp,  -- extended exponent (signed, biased)
-    man_o       => fu_divsqrt.xman,  -- extended mantissa
-    class_o     => fu_divsqrt.class, -- result class (special cases only)
-    flags_o     => fu_divsqrt.flags, -- exception flags
-    done_o      => fu_divsqrt.done   -- operation done
+    sign_o    => fu_divsqrt.sign,  -- result sign
+    exp_o     => fu_divsqrt.xexp,  -- extended exponent (signed, biased)
+    man_o     => fu_divsqrt.xman,  -- extended mantissa
+    cls_o     => fu_divsqrt.cls,   -- result class (special cases only)
+    flags_o   => fu_divsqrt.flags, -- exception flags
+    done_o    => fu_divsqrt.done   -- operation done
   );
 
   -- operation select --
@@ -700,7 +700,7 @@ begin
         fu_norm.sign     <= fu_fma.sign;
         fu_norm.xexp     <= fu_fma.xexp;
         fu_norm.xman     <= fu_fma.xman;
-        fu_norm.class    <= fu_fma.class;
+        fu_norm.cls      <= fu_fma.cls;
         fu_norm.flags_in <= fu_fma.flags;
         fu_norm.start    <= fu_fma.done;
       when op_div_c | op_sqrt_c =>
@@ -708,7 +708,7 @@ begin
         fu_norm.sign     <= fu_divsqrt.sign;
         fu_norm.xexp     <= fu_divsqrt.xexp;
         fu_norm.xman     <= fu_divsqrt.xman;
-        fu_norm.class    <= fu_divsqrt.class;
+        fu_norm.cls      <= fu_divsqrt.cls;
         fu_norm.flags_in <= fu_divsqrt.flags;
         fu_norm.start    <= fu_divsqrt.done;
       when others => -- op_i2f_c
@@ -716,7 +716,7 @@ begin
         fu_norm.sign     <= fu_conv_i2f.sign;
         fu_norm.xexp     <= "0001111111";
         fu_norm.xman     <= (others => '0'); -- don't care
-        fu_norm.class    <= (others => '0'); -- don't care
+        fu_norm.cls      <= (others => '0'); -- don't care
         fu_norm.flags_in <= (others => '0'); -- no flags yet
         fu_norm.start    <= fu_conv_i2f.done;
     end case;
@@ -737,7 +737,7 @@ begin
     exp_i   => fu_norm.xexp,       -- extended exponent (signed, biased)
     man_i   => fu_norm.xman,       -- extended mantissa
     int_i   => fu_conv_i2f.result, -- integer input
-    class_i => fu_norm.class,      -- input number class
+    cls_i   => fu_norm.cls,        -- input number class
     flags_i => fu_norm.flags_in,   -- exception flags input
     -- output --
     res_o   => fu_norm.result,     -- result
@@ -762,7 +762,7 @@ begin
               res <= op_rs1;
             end if;
             flags <= (others => '0');
-          when op_class_c =>
+          when op_cls_c =>
             res   <= fu_classify.result;
             flags <= fu_classify.flags;
           when op_comp_c =>

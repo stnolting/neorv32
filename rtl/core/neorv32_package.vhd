@@ -452,16 +452,16 @@ package neorv32_package is
   -- RISC-V Floating-Point ------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   -- number class flags --
-  constant fp_class_neg_inf_c    : natural := 0; -- negative infinity
-  constant fp_class_neg_norm_c   : natural := 1; -- negative normal number
-  constant fp_class_neg_denorm_c : natural := 2; -- negative subnormal number
-  constant fp_class_neg_zero_c   : natural := 3; -- negative zero
-  constant fp_class_pos_zero_c   : natural := 4; -- positive zero
-  constant fp_class_pos_denorm_c : natural := 5; -- positive subnormal number
-  constant fp_class_pos_norm_c   : natural := 6; -- positive normal number
-  constant fp_class_pos_inf_c    : natural := 7; -- positive infinity
-  constant fp_class_snan_c       : natural := 8; -- signaling NaN (sNaN)
-  constant fp_class_qnan_c       : natural := 9; -- quiet NaN (qNaN)
+  constant fp_cls_neg_inf_c    : natural := 0; -- negative infinity
+  constant fp_cls_neg_norm_c   : natural := 1; -- negative normal number
+  constant fp_cls_neg_denorm_c : natural := 2; -- negative subnormal number
+  constant fp_cls_neg_zero_c   : natural := 3; -- negative zero
+  constant fp_cls_pos_zero_c   : natural := 4; -- positive zero
+  constant fp_cls_pos_denorm_c : natural := 5; -- positive subnormal number
+  constant fp_cls_pos_norm_c   : natural := 6; -- positive normal number
+  constant fp_cls_pos_inf_c    : natural := 7; -- positive infinity
+  constant fp_cls_snan_c       : natural := 8; -- signaling NaN (sNaN)
+  constant fp_cls_qnan_c       : natural := 9; -- quiet NaN (qNaN)
 
   -- exception flags --
   constant fp_exc_nx_c : natural := 0; -- inexact

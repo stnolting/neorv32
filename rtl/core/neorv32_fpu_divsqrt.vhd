@@ -20,23 +20,23 @@ use neorv32.neorv32_package.all;
 entity neorv32_fpu_divsqrt is
   port (
     -- control --
-    clk_i       : in  std_ulogic;                     -- global clock, rising edge
-    rstn_i      : in  std_ulogic;                     -- global reset, low-active, async
-    start_i     : in  std_ulogic;                     -- trigger operation
-    abort_i     : in  std_ulogic;                     -- abort current operation
-    sqrt_i      : in  std_ulogic;                     -- operation select: 0 = FDIV, 1 = FSQRT
+    clk_i     : in  std_ulogic;                     -- global clock, rising edge
+    rstn_i    : in  std_ulogic;                     -- global reset, low-active, async
+    start_i   : in  std_ulogic;                     -- trigger operation
+    abort_i   : in  std_ulogic;                     -- abort current operation
+    sqrt_i    : in  std_ulogic;                     -- operation select: 0 = FDIV, 1 = FSQRT
     -- input --
-    rs1_i       : in  std_ulogic_vector(31 downto 0); -- source 1 (dividend / radicand)
-    rs2_i       : in  std_ulogic_vector(31 downto 0); -- source 2 (divisor, unused by FSQRT)
-    rs1_class_i : in  std_ulogic_vector(9 downto 0);  -- class of source 1
-    rs2_class_i : in  std_ulogic_vector(9 downto 0);  -- class of source 2
+    rs1_i     : in  std_ulogic_vector(31 downto 0); -- source 1 (dividend / radicand)
+    rs2_i     : in  std_ulogic_vector(31 downto 0); -- source 2 (divisor, unused by FSQRT)
+    rs1_cls_i : in  std_ulogic_vector(9 downto 0);  -- class of source 1
+    rs2_cls_i : in  std_ulogic_vector(9 downto 0);  -- class of source 2
     -- output --
-    sign_o      : out std_ulogic;                     -- result sign
-    exp_o       : out std_ulogic_vector(9 downto 0);  -- extended exponent (signed, biased)
-    man_o       : out std_ulogic_vector(51 downto 0); -- extended mantissa
-    class_o     : out std_ulogic_vector(9 downto 0);  -- result class (special cases only)
-    flags_o     : out std_ulogic_vector(4 downto 0);  -- exception flags
-    done_o      : out std_ulogic                      -- operation done
+    sign_o    : out std_ulogic;                     -- result sign
+    exp_o     : out std_ulogic_vector(9 downto 0);  -- extended exponent (signed, biased)
+    man_o     : out std_ulogic_vector(51 downto 0); -- extended mantissa
+    cls_o     : out std_ulogic_vector(9 downto 0);  -- result class (special cases only)
+    flags_o   : out std_ulogic_vector(4 downto 0);  -- exception flags
+    done_o    : out std_ulogic                      -- operation done
   );
 end entity;
 
@@ -54,7 +54,7 @@ architecture neorv32_fpu_divsqrt_rtl of neorv32_fpu_divsqrt is
   signal diff    : std_ulogic_vector(29 downto 0); -- difference
   signal ge      : std_ulogic;                     -- minuend >= subtrahend
   signal rem_nxt : std_ulogic_vector(28 downto 0); -- new remainder
-  signal class   : std_ulogic_vector(9 downto 0);  -- result classification
+  signal cls     : std_ulogic_vector(9 downto 0);  -- result classification
   signal flags   : std_ulogic_vector(4 downto 0);  -- exception flags
 
   -- division/square root unit --
@@ -76,23 +76,23 @@ begin
 
   -- Result Class and Exceptions ------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  classify: process(rs1_i, rs2_i, rs1_class_i, rs2_class_i, sqrt_i)
+  classify: process(rs1_i, rs2_i, rs1_cls_i, rs2_cls_i, sqrt_i)
     variable a_zero_v, a_inf_v, a_snan_v, a_qnan_v, a_sgn_v : std_ulogic;
     variable b_zero_v, b_inf_v, b_snan_v, b_qnan_v, b_sgn_v : std_ulogic;
     variable inv_v, nan_v, inf_v, zero_v, dz_v, sgn_v       : std_ulogic;
   begin
     -- operand A: rs1 --
-    a_zero_v := rs1_class_i(fp_class_pos_zero_c) or rs1_class_i(fp_class_neg_zero_c);
-    a_inf_v  := rs1_class_i(fp_class_pos_inf_c)  or rs1_class_i(fp_class_neg_inf_c);
-    a_snan_v := rs1_class_i(fp_class_snan_c);
-    a_qnan_v := rs1_class_i(fp_class_qnan_c);
+    a_zero_v := rs1_cls_i(fp_cls_pos_zero_c) or rs1_cls_i(fp_cls_neg_zero_c);
+    a_inf_v  := rs1_cls_i(fp_cls_pos_inf_c)  or rs1_cls_i(fp_cls_neg_inf_c);
+    a_snan_v := rs1_cls_i(fp_cls_snan_c);
+    a_qnan_v := rs1_cls_i(fp_cls_qnan_c);
     a_sgn_v  := rs1_i(31);
 
     -- operand B: rs2 --
-    b_zero_v := (rs2_class_i(fp_class_pos_zero_c) or rs2_class_i(fp_class_neg_zero_c)) and (not sqrt_i);
-    b_inf_v  := (rs2_class_i(fp_class_pos_inf_c)  or rs2_class_i(fp_class_neg_inf_c))  and (not sqrt_i);
-    b_snan_v := rs2_class_i(fp_class_snan_c) and (not sqrt_i);
-    b_qnan_v := rs2_class_i(fp_class_qnan_c) and (not sqrt_i);
+    b_zero_v := (rs2_cls_i(fp_cls_pos_zero_c) or rs2_cls_i(fp_cls_neg_zero_c)) and (not sqrt_i);
+    b_inf_v  := (rs2_cls_i(fp_cls_pos_inf_c)  or rs2_cls_i(fp_cls_neg_inf_c))  and (not sqrt_i);
+    b_snan_v := rs2_cls_i(fp_cls_snan_c) and (not sqrt_i);
+    b_qnan_v := rs2_cls_i(fp_cls_qnan_c) and (not sqrt_i);
     b_sgn_v  := rs2_i(31) and (not sqrt_i);
 
     if (sqrt_i = '0') then -- FDIV
@@ -114,16 +114,16 @@ begin
     end if;
 
     -- class results --
-    class(fp_class_neg_inf_c)    <= inf_v  and sgn_v;
-    class(fp_class_pos_inf_c)    <= inf_v  and (not sgn_v);
-    class(fp_class_neg_zero_c)   <= zero_v and sgn_v;
-    class(fp_class_pos_zero_c)   <= zero_v and (not sgn_v);
-    class(fp_class_snan_c)       <= a_snan_v or b_snan_v; -- any input is sNaN
-    class(fp_class_qnan_c)       <= nan_v;
-    class(fp_class_neg_norm_c)   <= '0';
-    class(fp_class_pos_norm_c)   <= '0';
-    class(fp_class_neg_denorm_c) <= '0';
-    class(fp_class_pos_denorm_c) <= '0';
+    cls(fp_cls_neg_inf_c)    <= inf_v  and sgn_v;
+    cls(fp_cls_pos_inf_c)    <= inf_v  and (not sgn_v);
+    cls(fp_cls_neg_zero_c)   <= zero_v and sgn_v;
+    cls(fp_cls_pos_zero_c)   <= zero_v and (not sgn_v);
+    cls(fp_cls_snan_c)       <= a_snan_v or b_snan_v; -- any input is sNaN
+    cls(fp_cls_qnan_c)       <= nan_v;
+    cls(fp_cls_neg_norm_c)   <= '0';
+    cls(fp_cls_pos_norm_c)   <= '0';
+    cls(fp_cls_neg_denorm_c) <= '0';
+    cls(fp_cls_pos_denorm_c) <= '0';
 
     -- exception flags --
     flags(fp_exc_nv_c) <= inv_v;
@@ -166,7 +166,7 @@ begin
           dsq.exp_a <= "00" & exp_eff_f(rs1_i(30 downto 23));
           dsq.exp_b <= "00" & exp_eff_f(rs2_i(30 downto 23));
           if (start_i = '1') then
-            if (or_reduce_f(class) = '1') then -- NaN/infinity/zero: no iteration required
+            if (or_reduce_f(cls) = '1') then -- NaN/infinity/zero: no iteration required
               dsq.done  <= '1';
               dsq.state <= S_IDLE;
             else
@@ -232,7 +232,7 @@ begin
   sign_o  <= rs1_i(31) xor (rs2_i(31) and (not sqrt_i)); -- result sign of finite results (FSQRT: always positive)
   exp_o   <= dsq.exp_a;
   man_o   <= "00" & dsq.quot & '0' & replicate_f('0', 22) & or_reduce_f(dsq.rmn);
-  class_o <= class;
+  cls_o   <= cls;
   flags_o <= flags;
   done_o  <= dsq.done;
 

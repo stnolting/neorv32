@@ -28,7 +28,7 @@ entity neorv32_fpu_f2i is
     sign_i   : in  std_ulogic;                     -- sign
     exp_i    : in  std_ulogic_vector(7 downto 0);  -- exponent
     man_i    : in  std_ulogic_vector(22 downto 0); -- mantissa
-    class_i  : in  std_ulogic_vector(9 downto 0);  -- operand class
+    cls_i    : in  std_ulogic_vector(9 downto 0);  -- operand class
     -- output --
     result_o : out std_ulogic_vector(31 downto 0); -- integer result
     flags_o  : out std_ulogic_vector(4 downto 0);  -- exception flags
@@ -45,7 +45,7 @@ architecture neorv32_fpu_f2i_rtl of neorv32_fpu_f2i is
     unsign  : std_ulogic;
     cnt     : std_ulogic_vector(7 downto 0); -- iteration counter/exponent
     sign    : std_ulogic;
-    class   : std_ulogic_vector(9 downto 0);
+    cls     : std_ulogic_vector(9 downto 0);
     rounded : std_ulogic; -- output rounded
     over    : std_ulogic; -- output overflow
     under   : std_ulogic; -- output underflow
@@ -80,7 +80,7 @@ begin
       ctrl.state   <= S_IDLE;
       ctrl.cnt     <= (others => '0');
       ctrl.sign    <= '0';
-      ctrl.class   <= (others => '0');
+      ctrl.cls     <= (others => '0');
       ctrl.rounded <= '0';
       ctrl.over    <= '0';
       ctrl.under   <= '0';
@@ -110,7 +110,7 @@ begin
           if (start_i = '1') then
             ctrl.cnt   <= exp_i;
             ctrl.sign  <= sign_i;
-            ctrl.class <= class_i;
+            ctrl.cls   <= cls_i;
             sreg.mant  <= man_i;
             ctrl.state <= S_PREPARE_F2I;
             ctrl.flags <= (others => '0');
@@ -144,9 +144,9 @@ begin
           -- check terminal cases --
           if (abort_i = '1') then
             ctrl.state <= S_IDLE;
-          elsif ((ctrl.class(fp_class_neg_inf_c)  or ctrl.class(fp_class_pos_inf_c)  or
-                  ctrl.class(fp_class_neg_zero_c) or ctrl.class(fp_class_pos_zero_c) or
-                  ctrl.class(fp_class_snan_c)     or ctrl.class(fp_class_qnan_c)) = '1') then
+          elsif ((ctrl.cls(fp_cls_neg_inf_c)  or ctrl.cls(fp_cls_pos_inf_c)  or
+                  ctrl.cls(fp_cls_neg_zero_c) or ctrl.cls(fp_cls_pos_zero_c) or
+                  ctrl.cls(fp_cls_snan_c)     or ctrl.cls(fp_cls_qnan_c)) = '1') then
             ctrl.state <= S_FINALIZE;
           else
             -- Trip: If the float exponent is to large to fit in an integer we are
@@ -195,7 +195,7 @@ begin
           if (abort_i = '1') then
             ctrl.state <= S_IDLE;
           else
-            ctrl.state      <= S_FINALIZE;
+            ctrl.state <= S_FINALIZE;
           end if;
           -- If after the round we get bits in the guard band
           -- the end result will be inexact as we are truncating away information
@@ -211,16 +211,16 @@ begin
           -- "If the rounded result is not representable in the destination format, it is clipped to the nearest value and
           -- the invalid flag is set. Table 15 gives the range of valid inputs for FCVT.int.S and the behavior for invalid inputs."
           if (ctrl.unsign = '1') then -- unsigned conversion
-            if (ctrl.class(fp_class_snan_c) = '1') or (ctrl.class(fp_class_qnan_c) = '1') or (ctrl.class(fp_class_pos_inf_c) = '1') or -- NaN or +inf
+            if (ctrl.cls(fp_cls_snan_c) = '1') or (ctrl.cls(fp_cls_qnan_c) = '1') or (ctrl.cls(fp_cls_pos_inf_c) = '1') or -- NaN or +inf
                ((ctrl.sign = '0') and (ctrl.over = '1')) then -- positive out-of-range
               ctrl.result <= x"ffffffff";
               ctrl.flags(fp_exc_nv_c) <= '1'; -- as we are saturating the result is also NV but never NX
               ctrl.flags(fp_exc_nx_c) <= '0';
-            elsif (ctrl.class(fp_class_neg_inf_c) = '1') then -- -inf
+            elsif (ctrl.cls(fp_cls_neg_inf_c) = '1') then -- -inf
               ctrl.result <= x"00000000";
               ctrl.flags(fp_exc_nv_c) <= '1'; -- as we are saturating the result is also NV but never NX
               ctrl.flags(fp_exc_nx_c) <= '0';
-            elsif (ctrl.class(fp_class_neg_zero_c) = '1') or (ctrl.class(fp_class_pos_zero_c) = '1') then -- zero
+            elsif (ctrl.cls(fp_cls_neg_zero_c) = '1') or (ctrl.cls(fp_cls_pos_zero_c) = '1') then -- zero
               ctrl.result <= x"00000000";
             elsif (ctrl.under = '1') and (ctrl.tmp(0) = '0') then -- +/- underflow (includes subnormal numbers)
               ctrl.result <= x"00000000";
@@ -237,16 +237,16 @@ begin
               ctrl.result <= ctrl.tmp;
             end if;
           else -- signed conversion
-            if (ctrl.class(fp_class_snan_c) = '1') or (ctrl.class(fp_class_qnan_c) = '1') then -- NaN
+            if (ctrl.cls(fp_cls_snan_c) = '1') or (ctrl.cls(fp_cls_qnan_c) = '1') then -- NaN
               -- Split up the potential causes for +MAX to better manage flags
               ctrl.result <= x"7fffffff";
               ctrl.flags(fp_exc_nv_c) <= '1'; -- if NAN the number is not-valid but never inexact
               ctrl.flags(fp_exc_nx_c) <= '0';
-            elsif (ctrl.class(fp_class_pos_inf_c) = '1') then -- +inf
+            elsif (ctrl.cls(fp_cls_pos_inf_c) = '1') then -- +inf
               ctrl.result <= x"7fffffff";
               ctrl.flags(fp_exc_nv_c) <= '1'; -- if INF the number is not-valid but never inexact
               ctrl.flags(fp_exc_nx_c) <= '0';
-            elsif (ctrl.class(fp_class_neg_inf_c) = '1') then -- -inf
+            elsif (ctrl.cls(fp_cls_neg_inf_c) = '1') then -- -inf
               ctrl.result <= x"80000000";
               ctrl.flags(fp_exc_nv_c) <= '1';
               ctrl.flags(fp_exc_nx_c) <= '0';
@@ -258,7 +258,7 @@ begin
               ctrl.result <= x"80000000";
               ctrl.flags(fp_exc_nv_c) <= '1'; -- if we had a negative out of range we are not valid but never inexact
               ctrl.flags(fp_exc_nx_c) <= '0';
-            elsif (ctrl.class(fp_class_neg_zero_c) = '1') or (ctrl.class(fp_class_pos_zero_c) = '1') then -- zero
+            elsif (ctrl.cls(fp_cls_neg_zero_c) = '1') or (ctrl.cls(fp_cls_pos_zero_c) = '1') then -- zero
               ctrl.result <= x"00000000";
             elsif (ctrl.under = '1') and (ctrl.tmp(0) = '0') then -- underflow (includes subnormal numbers)
               -- if underflow is set the number is too small, but the rounding mode can cause the LSB to be
