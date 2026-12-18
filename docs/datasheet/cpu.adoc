@@ -174,6 +174,46 @@ the package's `alu_cp_tmo_c` constant; default = 512 clock cycles).
 
 
 :sectnums:
+==== CPU Floating-Point Unit
+
+The NEORV32 floating-point unit (`neorv32_fpu*.vhd`) implements an IEEE-754-compatible single-precision
+floating-point unit for the instructions of the <<_f_isa_extension>> or <<_zfinx_isa_extension>>.
+It is implemented as multi-cycle ALLU co-processor and consists of the following units:
+
+.FPU Structure
+[cols="<6,<4"]
+[options="header",grid="rows"]
+|=======================
+| VHDL File                | Unit
+| `neorv32_fpu.vhd`        | FPU top / control
+| `neorv32_fpu_fma.vhd`    | Fused multiply-add
+| `neorv32_fpu_divsqrt.vhd`| Division/square root
+| `neorv32_fpu_f2i.vhd`    | Float-to-integer
+| `neorv32_fpu_norm.vhd`   | Normalizer
+|=======================
+
+**Fused Multiply-Add Unit**
+
+`FADD`, `FSUB`, `FMUL` and the fused instructions share a single data path that computes `(a * b) + c`.
+It contains one 24x24 multiplier (infers DSP blocks if possible), a serial alignment shifter and
+one _wide_ adder. `FADD`/`FSUB` use `b = 1.0`, `FMUL` uses `c = +/-0`. The product is _exact_ (not
+rounded before the actual addition) so only a single rounding step is required.
+
+**Division and Square Root Unit**
+
+`FDIV` and `FSQRT` share a single bit-serial restoring algorithm unit (one result bit per cycle).
+Subnormal operands are normalized by a serial left shift before the iteration. NaN, infinity and
+zero operands are not iterated but are handed over as result class. The sticky bit is derived from the
+final remainder.
+
+**Normalizer**
+
+The FMA and the division/square root units does not round their results. The normalizer unit normalizes
+the extended result, performs the rounding according to the selected rounding mode and detects
+exception flags. This unit also performs the integer-to-float conversion.
+
+
+:sectnums:
 ==== CPU Load/Store Unit
 
 The load/store unit (VHDL file `neorv32_cpu_lsu.vhd`) takes care of handling data memory accesses via load and store
@@ -589,8 +629,9 @@ The trace log is structured line by line where each line describes an executed i
 .Exemplary cut-out from a simulation trace log (here: `neorv32_trace1.log` showing boot process of core 1 triggered by core 0)
 [%nowrap, log]
 ----
+NEORV32 trace log | mimpid 0x01130904 | misa 0x40901127 | mxisa 0xffffffdf | mxisah 0x00000007
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------
-Index        Time         Address     Instr       P  Mnemonic    Operands                Registers                                        Memory       Events
+Index        Time         Address     Instr       P  Mnemonic    Operands                Registers                                        @Memory      Events
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------
 ...
 47           181          0x00000094  0x30445073  M  csrrwi      x0, mie, 8                               x8 =0x80000000, x4 =0x80002000

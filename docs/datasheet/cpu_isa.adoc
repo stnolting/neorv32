@@ -177,7 +177,8 @@ instead. This can decrease overall performance, but also **highly reduces the ar
 The actual execution cycles depend on the numerical magnitude of the operands and
 the ratio of their magnitudes to one another. Denormalized / subnormal numbers require
 several additional clock cycles for processing. The timing table shows the absolute min/max
-numbers; typical execution cycles are much closer to the min value.
+numbers; typical execution cycles are much closer to the min value; processing denormalized
+numbers move processing time closer to the max value.
 
 .Instructions and Timing (min/max worst/best case numbers)
 [cols="<3,<5,<3"]
