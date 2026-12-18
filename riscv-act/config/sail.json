@@ -237,7 +237,7 @@
       // - "ExtContext_FourState" allows all values {Off, Initial, Clean, Dirty}.
       // - "ExtContext_TwoState" allows {Off, Dirty}, and writes of Initial and Clean get written as Dirty.
       // - "ExtContext_Off" allows only {Off}.  This makes the field read-only zero.
-      "fs_legal_states": "ExtContext_Off",
+      "fs_legal_states": "ExtContext_FourState",
       "vs_legal_states": "ExtContext_Off"
     },
     "envcfg": {
@@ -487,7 +487,7 @@
   "platform": {
     "vendorid": 0,
     "archid": 19,
-    "impid": 18024707,
+    "impid": 18024708,
     "hartid": 0,
     // Cache block size, specified as a power of 2.
     "cache_block_size_exp": 6,
@@ -584,9 +584,18 @@
       "mutable_misa": false
     },
     "F": {
-      "supported": false,
+      "supported": true,
       "mutable_misa": false,
-      "fflags_dirty_policy": "Fflags_Dirty_Precise"
+      // When to set mstatus[FS] and mstatus[SD] to 1, as a result of fflags
+      // being set. There are three options:
+      //
+      // - Fflags_Dirty_Precise: Only set FS/SD when absolutely required, because
+      //                         fflags has actually changed value.
+      // - Fflags_Dirty_Flag: Set FS/SD when the instruction sets a flag, even
+      //                      if that flag is already set.
+      // - Fflags_Dirty_Instruction: Set FS/SD when we execute an instruction that
+      //                             might set a flag, even if it actually doesn't.
+      "fflags_dirty_policy": "Fflags_Dirty_Instruction"
     },
     "D": {
       "mutable_misa": false,
@@ -811,7 +820,7 @@
       "supported": true
     },
     "Zcf": {
-      "supported": false
+      "supported": true
     },
     "Zcd": {
       "supported": false

@@ -88,6 +88,7 @@ begin
     BOOT_ADDR_CUSTOM    => mem_base_c,
     -- RISC-V CPU Extensions --
     RISCV_ISA_C         => true,
+    RISCV_ISA_F         => true,
     RISCV_ISA_M         => true,
     RISCV_ISA_U         => true,
     RISCV_ISA_Zaamo     => true,
@@ -100,6 +101,7 @@ begin
     RISCV_ISA_Zbkx      => true,
     RISCV_ISA_Zbs       => true,
     RISCV_ISA_Zcb       => true,
+    RISCV_ISA_Zcf       => true,
     RISCV_ISA_Zcmop     => true,
     RISCV_ISA_Zibi      => true,
     RISCV_ISA_Zicntr    => true,
