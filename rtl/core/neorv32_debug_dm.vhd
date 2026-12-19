@@ -610,9 +610,9 @@ begin
   -- ****************************************************************************************************************************
 
   -- authenticator module --
-  authenticator_enabled:
+  auth_enabled:
   if AUTHENTICATOR generate
-    debug_auth_inst: entity neorv32.neorv32_debug_auth
+    auth_inst: entity neorv32.neorv32_debug_auth
     port map (
       -- global control --
       clk_i    => clk_i,
@@ -629,7 +629,7 @@ begin
     );
   end generate;
 
-  authenticator_disabled:
+  auth_disabled:
   if not AUTHENTICATOR generate
     auth_busy  <= '0';
     auth_valid <= '1'; -- always authenticated

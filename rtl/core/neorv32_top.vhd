@@ -592,7 +592,7 @@ begin
   -- -------------------------------------------------------------------------------------------
   core_complex_dual:
   if num_cores_c = 2 generate
-    core_arbiter_inst: entity neorv32.neorv32_bus_switch
+    core_switch_inst: entity neorv32.neorv32_bus_switch
     generic map (
       ROUND_ROBIN_EN => true, -- fair (and lockable) scheduling
       A_READ_ONLY    => false,
@@ -620,7 +620,7 @@ begin
   -- Direct Memory Access Controller (DMA) Complex
   -- **************************************************************************************************************************
 
-  dma_complex_enabled:
+  dma_enabled:
   if IO_DMA_EN generate
 
     -- DMA Controller -------------------------------------------------------------------------
@@ -641,7 +641,7 @@ begin
 
     -- DMA Bus Switch -------------------------------------------------------------------------
     -- -------------------------------------------------------------------------------------------
-    dma_bus_switch_inst: entity neorv32.neorv32_bus_switch
+    dma_switch_inst: entity neorv32.neorv32_bus_switch
     generic map (
       ROUND_ROBIN_EN => false, -- use prioritizing arbitration
       A_READ_ONLY    => false,
@@ -660,7 +660,7 @@ begin
 
   end generate;
 
-  dma_complex_disabled:
+  dma_disabled:
   if not IO_DMA_EN generate
     iodev_rsp(IODEV_DMA) <= rsp_terminate_c;
     sys2_req             <= sys1_req;
@@ -679,7 +679,7 @@ begin
 
     -- Read-Modify-Write Controller -----------------------------------------------------------
     -- -------------------------------------------------------------------------------------------
-    bus_amo_rmw_enabled:
+    amo_rmw_enabled:
     if RISCV_ISA_Zaamo generate
       amo_rmw_inst: entity neorv32.neorv32_bus_amo_rmw
       port map (
@@ -692,7 +692,7 @@ begin
       );
     end generate;
 
-    bus_amo_rmw_disabled:
+    amo_rmw_disabled:
     if not RISCV_ISA_Zaamo generate
       amo_req  <= sys2_req;
       sys2_rsp <= amo_rsp;
@@ -700,9 +700,9 @@ begin
 
     -- Reservation-Set Controller -------------------------------------------------------------
     -- -------------------------------------------------------------------------------------------
-    bus_amo_rvs_enabled:
+    amo_rvs_enabled:
     if RISCV_ISA_Zalrsc generate
-      bus_amo_rvs_inst: entity neorv32.neorv32_bus_amo_rvs
+      amo_rvs_inst: entity neorv32.neorv32_bus_amo_rvs
       port map (
         clk_i      => clk_i,
         rstn_i     => rstn_sys,
@@ -713,7 +713,7 @@ begin
       );
     end generate;
 
-    bus_amo_rvs_disabled:
+    amo_rvs_disabled:
     if not RISCV_ISA_Zalrsc generate
       sys3_req <= amo_req;
       amo_rsp  <= sys3_rsp;
@@ -725,7 +725,7 @@ begin
   -- Address Region Gateway
   -- **************************************************************************************************************************
 
-  bus_gateway_inst: entity neorv32.neorv32_bus_gateway
+  gateway_inst: entity neorv32.neorv32_bus_gateway
   generic map (
     -- port A: internal IMEM --
     A_EN    => IMEM_EN,
@@ -920,7 +920,7 @@ begin
 
     -- IO Switch ------------------------------------------------------------------------------
     -- -------------------------------------------------------------------------------------------
-    bus_io_switch_inst: entity neorv32.neorv32_bus_io_switch
+    io_switch_inst: entity neorv32.neorv32_bus_io_switch
     generic map (
       DEV_SIZE  => io_dev_size_c,
       DEV_00_EN => bootrom_en_c,   DEV_00_BASE => base_io_bootrom_c,  DEV_00_SIZE => size_io_bootrom_c,
@@ -1572,9 +1572,9 @@ begin
 
     -- Debug Transport Module (DTM) -----------------------------------------------------------
     -- -------------------------------------------------------------------------------------------
-    ocd_dtm_internal: -- internal DTM
+    dtm_internal: -- internal DTM
     if not OCD_EXT_DTM generate
-      ocd_dtm_inst: entity neorv32.neorv32_debug_dtm
+      dtm_inst: entity neorv32.neorv32_debug_dtm
       generic map (
         IDCODE_VERSION => (others => '0'), -- yet unused
         IDCODE_PARTID  => (others => '0'), -- yet unused
@@ -1595,7 +1595,7 @@ begin
     end generate;
 
     -- external DTM --
-    ocd_dtm_external:
+    dtm_external:
     if OCD_EXT_DTM generate
       jtag_tdo_o     <= jtag_tdi_i; -- JTAG pass-through
       dmi_req.op     <= dmi_req_op_i;
@@ -1607,7 +1607,7 @@ begin
 
     -- Debug Module (DM) ----------------------------------------------------------------------
     -- -------------------------------------------------------------------------------------------
-    debug_dm_inst: entity neorv32.neorv32_debug_dm
+    dm_inst: entity neorv32.neorv32_debug_dm
     generic map (
       NUM_HARTS     => num_cores_c,
       AUTHENTICATOR => ocd_auth_en_c

@@ -247,7 +247,7 @@ begin
 
   -- Front-End (Instruction Fetch) ----------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  cpu_frontend_inst: entity neorv32.neorv32_cpu_frontend
+  frontend_inst: entity neorv32.neorv32_cpu_frontend
   generic map (
     HART_ID     => HART_ID,       -- hardware thread ID
     RISCV_C     => RISCV_ISA_C,   -- implement C ISA extension
@@ -273,7 +273,7 @@ begin
 
   -- Control Unit / Back-End (Instruction Execution) ----------------------------------------
   -- -------------------------------------------------------------------------------------------
-  cpu_control_inst: entity neorv32.neorv32_cpu_control
+  control_inst: entity neorv32.neorv32_cpu_control
   generic map (
     -- General --
     HART_ID             => HART_ID,             -- hardware thread ID
@@ -370,9 +370,9 @@ begin
 
   -- Hardware Trigger Module (Sdtrig) -------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  trigger_module_enabled:
+  hwtrig_enabled:
   if RISCV_ISA_Sdtrig and (NUM_HW_TRIGGERS > 0) generate
-    cpu_hwtrig_inst: entity neorv32.neorv32_cpu_hwtrig
+    hwtrig_inst: entity neorv32.neorv32_cpu_hwtrig
     generic map (
       NUM_TRIGGERS => NUM_HW_TRIGGERS, -- number of implemented hardware triggers
       RISCV_ISA_U  => RISCV_ISA_U      -- RISC-V user-mode available
@@ -390,7 +390,7 @@ begin
     );
   end generate;
 
-  trigger_module_disabled:
+  hwtrig_disabled:
   if (not RISCV_ISA_Sdtrig) or (NUM_HW_TRIGGERS = 0) generate
     xcsr_tm <= (others => '0');
     hwtrig  <= '0';
@@ -400,7 +400,7 @@ begin
   -- -------------------------------------------------------------------------------------------
   cnts_enabled:
   if RISCV_ISA_Zicntr or RISCV_ISA_Zihpm generate
-    cpu_counters_inst: entity neorv32.neorv32_cpu_counters
+    cnts_inst: entity neorv32.neorv32_cpu_counters
     generic map (
       ZICNTR_EN    => RISCV_ISA_Zicntr,    -- base counters
       ZIHPM_EN     => RISCV_ISA_Zihpm,     -- hardware performance monitors (HPMs)
@@ -429,7 +429,7 @@ begin
   -- Register File --------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   -- [NOTE] Use component instantiation here to allow easy replacement by external (Verilog) IP.
-  cpu_regfile_inst: neorv32_cpu_regfile -- component declaration in package file
+  regfile_inst: neorv32_cpu_regfile -- component declaration in package file
   generic map (
     AWIDTH  => rf_awidth_c,     -- address width
     DWIDTH  => 32,              -- register size
@@ -465,7 +465,7 @@ begin
 
   -- Arithmetic/Logic Unit (ALU) and ALU Co-Processors --------------------------------------
   -- -------------------------------------------------------------------------------------------
-  cpu_alu_inst: entity neorv32.neorv32_cpu_alu
+  alu_inst: entity neorv32.neorv32_cpu_alu
   generic map (
     -- RISC-V ISA Extensions --
     RISCV_ISA_F      => RISCV_ISA_F,       -- 32-bit floating-point full extension
@@ -522,7 +522,7 @@ begin
 
   -- Load/Store Unit (LSU) ------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  cpu_lsu_inst: entity neorv32.neorv32_cpu_lsu
+  lsu_inst: entity neorv32.neorv32_cpu_lsu
   generic map (
     HART_ID => HART_ID,  -- hardware thread ID
     AMO_EN  => any_amo_c -- enable atomic memory accesses
@@ -555,7 +555,7 @@ begin
   -- -------------------------------------------------------------------------------------------
   pmp_enabled:
   if RISCV_ISA_Smpmp generate
-    cpu_pmp_inst: entity neorv32.neorv32_cpu_pmp
+    pmp_inst: entity neorv32.neorv32_cpu_pmp
     generic map (
       NUM_REGIONS => PMP_NUM_REGIONS,     -- number of regions
       GRANULARITY => PMP_MIN_GRANULARITY, -- minimal region granularity in bytes
@@ -590,7 +590,7 @@ begin
   -- -------------------------------------------------------------------------------------------
   trace_enabled:
   if TRACE_PORT_EN or (TRACE_SIMLOG_EN and is_simulation_c) generate
-    cpu_trace_inst: entity neorv32.neorv32_cpu_trace
+    trace_inst: entity neorv32.neorv32_cpu_trace
     port map (
       -- global control --
       clk_i       => clk_i,         -- global clock, rising edge
@@ -623,9 +623,9 @@ begin
   trace_o <= trace when TRACE_PORT_EN else trace_port_terminate_c;
 
   -- simulation-only trace logger --
-  sim_trace_enabled:
+  simlog_enabled:
   if TRACE_SIMLOG_EN and is_simulation_c generate
-    trace_simlog_inst: entity neorv32.neorv32_cpu_trace_simlog
+    simlog_inst: entity neorv32.neorv32_cpu_trace_simlog
     generic map (
       LOG_FILE => trace_log_c
     )
