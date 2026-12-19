@@ -163,15 +163,15 @@ float subnormal_flush(float tmp) {
 
   float res = tmp;
 
-  // flush to zero if subnormal
-  if (fpclassify(tmp) == FP_SUBNORMAL) {
-    if (signbit(tmp) != 0) {
-      res = -0.0f;
-    }
-    else {
-      res = +0.0f;
-    }
-  }
+//// flush to zero if subnormal
+//if (fpclassify(tmp) == FP_SUBNORMAL) {
+//  if (signbit(tmp) != 0) {
+//    res = -0.0f;
+//  }
+//  else {
+//    res = +0.0f;
+//  }
+//}
 
   return res;
 }
