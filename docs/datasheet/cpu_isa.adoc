@@ -160,6 +160,11 @@ The "embedded" ISA extensions reduces the size of the general purpose register f
 to 16 entries to shrink hardware size. It provides the same instructions as the base `I` ISA extension.
 Due to the reduced register file size an alternate toolchain ABI (`ilp32e*`) is required.
 
+[IMPORTANT]
+If any instruction attempts to access the non-existent `x` registers (`x16`..`x31`),
+an illegal instruction exception is raised. However, this does not apply to custom
+instructions implemented within the <<_xcfu_isa_extension>>/<<_custom_functions_unit_cfu>>.
+
 
 ==== `F` ISA Extension
 
