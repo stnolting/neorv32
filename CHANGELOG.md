@@ -31,6 +31,7 @@ mimpid = 0x01040312 -> Version 01.04.03.12 -> v1.4.3.12
 
 | Date | Version | Comment | Ticket |
 |:----:|:-------:|:--------|:------:|
+| 19.12.2026 | 1.13.9.5 | :warning: rename ALU co-processor modules and instances | [#1731](https://github.com/stnolting/neorv32/pull/1731) |
 | 18.12.2026 | 1.13.9.4 | :sparkles: rework FPU to add full support of RISC-V `F`, `Zcf` and `Zfinx` ISA extensions | [#1728](https://github.com/stnolting/neorv32/pull/1728) |
 | 14.12.2026 | 1.13.9.3 | :test_tube: add initial support for RISC-V `F` ISA extension (not "official" yet) | [#1725](https://github.com/stnolting/neorv32/pull/1725) |
 | 12.12.2026 | 1.13.9.2 | :bug: fix immediate halt when single-stepping into an exception | [#1724](https://github.com/stnolting/neorv32/pull/1724) |
