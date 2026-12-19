@@ -1,5 +1,5 @@
 -- ================================================================================ --
--- NEORV32 CPU - ALU Custom (RISC-V Instructions) Functions Unit (CFU)              --
+-- NEORV32 CPU - Custom (RISC-V Instructions) Functions Unit (CFU)                  --
 -- -------------------------------------------------------------------------------- --
 -- See the CPU's data sheet for more information. Also take a look at the "software --
 -- counterpart" of this CFU example in sw/example/demo_cfu.                         --
@@ -18,7 +18,7 @@ use ieee.numeric_std.all;
 library neorv32;
 use neorv32.neorv32_package.all;
 
-entity neorv32_cpu_alu_cfu is
+entity neorv32_cpu_cfu is
   port (
     -- global control --
     clk_i    : in  std_ulogic;                     -- global clock, rising edge
@@ -36,7 +36,7 @@ entity neorv32_cpu_alu_cfu is
   );
 end entity;
 
-architecture neorv32_cpu_alu_cfu_rtl of neorv32_cpu_alu_cfu is
+architecture neorv32_cpu_cfu_rtl of neorv32_cpu_cfu is
 
   -- supported CFU opcodes --
   constant opcode_custom0_c : std_ulogic_vector(6 downto 0) := "0001011"; -- CUSTOM-0 opcode

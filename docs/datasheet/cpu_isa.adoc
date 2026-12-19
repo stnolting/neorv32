@@ -236,7 +236,7 @@ The `wfi` instruction is used to enter CPU <<_sleep_mode>>.
 ==== `M` ISA Extension
 
 Hardware-accelerated integer multiplication and division operations are available via the RISC-V `M` ISA extension.
-This ISA extension is implemented as multi-cycle ALU co-process (`rtl/core/neorv32_cpu_alu_muldiv.vhd`).
+This ISA extension is implemented as multi-cycle ALU co-process (`rtl/core/neorv32_cpu_muldiv.vhd`).
 
 .Instructions and Timing
 [cols="<2,<5,<4"]
@@ -421,7 +421,7 @@ User-level access to the counter CSRs can be constrained by the <<_mcounteren>> 
 
 The `Zicond` ISA extension adds integer conditional move primitives that allow to implement branch-less
 control flows. It is enabled by the top's <<_processor_top_entity_generics, `RISCV_ISA_Zicond`>> generic.
-This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_alu_cond.vhd`).
+This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_cond.vhd`).
 
 .Instructions and Timing
 [cols="<2,<5,<4"]
@@ -502,7 +502,7 @@ Note that this extensions requires the <<_zimop_isa_extension>> & <<_c_isa_exten
 The `Zba` sub-extension is part of the _RISC-V bit manipulation_ ISA specification (<<_b_isa_extension>>)
 and adds shifted-add / address-generation instructions. It is enabled by the top's
 <<_processor_top_entity_generics, `RISCV_ISA_Zba`>> generic. This ISA extension is implemented as multi-cycle
-ALU co-processor (`rtl/core/neorv32_cpu_alu_bitmanip.vhd`).
+ALU co-processor (`rtl/core/neorv32_cpu_bitmanip.vhd`).
 
 .Instructions and Timing
 [cols="<2,<5,<4"]
@@ -517,7 +517,7 @@ ALU co-processor (`rtl/core/neorv32_cpu_alu_bitmanip.vhd`).
 
 The `Zbb` sub-extension is part of the _RISC-V bit manipulation_ ISA specification (<<_b_isa_extension>>)
 and adds the basic bit manipulation instructions. It is enabled by the top's <<_processor_top_entity_generics, `RISCV_ISA_Zbb`>>
-generic. This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_alu_bitmanip.vhd`).
+generic. This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_bitmanip.vhd`).
 
 .Instructions and Timing
 [cols="<2,<5,<4"]
@@ -544,7 +544,7 @@ See section <<_cpu_tuning_options>> for more information.
 The `Zbc` sub-extension adds carry-less multiplication instructions. It provides the same instructions as the
 <<_zbkc_isa_extension, `Zbkc`>> ISA extension but also provides a _reversed_ instruction (`clmulr`).
 It is enabled by the top's <<_processor_top_entity_generics, `RISCV_ISA_Zbc`>> generic.
-This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_alu_bitmanip.vhd`).
+This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_bitmanip.vhd`).
 
 .Instructions and Timing
 [cols="<2,<5,<4"]
@@ -559,7 +559,7 @@ This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neo
 
 The `Zbs` sub-extension is part of the _RISC-V bit manipulation_ ISA specification (<<_b_isa_extension>>)
 and adds single-bit operations. It is enabled by the top's <<_processor_top_entity_generics, `RISCV_ISA_Zbs`>> generic.
-This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_alu_bitmanip.vhd`).
+This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_bitmanip.vhd`).
 
 .Instructions and Timing
 [cols="<2,<5,<4"]
@@ -575,7 +575,7 @@ This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neo
 The `Zbkb` sub-extension is part of the _RISC-V scalar cryptography_ ISA specification and extends the _RISC-V bit manipulation_
 ISA extension with additional instructions. It is enabled by the top's <<_processor_top_entity_generics, `RISCV_ISA_Zbkb`>> generic.
 Note that enabling this extension will also enable the `Zbb` basic bit-manipulation ISA extension (which is extended by `Zknb`).
-This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_alu_bitmanip.vhd`).
+This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_bitmanip.vhd`).
 
 .Instructions and Timing (in addition to `Zbb`)
 [cols="<2,<5,<4"]
@@ -592,7 +592,7 @@ This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neo
 
 The `Zbkc` sub-extension is part of the _RISC-V scalar cryptography_ ISA extension and adds carry-less multiplication instruction.
 ISA extension with additional instructions. It is enabled by the top's <<_processor_top_entity_generics, `RISCV_ISA_Zbkc`>> generic.
-This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_alu_bitmanip.vhd`).
+This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_bitmanip.vhd`).
 
 .Instructions and Timing
 [cols="<2,<5,<4"]
@@ -607,7 +607,7 @@ This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neo
 
 The `Zbkx` sub-extension is part of the _RISC-V scalar cryptography_ ISA specification and adds crossbar permutation instructions.
 It is enabled by the top's <<_processor_top_entity_generics, `RISCV_ISA_Zbkx`>> generic.
-This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_alu_crypto.vhd`).
+This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_crypto.vhd`).
 
 .Instructions and Timing
 [cols="<2,<5,<4"]
@@ -640,7 +640,7 @@ A processor configuration which implements `Zkn` must implement all of the above
 
 The `Zknd` sub-extension is part of the _RISC-V scalar cryptography_ ISA specification and adds NIST AES decryption instructions.
 It is enabled by the top's <<_processor_top_entity_generics, `RISCV_ISA_Zknd`>> generic.
-This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_alu_crypto.vhd`).
+This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_crypto.vhd`).
 
 .Instructions and Timing
 [cols="<2,<5,<4"]
@@ -655,7 +655,7 @@ This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neo
 
 The `Zkne` sub-extension is part of the _RISC-V scalar cryptography_ ISA specification and adds NIST AES encryption instructions.
 It is enabled by the top's <<_processor_top_entity_generics, `RISCV_ISA_Zkne`>> generic.
-This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_alu_crypto.vhd`).
+This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_crypto.vhd`).
 
 .Instructions and Timing
 [cols="<2,<5,<4"]
@@ -670,7 +670,7 @@ This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neo
 
 The `Zknh` sub-extension is part of the _RISC-V scalar cryptography_ ISA specification and adds NIST hash function instructions.
 It is enabled by the top's <<_processor_top_entity_generics, `RISCV_ISA_Zknh`>> generic.
-This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_alu_crypto.vhd`).
+This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_crypto.vhd`).
 
 .Instructions and Timing
 [cols="<2,<5,<4"]
@@ -703,7 +703,7 @@ A processor configuration which implements `Zks` must implement all of the above
 
 The `Zksed` sub-extension is part of the _RISC-V scalar cryptography_ ISA specification and adds ShangMi block cipher
 and key schedule instructions. It is enabled by the top's <<_processor_top_entity_generics, `RISCV_ISA_Zksed`>> generic.
-This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_alu_crypto.vhd`).
+This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_crypto.vhd`).
 
 .Instructions and Timing
 [cols="<2,<5,<4"]
@@ -719,7 +719,7 @@ This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neo
 
 The `Zksh` sub-extension is part of the _RISC-V scalar cryptography_ ISA specification and adds ShangMi hash function instructions.
 It is enabled by the top's <<_processor_top_entity_generics, `RISCV_ISA_Zksh`>> generic.
-This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_alu_crypto.vhd`).
+This ISA extension is implemented as multi-cycle ALU co-processor (`rtl/core/neorv32_cpu_crypto.vhd`).
 
 .Instructions and Timing
 [cols="<2,<5,<4"]

@@ -1,5 +1,5 @@
 -- ================================================================================ --
--- NEORV32 CPU - ALU Shifter (RISC-V Base ISA)                                      --
+-- NEORV32 CPU - Shifter Unit                                                       --
 -- -------------------------------------------------------------------------------- --
 -- FAST_SHIFT_EN = false -> Use bit-serial shifter architecture (small but slow)    --
 -- FAST_SHIFT_EN = true  -> Use barrel shifter architecture (large but fast)        --
@@ -18,7 +18,7 @@ use ieee.numeric_std.all;
 library neorv32;
 use neorv32.neorv32_package.all;
 
-entity neorv32_cpu_alu_shifter is
+entity neorv32_cpu_shifter is
   generic (
     FAST_SHIFT_EN : boolean -- implement fast but large barrel shifter
   );
@@ -36,7 +36,7 @@ entity neorv32_cpu_alu_shifter is
   );
 end entity;
 
-architecture neorv32_cpu_alu_shifter_rtl of neorv32_cpu_alu_shifter is
+architecture neorv32_cpu_shifter_rtl of neorv32_cpu_shifter is
 
   -- instruction decode --
   signal valid_cmd : std_ulogic;

@@ -116,9 +116,9 @@ begin
 
   -- Channel Controllers --------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  pwm_channel_gen:
+  channel_gen:
   for i in 0 to NUM_CHANNELS-1 generate
-    pwm_channel_inst: neorv32_pwm_channel
+    channel_inst: neorv32_pwm_channel
     port map (
       -- global control --
       clk_i   => clk_i,

@@ -184,20 +184,20 @@ rtl/core
 ├─ neorv32_core_complex.vhd      - CPU + caches wrapper
 ├─ neorv32_cpu.vhd               - CPU top entity
 ├─ neorv32_cpu_alu.vhd           - Arithmetic/logic unit
+├─ neorv32_cpu_bitmanip.vhd      - Bit-manipulation unit
+├─ neorv32_cpu_cfu.vhd           - Custom instructions unit
+├─ neorv32_cpu_cond.vhd          - Integer conditional unit
 ├─ neorv32_cpu_control.vhd       - CPU control, exception system and CSRs
+├─ neorv32_cpu_crypto.vhd        - Scalar cryptography unit
 ├─ neorv32_cpu_counters.vhd      - Hardware counters
-├─ neorv32_cpu_alu_bitmanip.vhd  - Bit-manipulation unit
-├─ neorv32_cpu_alu_cfu.vhd       - Custom instructions unit
-├─ neorv32_cpu_alu_cond.vhd      - Integer conditional unit
-├─ neorv32_cpu_alu_crypto.vhd    - Scalar cryptography unit
-├─ neorv32_cpu_alu_muldiv.vhd    - Integer MUL/DIV unit
-├─ neorv32_cpu_alu_shifter.vhd   - Bit-shift unit (base ISA)
 ├─ neorv32_cpu_decompressor.vhd  - Compressed instructions decoder
 ├─ neorv32_cpu_frontend.vhd      - Instruction fetch and issue
 ├─ neorv32_cpu_hwtrig.vhd        - Hardware trigger module
 ├─ neorv32_cpu_lsu.vhd           - Load/store unit
+├─ neorv32_cpu_muldiv.vhd        - Integer MUL/DIV unit
 ├─ neorv32_cpu_pmp.vhd           - Physical memory protection unit
 ├─ neorv32_cpu_regfile.vhd       - Data register file
+├─ neorv32_cpu_shifter.vhd       - Bit-shift unit (base ISA)
 ├─ neorv32_cpu_trace.vhd         - Trace generator
 ├─ neorv32_debug_auth.vhd        - On-chip debugger: authentication module
 ├─ neorv32_debug_dm.vhd          - On-chip debugger: debug module

@@ -1,5 +1,5 @@
 -- ================================================================================ --
--- NEORV32 CPU - ALU Integer Multiply/Divide Unit (RISC-V M/Zmmul ISA Extensions)   --
+-- NEORV32 CPU - Integer Multiply/Divide Unit (RISC-V M/Zmmul ISA Extensions)       --
 -- -------------------------------------------------------------------------------- --
 -- Multiplier core (signed/unsigned) uses serial add-and-shift algorithm.           --
 -- Multiplications can be mapped to DSP blocks (faster!) when FAST_MUL_EN = true.   --
@@ -20,7 +20,7 @@ use ieee.numeric_std.all;
 library neorv32;
 use neorv32.neorv32_package.all;
 
-entity neorv32_cpu_alu_muldiv is
+entity neorv32_cpu_muldiv is
   generic (
     FAST_MUL_EN   : boolean;              -- use DSPs for faster multiplication
     FAST_MUL_REGS : natural range 1 to 3; -- number of fast multiplier register stages (needs FAST_MUL_EN)
@@ -40,7 +40,7 @@ entity neorv32_cpu_alu_muldiv is
   );
 end entity;
 
-architecture neorv32_cpu_alu_muldiv_rtl of neorv32_cpu_alu_muldiv is
+architecture neorv32_cpu_muldiv_rtl of neorv32_cpu_muldiv is
 
   -- absolute value --
   function abs32_f(input: std_ulogic_vector; is_signed: std_ulogic) return std_ulogic_vector is
@@ -172,9 +172,9 @@ begin
 
   -- Multiplier Core - Full Parallel --------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  multiplier_core_parallel:
+  mul_parallel:
   if FAST_MUL_EN generate
-    multiplier_inst: entity neorv32.neorv32_prim_mul
+    mul_inst: entity neorv32.neorv32_prim_mul
     generic map (
       DWIDTH   => 32,
       NUM_REGS => FAST_MUL_REGS
@@ -193,11 +193,11 @@ begin
 
   -- Multiplier Core - Iterative ------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  multiplier_core_serial:
+  mul_serial:
   if not FAST_MUL_EN generate
 
     -- shift-and-add algorithm --
-    multiplier_core: process(clk_i)
+    mul_core: process(clk_i)
     begin
       if rising_edge(clk_i) then
         if (mul_start = '1') then -- start new multiplication
@@ -232,11 +232,11 @@ begin
 
   -- Divider Core - Iterative ---------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  divider_core_serial:
+  div_serial:
   if DIVISION_EN generate
 
     -- unsigned restoring division algorithm --
-    divider_core: process(clk_i)
+    div_core: process(clk_i)
     begin
       if rising_edge(clk_i) then
         if (div_start = '1') then -- start new division
@@ -269,7 +269,7 @@ begin
   end generate;
 
   -- no divider --
-  divider_core_serial_none:
+  div_none:
   if not DIVISION_EN generate
     div_opb  <= (others => '0');
     div_quo  <= (others => '0');
