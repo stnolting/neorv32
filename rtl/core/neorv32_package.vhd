@@ -20,7 +20,7 @@ package neorv32_package is
 
   -- Architecture Constants -----------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  constant hw_version_c  : std_ulogic_vector(31 downto 0) := x"01130904"; -- hardware version
+  constant hw_version_c  : std_ulogic_vector(31 downto 0) := x"01130905"; -- hardware version
   constant int_bus_tmo_c : natural := 16; -- internal bus timeout window; has to be a power of two
   constant alu_cp_tmo_c  : natural := 9;  -- log2 of max ALU co-processor execution cycles
 
@@ -1324,7 +1324,7 @@ package neorv32_package is
   end component;
 
   -- CPU custom functions unit (CFU) --
-  component neorv32_cpu_alu_cfu
+  component neorv32_cpu_cfu
   port (
     clk_i    : in  std_ulogic;
     rstn_i   : in  std_ulogic;

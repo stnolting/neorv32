@@ -1,5 +1,5 @@
 -- ================================================================================ --
--- NEORV32 CPU - ALU Scalar Cryptography Unit (RISC-V Zk* ISA Extensions)           --
+-- NEORV32 CPU - Scalar Cryptography Unit (RISC-V Zk* ISA Extensions)               --
 -- -------------------------------------------------------------------------------- --
 -- Supported sub-extensions:                                                        --
 -- + Zknd:  NIST suite's AES decryption                                             --
@@ -22,7 +22,7 @@ use ieee.numeric_std.all;
 library neorv32;
 use neorv32.neorv32_package.all;
 
-entity neorv32_cpu_alu_crypto is
+entity neorv32_cpu_crypto is
   generic (
     EN_ZKND  : boolean; -- enable NIST AES decryption extension
     EN_ZKNE  : boolean; -- enable NIST AES encryption extension
@@ -44,7 +44,7 @@ entity neorv32_cpu_alu_crypto is
   );
 end entity;
 
-architecture neorv32_cpu_alu_crypto_rtl of neorv32_cpu_alu_crypto is
+architecture neorv32_cpu_crypto_rtl of neorv32_cpu_crypto is
 
   -- ----------------------------------------------------------------------------------------
   -- look-up tables (ROMs)

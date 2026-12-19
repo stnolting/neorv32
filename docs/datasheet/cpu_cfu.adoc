@@ -15,7 +15,7 @@ https://stnolting.github.io/neorv32/ug/#_adding_custom_hardware_modules[Adding C
 
 .Default CFU Hardware/Software Example
 [TIP]
-The default CFU module (`rtl/core/neorv32_cpu_alu_cfu.vhd`) implements the _Extended Tiny Encryption Algorithm (XTEA)_
+The default CFU module (`rtl/core/neorv32_cpu_cfu.vhd`) implements the _Extended Tiny Encryption Algorithm (XTEA)_
 as example application. The according demo program is located in `sw/example/demo_cfu`.
 
 
@@ -151,7 +151,7 @@ bar = RISCV_INSTR_R4_TYPE(RISCV_OPCODE_OP32, 0b110, 0b00, bar, res, foo);
 :sectnums:
 ==== Custom Instructions Hardware
 
-The CFU hardware module (`rtl/core/neorv32_cpu_alu_cfu.vhd`) is tightly integrated into the CPU and coupled as ALU
+The CFU hardware module (`rtl/core/neorv32_cpu_cfu.vhd`) is tightly integrated into the CPU and coupled as ALU
 co-processor. A simple interface is used to communicate operands, operation definition and the processing result.
 
 .CFU Interface

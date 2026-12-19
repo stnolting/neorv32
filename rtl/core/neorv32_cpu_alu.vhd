@@ -162,7 +162,7 @@ begin
 
   -- ALU[I]-Opcode Co-Processor: Shifter Unit (Base ISA) ------------------------------------
   -- -------------------------------------------------------------------------------------------
-  shifter_inst: entity neorv32.neorv32_cpu_alu_shifter
+  shifter_inst: entity neorv32.neorv32_cpu_shifter
   generic map (
     FAST_SHIFT_EN => FAST_SHIFT_EN -- use barrel shifter for shift operations
   )
@@ -183,7 +183,7 @@ begin
   -- -------------------------------------------------------------------------------------------
   muldiv_enabled:
   if RISCV_ISA_M or RISCV_ISA_Zmmul generate
-    muldiv_inst: entity neorv32.neorv32_cpu_alu_muldiv
+    muldiv_inst: entity neorv32.neorv32_cpu_muldiv
     generic map (
       FAST_MUL_EN   => FAST_MUL_EN,   -- use DSPs for faster multiplication
       FAST_MUL_REGS => FAST_MUL_REGS, -- number of fast multiplier register stages
@@ -213,7 +213,7 @@ begin
   -- -------------------------------------------------------------------------------------------
   bitmanip_enabled:
   if RISCV_ISA_Zba or RISCV_ISA_Zbb or RISCV_ISA_Zbc or RISCV_ISA_Zbkb or RISCV_ISA_Zbkc or RISCV_ISA_Zbkx or RISCV_ISA_Zbs generate
-    bitmanip_inst: entity neorv32.neorv32_cpu_alu_bitmanip
+    bitmanip_inst: entity neorv32.neorv32_cpu_bitmanip
     generic map (
       FAST_SHIFT => FAST_SHIFT_EN,  -- use barrel shifter for shift operations
       ZBA        => RISCV_ISA_Zba,  -- address-generation instruction
@@ -309,7 +309,7 @@ begin
   cfu_enabled:
   if RISCV_ISA_Xcfu generate
     -- [NOTE] Use component instantiation here to allow easy replacement by external (Verilog) IP.
-    cfu_inst: neorv32_cpu_alu_cfu -- component declaration in package file
+    cfu_inst: neorv32_cpu_cfu -- component declaration in package file
     port map (
       -- global control --
       clk_i    => clk_i,             -- global clock, rising edge
@@ -367,7 +367,7 @@ begin
   -- -------------------------------------------------------------------------------------------
   cond_enabled:
   if RISCV_ISA_Zicond generate
-    cond_inst: entity neorv32.neorv32_cpu_alu_cond
+    cond_inst: entity neorv32.neorv32_cpu_cond
     port map (
       -- global control --
       clk_i   => clk_i,        -- global clock, rising edge
@@ -391,7 +391,7 @@ begin
   -- -------------------------------------------------------------------------------------------
   crypto_enabled:
   if RISCV_ISA_Zknd or RISCV_ISA_Zkne or RISCV_ISA_Zknh or RISCV_ISA_Zksed or RISCV_ISA_Zksh generate
-    crypto_inst: entity neorv32.neorv32_cpu_alu_crypto
+    crypto_inst: entity neorv32.neorv32_cpu_crypto
     generic map (
       EN_ZKND  => RISCV_ISA_Zknd,  -- NIST AES decryption extension
       EN_ZKNE  => RISCV_ISA_Zkne,  -- NIST AES encryption extension

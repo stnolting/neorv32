@@ -8,7 +8,7 @@
 // SPDX-License-Identifier: BSD-3-Clause                                            //
 // ================================================================================ //
 
-module neorv32_cpu_alu_cfu (
+module neorv32_cpu_cfu (
   // global control
   input         clk_i,    // global clock, rising edge
   input         rstn_i,   // global reset, low-active, async

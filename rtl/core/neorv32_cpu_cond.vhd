@@ -1,5 +1,5 @@
 -- ================================================================================ --
--- NEORV32 CPU - ALU Conditional Operations Unit (RISC-V Zicond ISA Extension)      --
+-- NEORV32 CPU - Conditional Operations Unit (RISC-V Zicond ISA Extension)          --
 -- -------------------------------------------------------------------------------- --
 -- The NEORV32 RISC-V Processor - https://github.com/stnolting/neorv32              --
 -- Copyright (c) NEORV32 contributors.                                              --
@@ -14,7 +14,7 @@ use ieee.std_logic_1164.all;
 library neorv32;
 use neorv32.neorv32_package.all;
 
-entity neorv32_cpu_alu_cond is
+entity neorv32_cpu_cond is
   port (
     -- global control --
     clk_i   : in  std_ulogic; -- global clock, rising edge
@@ -28,7 +28,7 @@ entity neorv32_cpu_alu_cond is
   );
 end entity;
 
-architecture neorv32_cpu_alu_cond_rtl of neorv32_cpu_alu_cond is
+architecture neorv32_cpu_cond_rtl of neorv32_cpu_cond is
 
   signal valid_cmd, condition : std_ulogic;
 

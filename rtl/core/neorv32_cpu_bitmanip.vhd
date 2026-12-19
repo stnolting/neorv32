@@ -1,5 +1,5 @@
 -- ================================================================================ --
--- NEORV32 CPU - ALU Bit-Manipulation Unit (RISC-V Zb* ISA Extensions)              --
+-- NEORV32 CPU - Bit-Manipulation Unit (RISC-V Zb* ISA Extensions)                  --
 -- -------------------------------------------------------------------------------- --
 -- Supported sub-extensions:                                                        --
 -- + Zba:  Address-generation instructions                                          --
@@ -25,7 +25,7 @@ use ieee.numeric_std.all;
 library neorv32;
 use neorv32.neorv32_package.all;
 
-entity neorv32_cpu_alu_bitmanip is
+entity neorv32_cpu_bitmanip is
   generic (
     FAST_SHIFT : boolean; -- use barrel shifter for shift operations
     ZBA        : boolean; -- address-generation instructions
@@ -52,7 +52,7 @@ entity neorv32_cpu_alu_bitmanip is
   );
 end entity;
 
-architecture neorv32_cpu_alu_bitmanip_rtl of neorv32_cpu_alu_bitmanip is
+architecture neorv32_cpu_bitmanip_rtl of neorv32_cpu_bitmanip is
 
   -- ----------------------------------------------------------------------------------------
   -- helper functions
