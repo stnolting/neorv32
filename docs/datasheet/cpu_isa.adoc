@@ -185,19 +185,19 @@ numbers move processing time closer to the max value.
 [options="header", grid="rows"]
 |=======================
 | Class | Instructions | Execution cycles
-3+^| Available in `F` and `Zfinx`
-| Add/sub          | `fadd.s` `fsub.s`               | 18..70
-| Fused operations | `f[n]madd.s` `f[n]msub.s`       | 18..70
-| Multiply         | `fmul.s`                        | 18..68
-| Division         | `fdiv.s`                        | 39..212
-| Square-root      | `fsqrt.s`                       | 39..63
-| Float-to-int     | `fcvt.w[u].s`                   | 8..43
-| Int-to-float     | `fcvt.s.w[u]`                   | 12..44
+3+^| Available in `F` and `Zfinx` ISA extensions
+| Add/sub          | `fadd.s` `fsub.s`               | 18 ... 70
+| Fused operations | `f[n]madd.s` `f[n]msub.s`       | 18 ... 70
+| Multiply         | `fmul.s`                        | 18 ... 68
+| Division         | `fdiv.s`                        | 39 ... 212
+| Square-root      | `fsqrt.s`                       | 39 ... 63
+| Float-to-int     | `fcvt.w[u].s`                   | 8 ... 43
+| Int-to-float     | `fcvt.s.w[u]`                   | 12 ... 44
 | Sign-injection   | `fsgnj.s` `fsgnjn.s` `fsgnjx.s` | 5
 | Min/max          | `fmin.s` `fmax.s`               | 6
 | Compare          | `feq.s` `flt.s` `fle.s`         | 6
 | Classify         | `fclass.s`                      | 5
-3+^| Available in `F` only
+3+^| Available in `F` ISA extension only
 | Move             | `fmv.x.w` `fmv.w.x`             | 4
 | Memory access    | `flw` `fsw`                     | 4 + `T_data_latency`
 |=======================

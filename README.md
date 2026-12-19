@@ -71,7 +71,7 @@ setup according to your needs. Note that all of the following SoC modules are en
 [`B`](https://stnolting.github.io/neorv32/#_b_isa_extension)
 [`C`](https://stnolting.github.io/neorv32/#_c_isa_extension)
 [`E`](https://stnolting.github.io/neorv32/#_e_isa_extension)
-[`F`](https://stnolting.github.io/neorv32/#_F_isa_extension)
+[`F`](https://stnolting.github.io/neorv32/#_f_isa_extension)
 [`I`](https://stnolting.github.io/neorv32/#_i_isa_extension)
 [`M`](https://stnolting.github.io/neorv32/#_m_isa_extension)
 [`U`](https://stnolting.github.io/neorv32/#_u_isa_extension)
