@@ -829,7 +829,7 @@ begin
 
   -- Illegal Instruction Check --------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  illegal_check: process(exec, csr, csr_valid, debug_ctrl)
+  inst_check: process(exec, csr, csr_valid, debug_ctrl)
   begin
     illegal_cmd <= '1'; -- default: illegal
     case exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c) is -- check entire opcode
@@ -1371,8 +1371,8 @@ begin
           when csr_mepc_c => -- machine exception program counter
             csr_rdata <= csr.mepc(31 downto 1) & '0';
           when csr_mcause_c => -- machine trap cause
-            csr_rdata(31) <= csr.mcause(5);
             csr_rdata(4 downto 0) <= csr.mcause(4 downto 0);
+            csr_rdata(31) <= csr.mcause(5);
           when csr_mtval_c => -- machine trap value
             csr_rdata <= csr.mtval;
           when csr_mip_c => -- machine interrupt pending
