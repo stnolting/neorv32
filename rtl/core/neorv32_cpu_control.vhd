@@ -174,6 +174,7 @@ architecture neorv32_cpu_control_rtl of neorv32_cpu_control is
   signal monitor_cnt  : std_ulogic_vector(alu_cp_tmo_c downto 0); -- execution monitor cycle counter
   signal csr_valid    : std_ulogic_vector(2 downto 0); -- CSR access: [2] implemented, [1] r/w access, [0] privilege
   signal illegal_cmd  : std_ulogic; -- illegal instruction check
+  signal illegal_reg  : std_ulogic; -- illegal register check
   signal cnt_event    : std_ulogic_vector(cnt_event_width_c-1 downto 0); -- counter events
   signal ebreak_exc   : std_ulogic; -- environment break exception trigger
   signal step_done    : std_ulogic; -- debug-entry due to single-step completion
@@ -829,7 +830,7 @@ begin
 
   -- Illegal Instruction Check --------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  illegal_check: process(exec, csr, csr_valid, debug_ctrl)
+  inst_check: process(exec, csr, csr_valid, debug_ctrl)
   begin
     illegal_cmd <= '1'; -- default: illegal
     case exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c) is -- check entire opcode
@@ -927,10 +928,71 @@ begin
     end case;
   end process;
 
-  -- Instruction Execution Monitor (trap if multi-cycle instruction does not complete) ------
+  -- Illegal Register Check -----------------------------------------------------------------
+  -- -------------------------------------------------------------------------------------------
+  reg_check_enabled:
+  if RISCV_ISA_E generate
+    reg_check: process(exec.ir)
+      variable xreg_v : std_ulogic_vector(3 downto 0); -- used x-registers: rs3, rs2, rs1, rd
+    begin
+      -- determine usage of x registers --
+      xreg_v := (others => '0'); -- default: no registers used
+      case exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c) is
+        when opcode_lui_c | opcode_auipc_c | opcode_jal_c => -- U/J-type
+          xreg_v := "0001";
+        when opcode_jalr_c | opcode_load_c | opcode_alui_c => -- I-type
+          xreg_v := "0011";
+        when opcode_fload_c | opcode_fstore_c =>
+          xreg_v := "0010";
+        when opcode_store_c =>
+          xreg_v := "0110";
+        when opcode_branch_c =>
+          xreg_v(1) := '1';
+          xreg_v(2) := not bool_to_ulogic_f(RISCV_ISA_Zibi and (exec.ir(instr_funct3_msb_c) = '0') and (exec.ir(instr_funct3_msb_c-1) = '1')); -- Zibi: rs2 field = imm
+        when opcode_alu_c | opcode_amo_c => -- R-type
+          xreg_v := "0111";
+        when opcode_fpu_c => -- FPU operation
+          if RISCV_ISA_Zfinx then -- all operands are x-registers
+            xreg_v := "0111";
+          elsif RISCV_ISA_F then
+            if (exec.ir(31 downto 28) = "1100") or (exec.ir(31 downto 28) = "1110") or (exec.ir(31 downto 28) = "1010") then -- fcvt.w, fmv.x, fclass, feq/flt/fle
+              xreg_v(0) := '1'; -- rd is x-register
+            end if;
+            if (exec.ir(31 downto 28) = "1101") or (exec.ir(31 downto 28) = "1111") then -- fcvt.s, fmv.w
+              xreg_v(1) := '1'; -- rs1 is x-register
+            end if;
+          end if;
+        when opcode_fmadd_c | opcode_fmsub_c | opcode_fnmadd_c | opcode_fnmsub_c => -- fused FPU operations
+          if RISCV_ISA_Zfinx then
+            xreg_v := "1111";
+          end if;
+        when opcode_system_c =>
+          xreg_v(0) := '1';
+          if RISCV_ISA_Zimop and (exec.ir(instr_funct3_msb_c downto instr_funct3_lsb_c) = funct3_zimop_c) then
+            xreg_v(1) := '1';
+            xreg_v(2) := exec.ir(25); -- mop.rr uses rs2
+          else -- CSR: rs1 is a register for csrrw/s/c, uimm for csrrwi/si/ci (and unused for env)
+            xreg_v(1) := not exec.ir(instr_funct3_msb_c);
+          end if;
+        when others => null;
+      end case;
+      -- any access above x15? --
+      illegal_reg <= (xreg_v(3) and exec.ir(instr_rs3_msb_c)) or -- rs3
+                     (xreg_v(2) and exec.ir(instr_rs2_msb_c)) or -- rs2
+                     (xreg_v(1) and exec.ir(instr_rs1_msb_c)) or -- rs1
+                     (xreg_v(0) and exec.ir(instr_rd_msb_c));    -- rd
+    end process;
+  end generate;
+
+  reg_check_disabled:
+  if not RISCV_ISA_E generate
+    illegal_reg <= '0';
+  end generate;
+
+  -- Instruction Execution Monitor ----------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   multi_cycle_monitor: process(clk_i)
-  begin
+  begin -- trap if multi-cycle instruction does not complete within a bound time
     if rising_edge(clk_i) then
       if (exec.state = S_ALU_WAIT) then
         monitor_cnt <= std_ulogic_vector(unsigned(monitor_cnt) + 1);
@@ -943,7 +1005,7 @@ begin
   -- Illegal Operation Check ----------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   instr_il <= '1' when ((exec.state = S_EXECUTE) or (exec.state = S_ALU_WAIT)) and -- check execution states
-                       ((monitor_cnt(alu_cp_tmo_c) = '1') or (illegal_cmd = '1')) else '0'; -- timeout or illegal
+                       ((monitor_cnt(alu_cp_tmo_c) = '1') or (illegal_cmd = '1') or (illegal_reg = '1')) else '0'; -- timeout or illegal
 
   -- ****************************************************************************************************************************
   -- Trap Control
@@ -1371,8 +1433,8 @@ begin
           when csr_mepc_c => -- machine exception program counter
             csr_rdata <= csr.mepc(31 downto 1) & '0';
           when csr_mcause_c => -- machine trap cause
-            csr_rdata(31) <= csr.mcause(5);
             csr_rdata(4 downto 0) <= csr.mcause(4 downto 0);
+            csr_rdata(31) <= csr.mcause(5);
           when csr_mtval_c => -- machine trap value
             csr_rdata <= csr.mtval;
           when csr_mip_c => -- machine interrupt pending

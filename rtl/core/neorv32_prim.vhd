@@ -296,8 +296,8 @@ use ieee.numeric_std.all;
 
 entity neorv32_prim_mul is
   generic (
-    DWIDTH   : natural;                   -- operand width
-    NUM_REGS : natural range 1 to 3 := 1  -- number of multiplier register stages
+    DWIDTH   : natural;                  -- operand width
+    NUM_REGS : natural range 1 to 3 := 1 -- number of multiplier register stages
   );
   port (
     -- global control --
