@@ -6,7 +6,7 @@
 // -------------------------------------------------------------------------------- //
 // The NEORV32 RISC-V Processor - https://github.com/stnolting/neorv32              //
 // Copyright (c) NEORV32 contributors.                                              //
-// Copyright (c) 2020 - 2026 Stephan Nolting. All rights reserved.                  //
+// Copyright (c) Stephan Nolting. All rights reserved.                              //
 // Licensed under the BSD-3-Clause license, see LICENSE for details.                //
 // SPDX-License-Identifier: BSD-3-Clause                                            //
 // ================================================================================ //
@@ -43,7 +43,7 @@ ocd_entry_park:
 
 // polling loop (wait for debugger requests)
 ocd_park_loop:
-  sb   zero, (DM_SREG_BASE+SREG_HLT)(zero) // (re-)send halt-acknowledge: CPU is (still) halted
+  sb   zero, (DM_SREG_BASE+SREG_HLT)(zero) // (re-)send halt-acknowledge: CPU has/is halted
 
   lbu  x8, (DM_SREG_BASE+SREG_EXE)(zero)   // check if pending execute request
   bnez x8, ocd_execute
@@ -58,7 +58,7 @@ ocd_resume:
   fence.i                                  // synchronize I$/D$ and main memory
   dret                                     // exit debug mode
 
-// execute program buffer (implicit ebreak at the to go back to entry_park after execution)
+// execute program buffer (implicit ebreak at the end to go back to entry_park after execution)
 ocd_execute:
   sb   zero, (DM_SREG_BASE+SREG_EXE)(zero) // send execute-acknowledge
   csrr x8, dscratch0                       // restore x8 from dscratch0
