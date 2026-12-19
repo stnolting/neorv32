@@ -22,7 +22,7 @@ as example application. The according demo program is located in `sw/example/dem
 :sectnums:
 ==== CFU Instruction Formats
 
-The CFU instructions can utilize a limited set of RISC-V OPCODES in `rv32` 32-bit instruction encoding space for
+The CFU instructions can utilize a specific set of RISC-V OPCODES in the 32-bit instruction encoding space for
 custom purpose. It is up to the designer to decide exactly what function these opcodes serve and what type of instruction
 type/format they use. So far, four OPCODES are supported. Two of them ("custom-0" and "custom-1") have been explicitly
 reserved by the RISC-V ISA spec. for user-defined extensions ("Guaranteed Non-Standard Encoding Space"). These should be
@@ -40,10 +40,13 @@ ISA extensions. Note that the support/handling of the latter two OPCODES in NEOR
 #define RISCV_OPCODE_OPIMM32 0b0011011 // RISC-V "OP-IMM-32"
 ----
 
-.Default CFU Example
-[TIP]
-For the provided XTEA CFU example, the "custom-0" opcode is used to implement custom <<_risc_v_r_type_instructions>>
-while the "custom-1" is used to implement custom <<_risc_v_i_type_instructions>>.
+.CFU Instruction Checking
+[IMPORTANT]
+The CPU's control unit only checks the opcode bits of the CFU instruction words; it ignores the remaining
+instruction bits as their function is entirely determined by the CFU designer. The CFU should therefore include
+an instruction-checking mechanism to detect illegal instructions (e.g., accessing registers above `x15` when the
+<<_e_isa_extension>> is enabled). For that, the CFU can raise an illegal instruction exception. See section
+<<_custom_instructions_hardware>> for more information.
 
 
 :sectnums:
