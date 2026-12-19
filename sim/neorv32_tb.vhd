@@ -28,7 +28,7 @@ entity neorv32_tb is
     DUAL_CORE_EN      : boolean                        := true;        -- enable dual-core homogeneous SMP
     BOOT_MODE_SELECT  : natural range 0 to 2           := 2;           -- boot from pre-initialized IMEM
     BOOT_ADDR_CUSTOM  : std_ulogic_vector(31 downto 0) := x"00000000"; -- custom CPU boot address (if boot_config = 1)
-    TRACE_SIMLOG_EN    : boolean                       := true;        -- enable simulation trace logging
+    TRACE_SIMLOG_EN   : boolean                        := true;        -- enable simulation trace logging
     RISCV_ISA_C       : boolean                        := true;        -- compressed extension
     RISCV_ISA_E       : boolean                        := false;       -- embedded RF extension
     RISCV_ISA_F       : boolean                        := true;        -- 32-bit floating-point full extension
@@ -527,7 +527,7 @@ begin
   -- PSRAM models --
   psram_gen:
   if SMC_PSRAM_EN generate
-    psram_model_0_inst: entity neorv32.psram_model
+    psram_model_0_inst: entity work.psram_model
     generic map (
       MEM_BYTES => PSRAM_SIZE
     )
@@ -536,7 +536,7 @@ begin
       cs_n => std_logic(smc_csn(0)),
       sio  => psram_data
     );
-    psram_model_1_inst: entity neorv32.psram_model
+    psram_model_1_inst: entity work.psram_model
     generic map (
       MEM_BYTES => PSRAM_SIZE
     )
