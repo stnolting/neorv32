@@ -236,7 +236,7 @@ proc setup_ip_gui {} {
 
   set group [add_group $page {Floating-Point Unit}]
   add_params $group {
-    { RISCV_ISA_F     {F - Full FPU (with dedicated float register file)   {} }
+    { RISCV_ISA_F     {F - Full FPU (with dedicated float register file}   {} }
     { RISCV_ISA_Zfinx {Zfinx - Embedded FPU (using integer register file)} {} {!$RISCV_ISA_F} {$RISCV_ISA_F ? false : $RISCV_ISA_Zfinx} }
   }
 
