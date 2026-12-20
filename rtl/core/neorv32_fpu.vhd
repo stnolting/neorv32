@@ -418,9 +418,7 @@ begin
           end if;
         end if;
       else -- operation in progress
-        if (ctrl_i.cpu_trap = '1') then -- abort if trap
-          busy <= '0';
-        elsif (fu_core_done = '1') then -- processing done
+        if (ctrl_i.cpu_trap = '1') or (fu_core_done = '1') then -- abort if trap or processing done
           valid <= '1';
           busy  <= '0';
         end if;

@@ -276,7 +276,7 @@ begin
               end if;
             end if;
           end if;
-          done_o     <= not abort_i;
+          done_o     <= '1';
           ctrl.state <= S_IDLE;
 
         when others => -- undefined

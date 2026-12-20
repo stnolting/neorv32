@@ -236,7 +236,7 @@ begin
           -- generate exception flags --
           ctrl.flags(fp_exc_nv_c) <= ctrl.flags(fp_exc_nv_c) or ctrl.cls(fp_cls_snan_c); -- invalid if input is SIGNALING NaN
           -- processing done --
-          done_o     <= not abort_i;
+          done_o     <= '1';
           ctrl.state <= S_IDLE;
 
         when others => -- undefined
