@@ -650,7 +650,7 @@ begin
 
   -- XBUS-to-AXI4 Bridge --------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  axi4_bridge:
+  axi4_enabled:
   if XBUS_EN generate
     axi4_bridge_inst: entity neorv32.xbus2axi4_bridge
     generic map (
@@ -699,6 +699,32 @@ begin
       m_axi_bvalid  => m_axi_bvalid,
       m_axi_bready  => m_axi_bready
     );
+  end generate;
+
+  -- AXI port disabled --
+  axi4_disabled:
+  if not XBUS_EN generate
+      xbus_rsp      <= xbus_rsp_terminate_c;
+      m_axi_awaddr  <= (others => '0');
+      m_axi_awlen   <= (others => '0');
+      m_axi_awsize  <= (others => '0');
+      m_axi_awburst <= (others => '0');
+      m_axi_awcache <= (others => '0');
+      m_axi_awprot  <= (others => '0');
+      m_axi_awvalid <= '0';
+      m_axi_wdata   <= (others => '0');
+      m_axi_wstrb   <= (others => '0');
+      m_axi_wlast   <= '0';
+      m_axi_wvalid  <= '0';
+      m_axi_araddr  <= (others => '0');
+      m_axi_arlen   <= (others => '0');
+      m_axi_arsize  <= (others => '0');
+      m_axi_arburst <= (others => '0');
+      m_axi_arcache <= (others => '0');
+      m_axi_arprot  <= (others => '0');
+      m_axi_arvalid <= '0';
+      m_axi_rready  <= '0';
+      m_axi_bready  <= '0';
   end generate;
 
 end architecture;

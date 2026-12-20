@@ -216,7 +216,7 @@ begin
           end if;
           dsq.cnt <= std_ulogic_vector(unsigned(dsq.cnt) - 1);
           if (abort_i = '1') or (or_reduce_f(dsq.cnt) = '0') then -- last iteration
-            dsq.done  <= not abort_i;
+            dsq.done  <= '1';
             dsq.state <= S_IDLE;
           end if;
 

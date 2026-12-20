@@ -211,8 +211,8 @@ end entity;
 
 architecture neorv32_clint_mtimecmp_rtl of neorv32_clint_mtimecmp is
 
-  signal mtimecmp_lo, mtimecmp_hi : std_ulogic_vector(31 downto 0);
-  signal cmp_lo_eq, cmp_lo_gt, cmp_lo_ge, cmp_hi_eq, cmp_hi_gt : std_ulogic;
+  signal mtimecmp : std_ulogic_vector(63 downto 0);
+  signal cmp_lo, cmp_lo_q, cmp_hi : std_ulogic;
 
 begin
 
@@ -221,36 +221,35 @@ begin
   write_access: process(rstn_i, clk_i)
   begin
     if (rstn_i = '0') then
-      mtimecmp_lo <= (others => '0');
-      mtimecmp_hi <= (others => '0');
+      mtimecmp <= (others => '0');
     elsif rising_edge(clk_i) then
       if (we_i = '1') then
         if (addr_i = '0') then
-          mtimecmp_lo <= wdata_i;
+          mtimecmp(31 downto 0) <= wdata_i;
         else
-          mtimecmp_hi <= wdata_i;
+          mtimecmp(63 downto 32) <= wdata_i;
         end if;
       end if;
     end if;
   end process;
 
   -- read access --
-  rdata_o <= (others => '0') when (re_i = '0') else mtimecmp_lo when (addr_i = '0') else mtimecmp_hi;
+  rdata_o <= (others => '0') when (re_i = '0') else
+             mtimecmp(31 downto 0) when (addr_i = '0') else
+             mtimecmp(63 downto 32);
 
   -- Interrupt Generator --------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   irq_gen: process(clk_i)
   begin
     if rising_edge(clk_i) then
-      cmp_lo_ge <= cmp_lo_gt or cmp_lo_eq; -- low word greater-than or equal
-      mti_o     <= cmp_hi_gt or (cmp_hi_eq and cmp_lo_ge);
+      cmp_lo_q <= cmp_lo;
+      mti_o    <= cmp_hi;
     end if;
   end process;
 
-  -- sub-word comparators; there is one cycle delay between low (earlier) and high (later) words --
-  cmp_lo_eq <= '1' when (unsigned(mtime_i(31 downto  0)) = unsigned(mtimecmp_lo)) else '0';
-  cmp_lo_gt <= '1' when (unsigned(mtime_i(31 downto  0)) > unsigned(mtimecmp_lo)) else '0';
-  cmp_hi_eq <= '1' when (unsigned(mtime_i(63 downto 32)) = unsigned(mtimecmp_hi)) else '0';
-  cmp_hi_gt <= '1' when (unsigned(mtime_i(63 downto 32)) > unsigned(mtimecmp_hi)) else '0';
+  -- sub-word comparators; there is one cycle delay between low and high words --
+  cmp_lo <= '1' when unsigned(mtime_i(31 downto 0)) >= unsigned(mtimecmp(31 downto 0)) else '0';
+  cmp_hi <= '1' when unsigned(mtime_i(63 downto 32) & cmp_lo_q) >= unsigned(mtimecmp(63 downto 32) & '1') else '0';
 
 end architecture;

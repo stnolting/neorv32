@@ -191,9 +191,9 @@ numbers move processing time closer to the max value.
 |=======================
 | Class | Instructions | Execution cycles
 3+^| Available in `F` and `Zfinx` ISA extensions
-| Add/sub          | `fadd.s` `fsub.s`               | 18 ... 70
-| Fused operations | `f[n]madd.s` `f[n]msub.s`       | 18 ... 70
-| Multiply         | `fmul.s`                        | 18 ... 68
+| Add/sub          | `fadd.s` `fsub.s`               | 17 ... 70
+| Fused operations | `f[n]madd.s` `f[n]msub.s`       | 17 ... 70
+| Multiply         | `fmul.s`                        | 17 ... 68
 | Division         | `fdiv.s`                        | 39 ... 212
 | Square-root      | `fsqrt.s`                       | 39 ... 63
 | Float-to-int     | `fcvt.w[u].s`                   | 8 ... 43
