@@ -232,7 +232,7 @@ begin
     AWIDTH  => tx_awidth_c,
     DWIDTH  => 1+32, -- last + data
     OUTGATE => false,
-    ASYNCRD => false
+    ASYNCRD => true -- asynchronous read required to have 'data' and 'valid' synchronized
   )
   port map (
     -- global control --
