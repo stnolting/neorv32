@@ -50,13 +50,14 @@ architecture neorv32_cpu_frontend_rtl of neorv32_cpu_frontend is
   constant hid_c : std_ulogic_vector(1 downto 0) := std_ulogic_vector(to_unsigned(HART_ID, 2));
 
   -- instruction fetch engine --
-  type state_t is (S_RESTART, S_REQUEST, S_PENDING);
+  type state_t is (S_RESET, S_RESTART, S_REQUEST, S_PENDING);
   type fetch_t is record
     state : state_t;
     reset : std_ulogic; -- buffered restart request (after branch)
     addr  : std_ulogic_vector(31 downto 0); -- fetch address
   end record;
   signal fetch : fetch_t; -- FSM
+  signal faddr : std_ulogic_vector(31 downto 0); -- effective fetch address
 
   -- reset instruction fetch after branch --
   signal restart : std_ulogic;
@@ -75,26 +76,28 @@ architecture neorv32_cpu_frontend_rtl of neorv32_cpu_frontend is
 
 begin
 
-  -- ******************************************************************************************************************
-  -- Instruction Fetch (always fetch 32-bit-aligned 32-bit chunks of data)
-  -- ******************************************************************************************************************
-
   -- Fetch Engine FSM -----------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   fetch_fsm: process(rstn_i, clk_i)
   begin
     if (rstn_i = '0') then
-      fetch.state <= S_RESTART;
-      fetch.reset <= '1'; -- reset IPB and issue engine
+      fetch.state <= S_RESET;
+      fetch.reset <= '0';
       fetch.addr  <= (others => '0');
     elsif rising_edge(clk_i) then
       case fetch.state is
 
+        when S_RESET => -- dummy cycle right after reset
+        -- ------------------------------------------------------------
+          fetch.reset <= '1'; -- reset IPB and issue engine
+          fetch.addr  <= ctrl_i.pc_nxt; -- initialize from PC
+          fetch.state <= S_REQUEST;
+
         when S_RESTART => -- set new start address
         -- ------------------------------------------------------------
           fetch.reset <= '0'; -- restart done
-          fetch.addr  <= ctrl_i.pc_nxt; -- initialize from PC
-          fetch.state <= S_REQUEST;
+          fetch.addr  <= ctrl_i.pc_nxt; -- re-initialize from PC
+          fetch.state <= S_PENDING;
 
         when S_REQUEST => -- request next 32-bit-aligned instruction word
         -- ------------------------------------------------------------
@@ -124,14 +127,17 @@ begin
   -- reset instruction fetch after branch --
   restart <= fetch.reset or ctrl_i.if_reset;
 
+  -- effective fetch address --
+  faddr <= ctrl_i.pc_nxt when (fetch.state = S_RESTART) else fetch.addr;
+
   -- PMP interface --
-  pmp_addr_o <= fetch.addr(31 downto 2) & "00"; -- word aligned
+  pmp_addr_o <= faddr(31 downto 2) & "00"; -- word aligned
   pmp_priv_o <= ctrl_i.cpu_priv;
 
   -- instruction bus request --
   ibus_req_o.meta  <= hid_c & ctrl_i.cpu_debug & ctrl_i.cpu_priv & '1';
-  ibus_req_o.addr  <= fetch.addr(31 downto 2) & "00"; -- word aligned
-  ibus_req_o.stb   <= '1' when (fetch.state = S_REQUEST) and (ipb_free = "11") else '0';
+  ibus_req_o.addr  <= faddr(31 downto 2) & "00"; -- word aligned
+  ibus_req_o.stb   <= '1' when (fetch.state = S_RESTART) or ((fetch.state = S_REQUEST) and (ipb_free = "11")) else '0';
   ibus_req_o.data  <= (others => '0'); -- read-only
   ibus_req_o.ben   <= (others => '1'); -- always full-word access
   ibus_req_o.rw    <= '0'; -- read-only
@@ -176,15 +182,12 @@ begin
     );
   end generate;
 
-  -- ******************************************************************************************************************
-  -- Instruction Issue (decompress 16-bit instruction and/or assemble a 32-bit instruction word)
-  -- ******************************************************************************************************************
-
+  -- Instruction Issue ----------------------------------------------------------------------
+  -- -------------------------------------------------------------------------------------------
   issue_enabled:
   if RISCV_C generate
 
-    -- Compressed Instructions Decoder --------------------------------------------------------
-    -- -------------------------------------------------------------------------------------------
+    -- compressed instructions decoder --
     decompressor_inst: entity neorv32.neorv32_cpu_decompressor
     generic map (
       ZCB_EN   => RISCV_ZCB,
@@ -200,9 +203,8 @@ begin
     cmd16 <= ipb_rdata(0)(15 downto 0) when (align_q = '0') else ipb_rdata(1)(15 downto 0);
     frontend_o.i16 <= cmd16; -- original 16-bit instruction
 
-    -- Issue Engine FSM -----------------------------------------------------------------------
-    -- -------------------------------------------------------------------------------------------
-    issue_fsm_sync: process(clk_i)
+    -- alignment tracking --
+    alignment_track: process(clk_i)
     begin
       if rising_edge(clk_i) then
         if (fetch.reset = '1') then
@@ -213,9 +215,9 @@ begin
       end if;
     end process;
 
-    issue_fsm_comb: process(align_q, ipb_avail, ipb_rdata, cmd32)
+    -- instruction assemble --
+    assemble: process(align_q, ipb_avail, ipb_rdata, cmd32)
     begin
-      -- defaults --
       align_set <= '0';
       align_clr <= '0';
       -- start at LOW half-word --
