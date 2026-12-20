@@ -208,7 +208,7 @@ begin
         ctrl_nxt.ofs_int <= (others => '0');
         ctrl_nxt.pnd_req <= '0'; -- access request accepted
         ctrl_nxt.bp_req  <= '1'; -- in case we are doing a bypass request (set STB for one cycle)
-        ctrl_nxt.miss    <= (not ctrl.pnd_bp) and (not cache_i.hit); -- is this a cache miss?
+        ctrl_nxt.miss    <= (not ctrl.pnd_bp) and (not cache_i.hit) and (not ctrl.cln); -- is this a cache miss?
         --
         if (ctrl.pnd_bp = '1') then -- cache bypass (uncached or atomic memory operation)
           if (cache_i.hit = '1') then -- do we have a cached copy of the accessed address (#1540)?
