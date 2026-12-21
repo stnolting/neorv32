@@ -60,7 +60,7 @@ void neorv32_uart_setup(neorv32_uart_t *uartx, uint32_t baud, int rx_irq, int tx
 #endif
 
   // find baud prescaler
-  while (baud_div >= (1U << 10)) {
+  while (baud_div > (1U << 10)) {
     if ((prsc_sel == 2) || (prsc_sel == 4)) {
       baud_div >>= 3;
     }
@@ -69,6 +69,7 @@ void neorv32_uart_setup(neorv32_uart_t *uartx, uint32_t baud, int rx_irq, int tx
     }
     prsc_sel++;
   }
+  if (baud_div) { baud_div--; }
   uartx->BAUD = ((prsc_sel & 7U) << 16) | (baud_div & 0x3ffU);
 
   // setup configuration
