@@ -150,5 +150,5 @@ int neorv32_gptmr_irq_get(void) {
  **************************************************************************/
 void neorv32_gptmr_irq_ack(int sel) {
 
-  NEORV32_GPTMR->CSR1.IRQ &= ~(uint32_t)(1U << (sel & 0xfU));
+  NEORV32_GPTMR->CSR1.IRQ = (uint16_t)~(1U << (sel & 0xfU));
 }

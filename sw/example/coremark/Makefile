@@ -18,6 +18,9 @@ USER_FLAGS += \
 # Dual-core: MULTITHREAD=2
 USER_FLAGS += -DMULTITHREAD=1
 
+# Performance options
+USER_FLAGS +=
+
 # Sources
 APP_SRC += $(wildcard coremark/*.c) core_portme.c
 APP_INC += -I coremark -I .
