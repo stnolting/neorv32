@@ -148,7 +148,7 @@ ifeq ($(PLATFORM),windows)
 endif
 
 # Compiler & linker flags
-CC_FLAGS = -march=$(MARCH) -mabi=$(MABI) $(EFFORT) -Wall -Wextra -ffunction-sections -fdata-sections -mstrict-align -mbranch-cost=10 -g $(USER_FLAGS)
+CC_FLAGS = -march=$(MARCH) -mabi=$(MABI) $(EFFORT) -Wall -Wextra -ffunction-sections -fdata-sections -mstrict-align -mbranch-cost=5 -g $(USER_FLAGS)
 LD_LIBS  = -lm -lc -lgcc -nostartfiles -Wl,--gc-sections $(USER_LIBS)
 
 # Allow users to use tool-specific flags
