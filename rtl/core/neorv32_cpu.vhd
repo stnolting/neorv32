@@ -134,7 +134,6 @@ architecture neorv32_cpu_rtl of neorv32_cpu is
 
   -- wiring --
   signal if_pmp_addr : std_ulogic_vector(31 downto 0); -- instruction fetch access address
-  signal if_pmp_priv : std_ulogic;                     -- instruction fetch access privilege level
   signal if_pmp_err  : std_ulogic;                     -- instruction fetch PMP access fault
   signal rw_pmp_err  : std_ulogic;                     -- data access PMP access fault
   signal hwtrig      : std_ulogic;                     -- hardware trigger firing
@@ -249,11 +248,11 @@ begin
   -- -------------------------------------------------------------------------------------------
   frontend_inst: entity neorv32.neorv32_cpu_frontend
   generic map (
-    HART_ID     => HART_ID,       -- hardware thread ID
-    RISCV_C     => RISCV_ISA_C,   -- implement C ISA extension
-    RISCV_ZCB   => RISCV_ISA_Zcb, -- implement Zcb ISA sub-extension
-    RISCV_ZCF   => riscv_zcf_c,   -- compressed floating-point instructions
-    RISCV_ZCMOP => riscv_zcmop_c  -- implement Zcb ISA sub-extension
+    HART_ID     => HART_ID,      -- hardware thread ID
+    RISCV_C     => RISCV_ISA_C,  -- implement C ISA extension
+    RISCV_ZCB   => riscv_zcb_c,  -- implement Zcb ISA sub-extension
+    RISCV_ZCF   => riscv_zcf_c,  -- compressed floating-point instructions
+    RISCV_ZCMOP => riscv_zcmop_c -- implement compressed may-be operations
   )
   port map (
     -- global control --
@@ -265,7 +264,6 @@ begin
     ibus_rsp_i => ibus_rsp_i,  -- response
     -- PMP interface --
     pmp_addr_o => if_pmp_addr, -- access address
-    pmp_priv_o => if_pmp_priv, -- access privilege level
     pmp_err_i  => if_pmp_err,  -- PMP access fault
     -- back-end interface --
     frontend_o => frontend     -- fetch data and status
@@ -570,7 +568,7 @@ begin
       csr_o    => xcsr_pmp,      -- CSR read data
       -- instruction access check --
       i_addr_i => if_pmp_addr,   -- access address
-      i_priv_i => if_pmp_priv,   -- access privilege
+      i_priv_i => ctrl.cpu_priv, -- access privilege
       i_err_o  => if_pmp_err,    -- PMP fault
       -- data access check --
       d_addr_i => alu_add,       -- access address
