@@ -27,30 +27,30 @@ Each setup provides three elementary generics that should be adapted to fit your
 By default, all example setups use a simple `rv32imc_Zicsr_Zicntr_Zifencei` CPU configuration
 and internal memories (IMEM & DMEM) to make most example programs run. Note that only the required
 configuration generics are included while the remaining ones use the default configuration (=disabled).
+The different example setups are also primarily intended to demonstrate the different
+[boot configurations](https://stnolting.github.io/neorv32/#_boot_configuration).
 
 ### > [`neorv32_test_setup_approm.vhd`](neorv32_test_setup_approm.vhd)
 
-The setup uses the ["direct boot"](https://stnolting.github.io/neorv32/#_direct_boot)
-configuration, so software applications are "installed" directly into the
+This setup uses the dedicated "boot memory image" to boot directly from memory.
+Software applications are "installed" directly into the
 processor-internal IMEM (via the bitstream) during synthesis.
 
 > [!TIP]
-> See User Guide section [Installing an Executable Directly Into Memory](https://stnolting.github.io/neorv32/ug/#_installing_an_executable_directly_into_memory).
+> See User Guide section ["Installing an Executable Directly Into Memory"](https://stnolting.github.io/neorv32/ug/#_installing_an_executable_directly_into_memory).
 
 ### > [`neorv32_test_setup_bootloader.vhd`](neorv32_test_setup_bootloader.vhd)
 
-The setup uses the ["indirect boot"](https://stnolting.github.io/neorv32/#_indirect_boot)
-configuration, so software applications can be uploaded and run at any timer via the bootloader
-and a serial terminal.
+The setup uses the default NEORV32 bootloader.
+Software applications can be uploaded and run at any time via the serial terminal.
 
 > [!TIP]
-> See User Guide section [Uploading and Starting of a Binary Executable Image via UART](https://stnolting.github.io/neorv32/ug/#_uploading_and_starting_of_a_binary_executable_image_via_uart).
+> See Data Sheet section ["Bootloader"](https://stnolting.github.io/neorv32/#_bootloader).
 
 ### > [`neorv32_test_setup_on_chip_debugger.vhd`](neorv32_test_setup_on_chip_debugger.vhd)
 
-The setup uses the ["indirect boot"](https://stnolting.github.io/neorv32/#_indirect_boot)
-configuration, so software applications can be uploaded and run at any timer via the bootloader
-and a serial terminal and also via the on-chip debugger.
+This setup also enables the on-chip debugger. Application code can be uploaded and debugged
+using a standard JTAG interface (for example with openOCD and GDB),
 
 > [!TIP]
-> See User Guide section [Debugging using the On-Chip Debugger](https://stnolting.github.io/neorv32/ug/#_debugging_using_the_on_chip_debugger).
+> See User Guide section ["Using the On-Chip Debugger"](https://stnolting.github.io/neorv32/ug/#_using_the_on_chip_debugger).
