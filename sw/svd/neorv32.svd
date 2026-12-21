@@ -15,7 +15,7 @@
   <version>1.13.9</version>
   <description>The NEORV32 RISC-V Processor</description>
 
-  <!-- CPU core -->
+  <!-- CPU core (optional features depend on the processor configuration) -->
   <cpu>
     <name>other</name>
     <revision>r1p0</revision>
@@ -32,7 +32,7 @@
   </cpu>
 
   <!-- defaults for all peripherals -->
-  <addressUnitBits>16</addressUnitBits>
+  <addressUnitBits>8</addressUnitBits>
   <width>32</width>
   <size>32</size>
   <access>read-write</access>
@@ -50,79 +50,22 @@
       <description>Custom functions subsystem</description>
       <baseAddress>0xFFEB0000</baseAddress>
 
-      <interrupt><name>CFS_FIRQ</name><value>1</value></interrupt>
-
       <addressBlock>
         <offset>0</offset>
         <size>0x10000</size>
         <usage>registers</usage>
       </addressBlock>
 
+      <interrupt><name>CFS_FIRQ</name><value>1</value></interrupt>
+
       <registers>
-        <register><name>REG0</name><description>User-defined</description><addressOffset>0x00</addressOffset></register>
-        <register><name>REG1</name><description>User-defined</description><addressOffset>0x04</addressOffset></register>
-        <register><name>REG2</name><description>User-defined</description><addressOffset>0x08</addressOffset></register>
-        <register><name>REG3</name><description>User-defined</description><addressOffset>0x0C</addressOffset></register>
-        <register><name>REG4</name><description>User-defined</description><addressOffset>0x10</addressOffset></register>
-        <register><name>REG5</name><description>User-defined</description><addressOffset>0x14</addressOffset></register>
-        <register><name>REG6</name><description>User-defined</description><addressOffset>0x18</addressOffset></register>
-        <register><name>REG7</name><description>User-defined</description><addressOffset>0x1C</addressOffset></register>
-        <register><name>REG8</name><description>User-defined</description><addressOffset>0x20</addressOffset></register>
-        <register><name>REG9</name><description>User-defined</description><addressOffset>0x24</addressOffset></register>
-        <register><name>REG10</name><description>User-defined</description><addressOffset>0x28</addressOffset></register>
-        <register><name>REG11</name><description>User-defined</description><addressOffset>0x2C</addressOffset></register>
-        <register><name>REG12</name><description>User-defined</description><addressOffset>0x30</addressOffset></register>
-        <register><name>REG13</name><description>User-defined</description><addressOffset>0x34</addressOffset></register>
-        <register><name>REG14</name><description>User-defined</description><addressOffset>0x38</addressOffset></register>
-        <register><name>REG15</name><description>User-defined</description><addressOffset>0x3C</addressOffset></register>
-        <register><name>REG16</name><description>User-defined</description><addressOffset>0x40</addressOffset></register>
-        <register><name>REG17</name><description>User-defined</description><addressOffset>0x44</addressOffset></register>
-        <register><name>REG18</name><description>User-defined</description><addressOffset>0x48</addressOffset></register>
-        <register><name>REG19</name><description>User-defined</description><addressOffset>0x4C</addressOffset></register>
-        <register><name>REG20</name><description>User-defined</description><addressOffset>0x50</addressOffset></register>
-        <register><name>REG21</name><description>User-defined</description><addressOffset>0x54</addressOffset></register>
-        <register><name>REG22</name><description>User-defined</description><addressOffset>0x58</addressOffset></register>
-        <register><name>REG23</name><description>User-defined</description><addressOffset>0x5C</addressOffset></register>
-        <register><name>REG24</name><description>User-defined</description><addressOffset>0x60</addressOffset></register>
-        <register><name>REG25</name><description>User-defined</description><addressOffset>0x64</addressOffset></register>
-        <register><name>REG26</name><description>User-defined</description><addressOffset>0x68</addressOffset></register>
-        <register><name>REG27</name><description>User-defined</description><addressOffset>0x6C</addressOffset></register>
-        <register><name>REG28</name><description>User-defined</description><addressOffset>0x70</addressOffset></register>
-        <register><name>REG29</name><description>User-defined</description><addressOffset>0x74</addressOffset></register>
-        <register><name>REG30</name><description>User-defined</description><addressOffset>0x78</addressOffset></register>
-        <register><name>REG31</name><description>User-defined</description><addressOffset>0x7C</addressOffset></register>
-        <register><name>REG32</name><description>User-defined</description><addressOffset>0x80</addressOffset></register>
-        <register><name>REG33</name><description>User-defined</description><addressOffset>0x84</addressOffset></register>
-        <register><name>REG34</name><description>User-defined</description><addressOffset>0x88</addressOffset></register>
-        <register><name>REG35</name><description>User-defined</description><addressOffset>0x8C</addressOffset></register>
-        <register><name>REG36</name><description>User-defined</description><addressOffset>0x90</addressOffset></register>
-        <register><name>REG37</name><description>User-defined</description><addressOffset>0x94</addressOffset></register>
-        <register><name>REG38</name><description>User-defined</description><addressOffset>0x98</addressOffset></register>
-        <register><name>REG39</name><description>User-defined</description><addressOffset>0x9C</addressOffset></register>
-        <register><name>REG40</name><description>User-defined</description><addressOffset>0xA0</addressOffset></register>
-        <register><name>REG41</name><description>User-defined</description><addressOffset>0xA4</addressOffset></register>
-        <register><name>REG42</name><description>User-defined</description><addressOffset>0xA8</addressOffset></register>
-        <register><name>REG43</name><description>User-defined</description><addressOffset>0xAC</addressOffset></register>
-        <register><name>REG44</name><description>User-defined</description><addressOffset>0xB0</addressOffset></register>
-        <register><name>REG45</name><description>User-defined</description><addressOffset>0xB4</addressOffset></register>
-        <register><name>REG46</name><description>User-defined</description><addressOffset>0xB8</addressOffset></register>
-        <register><name>REG47</name><description>User-defined</description><addressOffset>0xBC</addressOffset></register>
-        <register><name>REG48</name><description>User-defined</description><addressOffset>0xC0</addressOffset></register>
-        <register><name>REG49</name><description>User-defined</description><addressOffset>0xC4</addressOffset></register>
-        <register><name>REG50</name><description>User-defined</description><addressOffset>0xC8</addressOffset></register>
-        <register><name>REG51</name><description>User-defined</description><addressOffset>0xCC</addressOffset></register>
-        <register><name>REG52</name><description>User-defined</description><addressOffset>0xD0</addressOffset></register>
-        <register><name>REG53</name><description>User-defined</description><addressOffset>0xD4</addressOffset></register>
-        <register><name>REG54</name><description>User-defined</description><addressOffset>0xD8</addressOffset></register>
-        <register><name>REG55</name><description>User-defined</description><addressOffset>0xDC</addressOffset></register>
-        <register><name>REG56</name><description>User-defined</description><addressOffset>0xE0</addressOffset></register>
-        <register><name>REG57</name><description>User-defined</description><addressOffset>0xE4</addressOffset></register>
-        <register><name>REG58</name><description>User-defined</description><addressOffset>0xE8</addressOffset></register>
-        <register><name>REG59</name><description>User-defined</description><addressOffset>0xEC</addressOffset></register>
-        <register><name>REG60</name><description>User-defined</description><addressOffset>0xF0</addressOffset></register>
-        <register><name>REG61</name><description>User-defined</description><addressOffset>0xF4</addressOffset></register>
-        <register><name>REG62</name><description>User-defined</description><addressOffset>0xF8</addressOffset></register>
-        <register><name>REG63</name><description>User-defined</description><addressOffset>0xFC</addressOffset></register>
+        <register>
+          <dim>64</dim>
+          <dimIncrement>0x04</dimIncrement>
+          <name>REG%s</name>
+          <description>User-defined register</description>
+          <addressOffset>0x00</addressOffset>
+        </register>
       </registers>
     </peripheral>
 
@@ -134,13 +77,13 @@
       <description>Serial data interface controller</description>
       <baseAddress>0xFFF70000</baseAddress>
 
-      <interrupt><name>SDI_FIRQ</name><value>11</value></interrupt>
-
       <addressBlock>
         <offset>0</offset>
         <size>0x08</size>
         <usage>registers</usage>
       </addressBlock>
+
+      <interrupt><name>SDI_FIRQ</name><value>11</value></interrupt>
 
       <registers>
         <register>
@@ -150,79 +93,78 @@
           <fields>
             <field>
               <name>SDI_CTRL_RX_EN</name>
-              <bitRange>[0:0]</bitRange>
               <description>Enable receiver</description>
+              <bitRange>[0:0]</bitRange>
             </field>
             <field>
               <name>SDI_CTRL_TX_EN</name>
-              <bitRange>[1:1]</bitRange>
               <description>Enable transmitter</description>
+              <bitRange>[1:1]</bitRange>
             </field>
             <field>
               <name>SDI_CTRL_IRQ_SEL</name>
+              <description>Interrupt trigger select: 0 = RX not empty, 1 = RX at least half full, 2 = TX empty, 3 = TX less than half full</description>
               <bitRange>[3:2]</bitRange>
-              <description>Interrupt trigger select</description>
             </field>
-
             <field>
               <name>SDI_CTRL_RX_EMPTY</name>
+              <description>RX FIFO empty</description>
               <bitRange>[16:16]</bitRange>
               <access>read-only</access>
-              <description>RX FIFO empty</description>
             </field>
             <field>
               <name>SDI_CTRL_RX_HALF</name>
+              <description>RX FIFO at least half full</description>
               <bitRange>[17:17]</bitRange>
               <access>read-only</access>
-              <description>RX FIFO at least half full</description>
             </field>
             <field>
               <name>SDI_CTRL_RX_FULL</name>
+              <description>RX FIFO full</description>
               <bitRange>[18:18]</bitRange>
               <access>read-only</access>
-              <description>RX FIFO full</description>
             </field>
             <field>
               <name>SDI_CTRL_RX_OVER</name>
+              <description>RX FIFO overflow</description>
               <bitRange>[19:19]</bitRange>
               <access>read-only</access>
-              <description>RX FIFO overflow</description>
             </field>
             <field>
               <name>SDI_CTRL_TX_EMPTY</name>
+              <description>TX FIFO empty</description>
               <bitRange>[20:20]</bitRange>
               <access>read-only</access>
-              <description>TX FIFO empty</description>
             </field>
             <field>
               <name>SDI_CTRL_TX_HALF</name>
+              <description>TX FIFO at least half full</description>
               <bitRange>[21:21]</bitRange>
               <access>read-only</access>
-              <description>TX FIFO at least half full</description>
             </field>
             <field>
               <name>SDI_CTRL_TX_FULL</name>
+              <description>TX FIFO full</description>
               <bitRange>[22:22]</bitRange>
               <access>read-only</access>
-              <description>TX FIFO full</description>
             </field>
             <field>
               <name>SDI_CTRL_TX_UNDER</name>
+              <description>TX FIFO underflow</description>
               <bitRange>[23:23]</bitRange>
               <access>read-only</access>
-              <description>TX FIFO underflow</description>
             </field>
-
             <field>
               <name>SDI_CTRL_CS_EN</name>
+              <description>Chip-select line is active when set</description>
               <bitRange>[27:27]</bitRange>
               <access>read-only</access>
-              <description>Chip-select line is active when set</description>
             </field>
             <field>
               <name>SDI_CTRL_FIFO</name>
-              <bitRange>[31:28]</bitRange>
               <description>log2(FIFO size)</description>
+              <bitRange>[31:28]</bitRange>
+              <access>read-only</access>
             </field>
           </fields>
         </register>
@@ -234,8 +176,8 @@
           <fields>
             <field>
               <name>SDI_DATA</name>
-              <bitRange>[7:0]</bitRange>
               <description>RX data / TX data (via FIFOs)</description>
+              <bitRange>[7:0]</bitRange>
             </field>
           </fields>
         </register>
@@ -247,16 +189,16 @@
     <!-- **************************************************************** -->
     <peripheral>
       <name>SLINK</name>
-      <description>Stream Link Interface</description>
+      <description>Stream link interface</description>
       <baseAddress>0xFFEC0000</baseAddress>
-
-      <interrupt><name>SLINK_FIRQ</name><value>14</value></interrupt>
 
       <addressBlock>
         <offset>0</offset>
         <size>0x10</size>
         <usage>registers</usage>
       </addressBlock>
+
+      <interrupt><name>SLINK_FIRQ</name><value>14</value></interrupt>
 
       <registers>
         <register>
@@ -266,93 +208,89 @@
           <fields>
             <field>
               <name>SLINK_CTRL_RX_EN</name>
-              <bitRange>[0:0]</bitRange>
               <description>Enable receiver</description>
+              <bitRange>[0:0]</bitRange>
             </field>
             <field>
               <name>SLINK_CTRL_TX_EN</name>
-              <bitRange>[1:1]</bitRange>
               <description>Enable transmitter</description>
+              <bitRange>[1:1]</bitRange>
             </field>
-
             <field>
               <name>SLINK_CTRL_RX_LAST</name>
+              <description>Top of RX FIFO is last word of package</description>
               <bitRange>[4:4]</bitRange>
               <access>read-only</access>
-              <description>Top of RX FIFO is last word of package</description>
             </field>
-
             <field>
               <name>SLINK_CTRL_RX_EMPTY</name>
+              <description>RX FIFO empty</description>
               <bitRange>[8:8]</bitRange>
               <access>read-only</access>
-              <description>RX FIFO empty</description>
             </field>
             <field>
               <name>SLINK_CTRL_RX_HALF</name>
+              <description>RX FIFO at least half full</description>
               <bitRange>[9:9]</bitRange>
               <access>read-only</access>
-              <description>RX FIFO at least half full</description>
             </field>
             <field>
               <name>SLINK_CTRL_RX_FULL</name>
+              <description>RX FIFO full</description>
               <bitRange>[10:10]</bitRange>
               <access>read-only</access>
-              <description>RX FIFO full</description>
             </field>
             <field>
               <name>SLINK_CTRL_TX_EMPTY</name>
+              <description>TX FIFO empty</description>
               <bitRange>[11:11]</bitRange>
               <access>read-only</access>
-              <description>TX FIFO empty</description>
             </field>
             <field>
               <name>SLINK_CTRL_TX_HALF</name>
+              <description>TX FIFO at least half full</description>
               <bitRange>[12:12]</bitRange>
               <access>read-only</access>
-              <description>TX FIFO at least half full</description>
             </field>
             <field>
               <name>SLINK_CTRL_TX_FULL</name>
+              <description>TX FIFO full</description>
               <bitRange>[13:13]</bitRange>
               <access>read-only</access>
-              <description>TX FIFO full</description>
             </field>
-
             <field>
               <name>SLINK_CTRL_RX_IRQ_SEL</name>
+              <description>RX interrupt select: 0 = off, 1 = not empty, 2 = at least half full, 3 = full</description>
               <bitRange>[17:16]</bitRange>
-              <description>RX interrupt select</description>
             </field>
             <field>
               <name>SLINK_CTRL_TX_IRQ_SEL</name>
+              <description>TX interrupt select: 0 = off, 1 = empty, 2 = less than half full, 3 = not full</description>
               <bitRange>[19:18]</bitRange>
-              <description>TX interrupt select</description>
             </field>
             <field>
               <name>SLINK_CTRL_RX_IRQ_PEND</name>
+              <description>RX interrupt active</description>
               <bitRange>[20:20]</bitRange>
               <access>read-only</access>
-              <description>RX interrupt active</description>
             </field>
             <field>
               <name>SLINK_CTRL_TX_IRQ_PEND</name>
+              <description>TX interrupt active</description>
               <bitRange>[21:21]</bitRange>
               <access>read-only</access>
-              <description>TX interrupt active</description>
             </field>
-
             <field>
               <name>SLINK_CTRL_RX_FIFO</name>
+              <description>log2(RX FIFO size)</description>
               <bitRange>[27:24]</bitRange>
               <access>read-only</access>
-              <description>log2(RX FIFO size)</description>
             </field>
             <field>
               <name>SLINK_CTRL_TX_FIFO</name>
+              <description>log2(TX FIFO size)</description>
               <bitRange>[31:28]</bitRange>
               <access>read-only</access>
-              <description>log2(TX FIFO size)</description>
             </field>
           </fields>
         </register>
@@ -364,8 +302,8 @@
         </register>
         <register>
           <name>DATA2</name>
-          <description>TX data register (plus TX end-of-stream delimiter)</description>
-          <addressOffset>0x0c</addressOffset>
+          <description>RX/TX data register mirror (write: TX data plus end-of-stream delimiter)</description>
+          <addressOffset>0x0C</addressOffset>
           <readAction>modify</readAction>
         </register>
       </registers>
@@ -379,13 +317,13 @@
       <description>Direct memory access controller</description>
       <baseAddress>0xFFED0000</baseAddress>
 
-      <interrupt><name>DMA_FIRQ</name><value>10</value></interrupt>
-
       <addressBlock>
         <offset>0</offset>
         <size>0x10</size>
         <usage>registers</usage>
       </addressBlock>
+
+      <interrupt><name>DMA_FIRQ</name><value>10</value></interrupt>
 
       <registers>
         <register>
@@ -395,64 +333,185 @@
           <fields>
             <field>
               <name>DMA_CTRL_EN</name>
+              <description>DMA enable flag; clearing it resets the DMA and aborts the current transfer</description>
               <bitRange>[0:0]</bitRange>
-              <description>DMA enable flag</description>
             </field>
             <field>
               <name>DMA_CTRL_START</name>
+              <description>Start programmed DMA transfer(s)</description>
               <bitRange>[1:1]</bitRange>
               <access>write-only</access>
-              <description>Start programmed DMA transfer(s)</description>
             </field>
             <field>
               <name>DMA_CTRL_FIFO</name>
+              <description>log2(descriptor FIFO depth)</description>
               <bitRange>[19:16]</bitRange>
               <access>read-only</access>
-              <description>log2(descriptor FIFO depth)</description>
             </field>
             <field>
               <name>DMA_CTRL_ACK</name>
+              <description>Write 1 to clear ERROR and DONE flags (and the interrupt)</description>
               <bitRange>[26:26]</bitRange>
-             <access>write-only</access>
-              <description>Write 1 to clear ERROR and DONE flags</description>
+              <access>write-only</access>
             </field>
             <field>
               <name>DMA_CTRL_DEMPTY</name>
+              <description>Descriptor FIFO is empty</description>
               <bitRange>[27:27]</bitRange>
               <access>read-only</access>
-              <description>Descriptor FIFO is empty</description>
             </field>
             <field>
               <name>DMA_CTRL_DFULL</name>
+              <description>Descriptor FIFO is full</description>
               <bitRange>[28:28]</bitRange>
               <access>read-only</access>
-              <description>Descriptor FIFO is full</description>
             </field>
             <field>
               <name>DMA_CTRL_ERROR</name>
+              <description>Bus error during last transfer</description>
               <bitRange>[29:29]</bitRange>
               <access>read-only</access>
-              <description>Error during last transfer</description>
             </field>
             <field>
               <name>DMA_CTRL_DONE</name>
+              <description>Transfer(s) done</description>
               <bitRange>[30:30]</bitRange>
               <access>read-only</access>
-              <description>Transfer(s) done</description>
             </field>
             <field>
               <name>DMA_CTRL_BUSY</name>
+              <description>Transfer(s) in progress</description>
               <bitRange>[31:31]</bitRange>
               <access>read-only</access>
-              <description>Transfer(s) in progress</description>
             </field>
           </fields>
         </register>
         <register>
           <name>DESC</name>
-          <description>Descriptor FIFO</description>
-          <access>write-only</access>
+          <description>Descriptor FIFO; one descriptor = 3 consecutive writes: (1) source base address, (2) destination base address, (3) transfer configuration (fields below apply to the third word only)</description>
           <addressOffset>0x04</addressOffset>
+          <access>write-only</access>
+          <fields>
+            <field>
+              <name>DMA_CONF_NUM</name>
+              <description>Third word: number of elements to transfer (0 = 2^24 elements)</description>
+              <bitRange>[23:0]</bitRange>
+            </field>
+            <field>
+              <name>DMA_CONF_BSWAP</name>
+              <description>Third word: swap byte order when set</description>
+              <bitRange>[27:27]</bitRange>
+            </field>
+            <field>
+              <name>DMA_CONF_SRC</name>
+              <description>Third word: source type: 0 = constant byte, 1 = constant word, 2 = incrementing byte, 3 = incrementing word</description>
+              <bitRange>[29:28]</bitRange>
+            </field>
+            <field>
+              <name>DMA_CONF_DST</name>
+              <description>Third word: destination type: 0 = constant byte, 1 = constant word, 2 = incrementing byte, 3 = incrementing word</description>
+              <bitRange>[31:30]</bitRange>
+            </field>
+          </fields>
+        </register>
+      </registers>
+    </peripheral>
+
+    <!-- **************************************************************** -->
+    <!-- SMC                                                              -->
+    <!-- **************************************************************** -->
+    <peripheral>
+      <name>SMC</name>
+      <description>Serial memory controller</description>
+      <baseAddress>0xFFEF0000</baseAddress>
+
+      <addressBlock>
+        <offset>0</offset>
+        <size>0x08</size>
+        <usage>registers</usage>
+      </addressBlock>
+
+      <registers>
+        <register>
+          <name>CSR0</name>
+          <description>Control and status register 0</description>
+          <addressOffset>0x00</addressOffset>
+          <fields>
+            <field>
+              <name>SMC_CSR0_EN</name>
+              <description>SMC enable, reset module when 0</description>
+              <bitRange>[0:0]</bitRange>
+            </field>
+            <field>
+              <name>SMC_CSR0_IOEN</name>
+              <description>Enable control of SMC IO pins</description>
+              <bitRange>[1:1]</bitRange>
+            </field>
+            <field>
+              <name>SMC_CSR0_DUAL</name>
+              <description>Enable dual-chip mode</description>
+              <bitRange>[3:3]</bitRange>
+            </field>
+            <field>
+              <name>SMC_CSR0_BUSY</name>
+              <description>Memory operation in progress when set</description>
+              <bitRange>[4:4]</bitRange>
+              <access>read-only</access>
+            </field>
+            <field>
+              <name>SMC_CSR0_MSIZE</name>
+              <description>Memory size select (per chip): 0 = 2 MB, 1 = 4 MB, 2 = 8 MB, 3 = 16 MB</description>
+              <bitRange>[8:7]</bitRange>
+            </field>
+            <field>
+              <name>SMC_CSR0_CDIV</name>
+              <description>SPI clock divider: f_SPI = f_cpu / (2 * (CDIV + 1))</description>
+              <bitRange>[11:9]</bitRange>
+            </field>
+            <field>
+              <name>SMC_CSR0_RWAIT</name>
+              <description>Memory read access dummy/wait cycles</description>
+              <bitRange>[15:12]</bitRange>
+            </field>
+            <field>
+              <name>SMC_CSR0_RCMD</name>
+              <description>Memory read command</description>
+              <bitRange>[23:16]</bitRange>
+            </field>
+            <field>
+              <name>SMC_CSR0_WCMD</name>
+              <description>Memory write command</description>
+              <bitRange>[31:24]</bitRange>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>CSR1</name>
+          <description>Control and status register 1</description>
+          <addressOffset>0x04</addressOffset>
+          <fields>
+            <field>
+              <name>SMC_CSR1_ICMD0</name>
+              <description>Initialization command 0</description>
+              <bitRange>[7:0]</bitRange>
+            </field>
+            <field>
+              <name>SMC_CSR1_ICMD1</name>
+              <description>Initialization command 1</description>
+              <bitRange>[15:8]</bitRange>
+            </field>
+            <field>
+              <name>SMC_CSR1_ICMD2</name>
+              <description>Initialization command 2</description>
+              <bitRange>[23:16]</bitRange>
+            </field>
+            <field>
+              <name>SMC_CSR1_MEM_BASE</name>
+              <description>Memory base address (top 4 bits / 256MB page)</description>
+              <bitRange>[31:28]</bitRange>
+              <access>read-only</access>
+            </field>
+          </fields>
         </register>
       </registers>
     </peripheral>
@@ -474,17 +533,17 @@
       <registers>
         <register>
           <name>ENABLE</name>
-          <description>Channel enable</description>
+          <description>Channel enable (one bit per channel)</description>
           <addressOffset>0x00</addressOffset>
         </register>
         <register>
           <name>POLARITY</name>
-          <description>Channel polarity</description>
+          <description>Channel polarity (one bit per channel); unimplemented channels read as zero</description>
           <addressOffset>0x04</addressOffset>
         </register>
         <register>
           <name>CLKPRSC</name>
-          <description>Clock prescaler select</description>
+          <description>Global clock prescaler select (bits 2:0)</description>
           <addressOffset>0x08</addressOffset>
         </register>
         <register>
@@ -495,23 +554,23 @@
         <cluster>
           <dim>32</dim>
           <dimIncrement>0x04</dimIncrement>
-          <addressOffset>0x80</addressOffset>
           <name>CHANNEL[%s]</name>
-          <description>Channel configuration register</description>
+          <description>Channel configuration</description>
+          <addressOffset>0x80</addressOffset>
           <register>
             <name>TOPCMP</name>
-            <description>Channel counter full word access alias</description>
+            <description>Channel configuration register (full-word access)</description>
             <addressOffset>0x0</addressOffset>
             <fields>
               <field>
                 <name>CMP</name>
-                <bitRange>[15:0]</bitRange>
                 <description>Channel counter compare value</description>
+                <bitRange>[15:0]</bitRange>
               </field>
               <field>
                 <name>TOP</name>
-                <bitRange>[31:16]</bitRange>
                 <description>Channel counter top/wrap value</description>
+                <bitRange>[31:16]</bitRange>
               </field>
             </fields>
           </register>
@@ -527,13 +586,13 @@
       <description>General purpose timer</description>
       <baseAddress>0xFFF10000</baseAddress>
 
-      <interrupt><name>GPTMR_FIRQ</name><value>12</value></interrupt>
-
       <addressBlock>
         <offset>0</offset>
         <size>0x100</size>
         <usage>registers</usage>
       </addressBlock>
+
+      <interrupt><name>GPTMR_FIRQ</name><value>12</value></interrupt>
 
       <registers>
         <register>
@@ -543,13 +602,13 @@
           <fields>
             <field>
               <name>ENABLE</name>
-              <bitRange>[15:0]</bitRange>
               <description>Per-slice enable bit</description>
+              <bitRange>[15:0]</bitRange>
             </field>
             <field>
               <name>MODE</name>
-              <bitRange>[31:16]</bitRange>
               <description>Per-slice mode bit (0 = single-shot mode, 1 = continuous mode)</description>
+              <bitRange>[31:16]</bitRange>
             </field>
           </fields>
         </register>
@@ -560,22 +619,23 @@
           <fields>
             <field>
               <name>IRQ</name>
-              <bitRange>[15:0]</bitRange>
               <description>Per-slice interrupt-pending bit; write 0 to clear</description>
+              <bitRange>[15:0]</bitRange>
+              <modifiedWriteValues>zeroToClear</modifiedWriteValues>
             </field>
             <field>
               <name>PRSC</name>
-              <bitRange>[18:16]</bitRange>
               <description>Global clock prescaler select</description>
+              <bitRange>[18:16]</bitRange>
             </field>
           </fields>
         </register>
         <cluster>
           <dim>16</dim>
           <dimIncrement>0x08</dimIncrement>
-          <addressOffset>0x80</addressOffset>
           <name>SLICE[%s]</name>
           <description>Timer slice</description>
+          <addressOffset>0x80</addressOffset>
           <register>
             <name>CNT</name>
             <description>Counter register</description>
@@ -595,16 +655,16 @@
     <!-- **************************************************************** -->
     <peripheral>
       <name>ONEWIRE</name>
-      <description>1-Wire Interface Controller</description>
+      <description>1-Wire interface controller</description>
       <baseAddress>0xFFF20000</baseAddress>
-
-      <interrupt><name>ONEWIRE_FIRQ</name><value>13</value></interrupt>
 
       <addressBlock>
         <offset>0</offset>
         <size>0x08</size>
         <usage>registers</usage>
       </addressBlock>
+
+      <interrupt><name>ONEWIRE_FIRQ</name><value>13</value></interrupt>
 
       <registers>
         <register>
@@ -614,54 +674,54 @@
           <fields>
             <field>
               <name>ONEWIRE_CTRL_EN</name>
-              <bitRange>[0:0]</bitRange>
               <description>ONEWIRE controller enable</description>
+              <bitRange>[0:0]</bitRange>
             </field>
             <field>
               <name>ONEWIRE_CTRL_CLEAR</name>
+              <description>Clear RTX FIFOs, auto-clears</description>
               <bitRange>[1:1]</bitRange>
               <access>write-only</access>
-              <description>Clear RXT FIFO, auto-clears</description>
             </field>
             <field>
               <name>ONEWIRE_CTRL_PRSC</name>
-              <bitRange>[3:2]</bitRange>
               <description>Clock prescaler select</description>
+              <bitRange>[3:2]</bitRange>
             </field>
             <field>
               <name>ONEWIRE_CTRL_CLKDIV</name>
-              <bitRange>[11:4]</bitRange>
               <description>Clock divider</description>
+              <bitRange>[11:4]</bitRange>
             </field>
             <field>
               <name>ONEWIRE_CTRL_FIFO</name>
+              <description>log2(ONEWIRE FIFO size)</description>
               <bitRange>[18:15]</bitRange>
               <access>read-only</access>
-              <description>log2(ONEWIRE FIFO size)</description>
             </field>
             <field>
               <name>ONEWIRE_CTRL_TX_FULL</name>
+              <description>TX FIFO full</description>
               <bitRange>[28:28]</bitRange>
               <access>read-only</access>
-              <description>TX FIFO full</description>
             </field>
             <field>
               <name>ONEWIRE_CTRL_RX_AVAIL</name>
+              <description>RX FIFO data available</description>
               <bitRange>[29:29]</bitRange>
               <access>read-only</access>
-              <description>RX FIFO data available</description>
             </field>
             <field>
               <name>ONEWIRE_CTRL_SENSE</name>
+              <description>Current state of the 1-wire bus line</description>
               <bitRange>[30:30]</bitRange>
               <access>read-only</access>
-              <description>Current state of the 1-wire bus line</description>
             </field>
             <field>
               <name>ONEWIRE_CTRL_BUSY</name>
+              <description>Operation in progress when set</description>
               <bitRange>[31:31]</bitRange>
               <access>read-only</access>
-              <description>Operation in progress when set</description>
             </field>
           </fields>
         </register>
@@ -673,22 +733,113 @@
           <fields>
             <field>
               <name>ONEWIRE_DCMD_DATA</name>
-              <bitRange>[7:0]</bitRange>
               <description>RTX data, transmitted LSB-first</description>
+              <bitRange>[7:0]</bitRange>
             </field>
             <field>
               <name>ONEWIRE_DCMD_CMD</name>
+              <description>Operation command: 0 = NOP, 1 = single bit, 2 = full byte, 3 = reset pulse + presence check</description>
               <bitRange>[9:8]</bitRange>
               <access>write-only</access>
-              <description>Operation command</description>
             </field>
             <field>
               <name>ONEWIRE_DCMD_PRESENCE</name>
+              <description>Bus presence detected (1 = at least one device present); valid after a reset command</description>
               <bitRange>[10:10]</bitRange>
               <access>read-only</access>
-              <description>Bus presence detected</description>
             </field>
           </fields>
+        </register>
+      </registers>
+    </peripheral>
+
+    <!-- **************************************************************** -->
+    <!-- TRACEBUF                                                         -->
+    <!-- **************************************************************** -->
+    <peripheral>
+      <name>TRACEBUF</name>
+      <description>Execution trace buffer</description>
+      <baseAddress>0xFFF30000</baseAddress>
+
+      <addressBlock>
+        <offset>0</offset>
+        <size>0x10</size>
+        <usage>registers</usage>
+      </addressBlock>
+
+      <interrupt><name>TRACEBUF_FIRQ</name><value>5</value></interrupt>
+
+      <registers>
+        <register>
+          <name>CTRL</name>
+          <description>Control and status register</description>
+          <addressOffset>0x00</addressOffset>
+          <fields>
+            <field>
+              <name>TRACEBUF_CTRL_EN</name>
+              <description>TRACEBUF enable, reset module when 0</description>
+              <bitRange>[0:0]</bitRange>
+            </field>
+            <field>
+              <name>TRACEBUF_CTRL_HSEL</name>
+              <description>Hart select for tracing</description>
+              <bitRange>[1:1]</bitRange>
+            </field>
+            <field>
+              <name>TRACEBUF_CTRL_START</name>
+              <description>Start tracing, flag always reads as zero</description>
+              <bitRange>[2:2]</bitRange>
+              <access>write-only</access>
+            </field>
+            <field>
+              <name>TRACEBUF_CTRL_STOP</name>
+              <description>Manually stop tracing, flag always reads as zero</description>
+              <bitRange>[3:3]</bitRange>
+              <access>write-only</access>
+            </field>
+            <field>
+              <name>TRACEBUF_CTRL_RUN</name>
+              <description>Tracing in progress when set</description>
+              <bitRange>[4:4]</bitRange>
+              <access>read-only</access>
+            </field>
+            <field>
+              <name>TRACEBUF_CTRL_AVAIL</name>
+              <description>Trace data available when set</description>
+              <bitRange>[5:5]</bitRange>
+              <access>read-only</access>
+            </field>
+            <field>
+              <name>TRACEBUF_CTRL_IRQ_CLR</name>
+              <description>Clear pending interrupt when writing 1</description>
+              <bitRange>[6:6]</bitRange>
+              <access>write-only</access>
+            </field>
+            <field>
+              <name>TRACEBUF_CTRL_TBM</name>
+              <description>log2 of trace buffer depth</description>
+              <bitRange>[10:7]</bitRange>
+              <access>read-only</access>
+            </field>
+          </fields>
+        </register>
+        <register>
+          <name>STOP_ADDR</name>
+          <description>Stop tracing when the delta destination equals this address (bit 0 ignored); reset value 0 stops at address 0 - write 0xFFFFFFFF to effectively disable auto-stopping</description>
+          <addressOffset>0x04</addressOffset>
+        </register>
+        <register>
+          <name>DELTA_SRC</name>
+          <description>Trace data: delta source address + first-packet bit (bit 0)</description>
+          <addressOffset>0x08</addressOffset>
+          <access>read-only</access>
+        </register>
+        <register>
+          <name>DELTA_DST</name>
+          <description>Trace data: delta destination address + trap-entry bit (bit 0); reading pops the trace entry</description>
+          <addressOffset>0x0C</addressOffset>
+          <access>read-only</access>
+          <readAction>modify</readAction>
         </register>
       </registers>
     </peripheral>
@@ -710,28 +861,43 @@
       <registers>
         <register>
           <name>MSWI0</name>
-          <description>Machine software interrupt; hart 0</description>
+          <description>Machine software interrupt trigger; hart 0 (bit 0)</description>
           <addressOffset>0x0000</addressOffset>
         </register>
         <register>
+          <name>MSWI1</name>
+          <description>Machine software interrupt trigger; hart 1 (bit 0, dual-core configuration only)</description>
+          <addressOffset>0x0004</addressOffset>
+        </register>
+        <register>
           <name>MTIMECMP0_LOW</name>
-          <description>Machine timer compare low word; hart0</description>
+          <description>Machine timer compare low word; hart 0</description>
           <addressOffset>0x4000</addressOffset>
         </register>
         <register>
           <name>MTIMECMP0_HI</name>
-          <description>Machine timer compare low word; hart0</description>
+          <description>Machine timer compare high word; hart 0</description>
           <addressOffset>0x4004</addressOffset>
+        </register>
+        <register>
+          <name>MTIMECMP1_LOW</name>
+          <description>Machine timer compare low word; hart 1 (dual-core configuration only)</description>
+          <addressOffset>0x4008</addressOffset>
+        </register>
+        <register>
+          <name>MTIMECMP1_HI</name>
+          <description>Machine timer compare high word; hart 1 (dual-core configuration only)</description>
+          <addressOffset>0x400C</addressOffset>
         </register>
         <register>
           <name>MTIME_LOW</name>
           <description>Machine timer low word</description>
-          <addressOffset>0xbff8</addressOffset>
+          <addressOffset>0xBFF8</addressOffset>
         </register>
         <register>
           <name>MTIME_HI</name>
           <description>Machine timer high word</description>
-          <addressOffset>0xbffc</addressOffset>
+          <addressOffset>0xBFFC</addressOffset>
         </register>
       </registers>
     </peripheral>
@@ -744,13 +910,13 @@
       <description>Primary universal asynchronous receiver and transmitter</description>
       <baseAddress>0xFFF50000</baseAddress>
 
-      <interrupt><name>UART0_FIRQ</name><value>2</value></interrupt>
-
       <addressBlock>
         <offset>0</offset>
         <size>0x10</size>
         <usage>registers</usage>
       </addressBlock>
+
+      <interrupt><name>UART0_FIRQ</name><value>2</value></interrupt>
 
       <registers>
         <register>
@@ -760,113 +926,110 @@
           <fields>
             <field>
               <name>UART_CTRL_RX_EN</name>
-              <bitRange>[0:0]</bitRange>
               <description>Enable receiver (RX)</description>
+              <bitRange>[0:0]</bitRange>
             </field>
             <field>
               <name>UART_CTRL_TX_EN</name>
+              <description>Enable transmitter (TX)</description>
               <bitRange>[1:1]</bitRange>
-              <description>Enable transceiver (TX)</description>
             </field>
             <field>
               <name>UART_CTRL_TX_SIM_EN</name>
+              <description>Enable TX output to simulator console (simulation only)</description>
               <bitRange>[2:2]</bitRange>
-              <description>Enable TX output to simulator</description>
             </field>
             <field>
               <name>UART_CTRL_RTS_EN</name>
+              <description>Enable RX hardware flow-control (RTS)</description>
               <bitRange>[3:3]</bitRange>
-              <description> Enable RX hardware flow-control (RTS)</description>
             </field>
             <field>
               <name>UART_CTRL_CTS_EN</name>
+              <description>Enable TX hardware flow-control (CTS)</description>
               <bitRange>[4:4]</bitRange>
-              <description>Enable TX hardware flow-control (CTS</description>
             </field>
-
             <field>
               <name>UART_CTRL_RX_EMPTY</name>
+              <description>RX FIFO is empty</description>
               <bitRange>[8:8]</bitRange>
               <access>read-only</access>
-              <description>RX FIFO is empty</description>
             </field>
             <field>
               <name>UART_CTRL_RX_HALF</name>
+              <description>RX FIFO is at least half full</description>
               <bitRange>[9:9]</bitRange>
               <access>read-only</access>
-              <description>RX FIFO is at least half full</description>
             </field>
             <field>
               <name>UART_CTRL_RX_FULL</name>
+              <description>RX FIFO is full</description>
               <bitRange>[10:10]</bitRange>
               <access>read-only</access>
-              <description>RX FIFO is full</description>
             </field>
             <field>
               <name>UART_CTRL_RX_OVER</name>
+              <description>RX FIFO overflow</description>
               <bitRange>[11:11]</bitRange>
               <access>read-only</access>
-              <description>RX FIFO overflow</description>
             </field>
             <field>
               <name>UART_CTRL_TX_EMPTY</name>
+              <description>TX FIFO is empty</description>
               <bitRange>[12:12]</bitRange>
               <access>read-only</access>
-              <description>TX FIFO is empty</description>
             </field>
             <field>
               <name>UART_CTRL_TX_HALF</name>
+              <description>TX FIFO is at least half full</description>
               <bitRange>[13:13]</bitRange>
               <access>read-only</access>
-              <description>TX FIFO is is at least half full</description>
             </field>
             <field>
               <name>UART_CTRL_TX_FULL</name>
+              <description>TX FIFO is full</description>
               <bitRange>[14:14]</bitRange>
               <access>read-only</access>
-              <description>TX FIFO is full</description>
             </field>
             <field>
               <name>UART_CTRL_TX_BUSY</name>
+              <description>Transmitter busy or TX FIFO not empty</description>
               <bitRange>[15:15]</bitRange>
               <access>read-only</access>
-              <description>Transmitter busy or TX FIFO not empty</description>
             </field>
-
             <field>
               <name>UART_CTRL_RX_IRQ_SEL</name>
+              <description>RX interrupt select: 0 = off, 1 = data available, 2 = at least half full, 3 = full</description>
               <bitRange>[17:16]</bitRange>
-              <description>RX interrupt select</description>
             </field>
             <field>
               <name>UART_CTRL_TX_IRQ_SEL</name>
+              <description>TX interrupt select: 0 = off, 1 = idle and empty, 2 = less than half full, 3 = not full</description>
               <bitRange>[19:18]</bitRange>
-              <description>TX interrupt select</description>
             </field>
             <field>
               <name>UART_CTRL_RX_IRQ_PEND</name>
+              <description>RX interrupt pending</description>
               <bitRange>[20:20]</bitRange>
               <access>read-only</access>
-              <description>RX interrupt pending</description>
             </field>
             <field>
               <name>UART_CTRL_TX_IRQ_PEND</name>
+              <description>TX interrupt pending</description>
               <bitRange>[21:21]</bitRange>
               <access>read-only</access>
-              <description>TX interrupt pending</description>
             </field>
-
             <field>
               <name>UART_CTRL_RX_FIFO</name>
+              <description>log2(RX FIFO depth)</description>
               <bitRange>[27:24]</bitRange>
               <access>read-only</access>
-              <description>log2(RX FIFO depth)</description>
             </field>
             <field>
               <name>UART_CTRL_TX_FIFO</name>
+              <description>log2(TX FIFO depth)</description>
               <bitRange>[31:28]</bitRange>
               <access>read-only</access>
-              <description>log2(TX FIFO depth)</description>
             </field>
           </fields>
         </register>
@@ -874,42 +1037,29 @@
           <name>BAUD</name>
           <description>Baud rate configuration register</description>
           <addressOffset>0x04</addressOffset>
-          <readAction>modify</readAction>
           <fields>
             <field>
               <name>UART_BAUD_DIV</name>
+              <description>Baud rate divider (one bit lasts DIV + 1 prescaled ticks)</description>
               <bitRange>[9:0]</bitRange>
-              <description>Baud rate divider</description>
             </field>
             <field>
               <name>UART_BAUD_PRSC</name>
-              <bitRange>[18:16]</bitRange>
               <description>Baud rate clock prescaler select</description>
+              <bitRange>[18:16]</bitRange>
             </field>
           </fields>
         </register>
         <register>
           <name>DATA</name>
-          <description>RTX data register</description>
+          <description>RTX data register; reading pops the RX FIFO</description>
           <addressOffset>0x08</addressOffset>
           <readAction>modify</readAction>
           <fields>
             <field>
               <name>UART_DATA</name>
-              <bitRange>[7:0]</bitRange>
               <description>Receive/transmit data</description>
-            </field>
-            <field>
-              <name>UART_DATA_FRAME_ERR</name>
-              <bitRange>[8:8]</bitRange>
-              <access>read-only</access>
-              <description>RX frame error, clears on read</description>
-            </field>
-            <field>
-              <name>UART_DATA_OVERF_ERR</name>
-              <bitRange>[9:9]</bitRange>
-              <access>read-only</access>
-              <description>RX FIFO overflow error, clears on read</description>
+              <bitRange>[7:0]</bitRange>
             </field>
           </fields>
         </register>
@@ -924,13 +1074,13 @@
       <description>Secondary universal asynchronous receiver and transmitter</description>
       <baseAddress>0xFFF60000</baseAddress>
 
-      <interrupt><name>UART1_FIRQ</name><value>3</value></interrupt>
-
       <addressBlock>
         <offset>0</offset>
         <size>0x10</size>
         <usage>registers</usage>
       </addressBlock>
+
+      <interrupt><name>UART1_FIRQ</name><value>3</value></interrupt>
     </peripheral>
 
     <!-- **************************************************************** -->
@@ -941,13 +1091,13 @@
       <description>Serial peripheral interface controller</description>
       <baseAddress>0xFFF80000</baseAddress>
 
-      <interrupt><name>SPI_FIRQ</name><value>6</value></interrupt>
-
       <addressBlock>
         <offset>0</offset>
         <size>0x08</size>
         <usage>registers</usage>
       </addressBlock>
+
+      <interrupt><name>SPI_FIRQ</name><value>6</value></interrupt>
 
       <registers>
         <register>
@@ -957,91 +1107,89 @@
           <fields>
             <field>
               <name>SPI_CTRL_EN</name>
-              <bitRange>[0:0]</bitRange>
               <description>SPI enable flag</description>
+              <bitRange>[0:0]</bitRange>
             </field>
             <field>
               <name>SPI_CTRL_CPHA</name>
-              <bitRange>[1:1]</bitRange>
               <description>Clock phase</description>
+              <bitRange>[1:1]</bitRange>
             </field>
             <field>
               <name>SPI_CTRL_CPOL</name>
-              <bitRange>[2:2]</bitRange>
               <description>Clock polarity</description>
+              <bitRange>[2:2]</bitRange>
             </field>
             <field>
               <name>SPI_CTRL_PRSC</name>
-              <bitRange>[5:3]</bitRange>
               <description>Clock prescaler select</description>
+              <bitRange>[5:3]</bitRange>
             </field>
             <field>
               <name>SPI_CTRL_CDIV</name>
-              <bitRange>[9:6]</bitRange>
               <description>SPI clock divider</description>
+              <bitRange>[9:6]</bitRange>
             </field>
-
             <field>
               <name>SPI_CTRL_RX_AVAIL</name>
+              <description>RX FIFO data available (RX FIFO not empty)</description>
               <bitRange>[16:16]</bitRange>
               <access>read-only</access>
-              <description>RX FIFO data available (RX FIFO not empty)</description>
             </field>
             <field>
               <name>SPI_CTRL_TX_EMPTY</name>
+              <description>TX FIFO is empty</description>
               <bitRange>[17:17]</bitRange>
               <access>read-only</access>
-              <description>TX FIFO is empty</description>
             </field>
             <field>
               <name>SPI_CTRL_TX_FULL</name>
+              <description>TX FIFO is full</description>
               <bitRange>[18:18]</bitRange>
               <access>read-only</access>
-              <description>TX FIFO is full</description>
             </field>
             <field>
               <name>SPI_CTRL_TX_BUSY</name>
+              <description>TX FIFO not empty or serial engine busy</description>
               <bitRange>[19:19]</bitRange>
               <access>read-only</access>
-              <description>TX FIFO not empty of serial engine busy</description>
             </field>
-
             <field>
               <name>SPI_CTRL_CS_EN</name>
+              <description>Set if a chip-select line is active</description>
               <bitRange>[24:24]</bitRange>
               <access>read-only</access>
-              <description>Set if a chip-select line is active</description>
             </field>
             <field>
               <name>SPI_CTRL_CS_SEL</name>
+              <description>Currently selected CS line (valid if SPI_CTRL_CS_EN is set)</description>
               <bitRange>[27:25]</bitRange>
               <access>read-only</access>
-              <description>Currently selected CS line(valid if SPI_CTRL_CS_EN is set)</description>
             </field>
             <field>
               <name>SPI_CTRL_FIFO</name>
+              <description>log2(FIFO size)</description>
               <bitRange>[31:28]</bitRange>
               <access>read-only</access>
-              <description>log2(FIFO size)</description>
             </field>
           </fields>
         </register>
         <register>
           <name>DATA</name>
-          <description>Data register</description>
+          <description>Data/command register (DCMD in the HAL); reading pops the RX FIFO</description>
           <addressOffset>0x04</addressOffset>
           <readAction>modify</readAction>
           <fields>
             <field>
               <name>SPI_DATA</name>
+              <description>RX data / TX data / chip-select number (bits 2:0 for CS commands)</description>
               <bitRange>[7:0]</bitRange>
-              <description>RX data / TX data/command (via FIFOs)</description>
             </field>
             <field>
-              <name>SPI_DATA_CMD</name>
-              <bitRange>[31:31]</bitRange>
+              <name>SPI_DCMD_CMD</name>
+              <description>Command: 0 = chip-select disable, 1 = chip-select enable, 2 = TX only, 3 = TX and RX</description>
+              <bitRange>[9:8]</bitRange>
               <access>write-only</access>
-              <description>SPI TX data (0) / command (1) select</description>
             </field>
           </fields>
         </register>
@@ -1056,13 +1204,13 @@
       <description>Two-wire interface controller</description>
       <baseAddress>0xFFF90000</baseAddress>
 
-      <interrupt><name>TWI_FIRQ</name><value>7</value></interrupt>
-
       <addressBlock>
         <offset>0</offset>
         <size>0x08</size>
         <usage>registers</usage>
       </addressBlock>
+
+      <interrupt><name>TWI_FIRQ</name><value>7</value></interrupt>
 
       <registers>
         <register>
@@ -1072,86 +1220,99 @@
           <fields>
             <field>
               <name>TWI_CTRL_EN</name>
-              <bitRange>[0:0]</bitRange>
               <description>TWI enable</description>
+              <bitRange>[0:0]</bitRange>
             </field>
             <field>
               <name>TWI_CTRL_PRSC</name>
-              <bitRange>[3:1]</bitRange>
               <description>Clock prescaler select</description>
+              <bitRange>[3:1]</bitRange>
             </field>
             <field>
               <name>TWI_CTRL_CDIV</name>
-              <bitRange>[7:4]</bitRange>
               <description>Clock divider</description>
+              <bitRange>[7:4]</bitRange>
             </field>
             <field>
               <name>TWI_CTRL_FIFO</name>
+              <description>log2(TWI FIFO size)</description>
               <bitRange>[18:15]</bitRange>
               <access>read-only</access>
-              <description>log2(TWI FIFO size)</description>
             </field>
             <field>
               <name>TWI_CTRL_NACK</name>
+              <description>Set if any TX transmission returned a NACK, sticky until cleared</description>
               <bitRange>[23:23]</bitRange>
               <access>read-only</access>
-              <description>Set if any TX transmission returned a NACK, sticky until cleared</description>
             </field>
             <field>
               <name>TWI_CTRL_NACK_CLR</name>
+              <description>Clear NACK flag TWI_CTRL_NACK (takes effect when the bus engine is idle)</description>
               <bitRange>[24:24]</bitRange>
               <access>write-only</access>
-              <description>Clear NACK flag TWI_CTRL_NACK</description>
             </field>
             <field>
               <name>TWI_CTRL_IRQ_CLR</name>
+              <description>Clear interrupt request</description>
               <bitRange>[25:25]</bitRange>
               <access>write-only</access>
-              <description>Clear interrupt request</description>
             </field>
             <field>
               <name>TWI_CTRL_CLAIMED</name>
+              <description>Bus is claimed by controller</description>
               <bitRange>[26:26]</bitRange>
               <access>read-only</access>
-              <description>Bus is claimed by controller</description>
             </field>
             <field>
               <name>TWI_CTRL_SENSE_SCL</name>
+              <description>Current state of the SCL bus line</description>
               <bitRange>[27:27]</bitRange>
               <access>read-only</access>
-              <description>Current state of the SCL bus line</description>
             </field>
             <field>
               <name>TWI_CTRL_SENSE_SDA</name>
+              <description>Current state of the SDA bus line</description>
               <bitRange>[28:28]</bitRange>
               <access>read-only</access>
-              <description>Current state of the SDA bus line</description>
             </field>
             <field>
               <name>TWI_CTRL_TX_FULL</name>
+              <description>TX FIFO full</description>
               <bitRange>[29:29]</bitRange>
               <access>read-only</access>
-              <description>TX FIFO full</description>
             </field>
             <field>
               <name>TWI_CTRL_RX_AVAIL</name>
+              <description>RX FIFO not empty (data available)</description>
               <bitRange>[30:30]</bitRange>
               <access>read-only</access>
-              <description>RX FIFO not empty (data available)</description>
             </field>
             <field>
               <name>TWI_CTRL_BUSY</name>
+              <description>Bus engine busy or TX FIFO not empty</description>
               <bitRange>[31:31]</bitRange>
               <access>read-only</access>
-              <description>Bus engine busy or TX FIFO not empty</description>
             </field>
           </fields>
         </register>
         <register>
           <name>DCMD</name>
-          <description>RX/TX data and command register</description>
+          <description>RX/TX data and command register; reading pops the RX FIFO</description>
           <addressOffset>0x04</addressOffset>
           <readAction>modify</readAction>
+          <fields>
+            <field>
+              <name>TWI_DCMD_DATA</name>
+              <description>RX data / TX data; for commands (CMD = 1): 0x00 = START, 0x01 = STOP, 0x02 = RX with ACK, 0x03 = RX with NACK</description>
+              <bitRange>[7:0]</bitRange>
+            </field>
+            <field>
+              <name>TWI_DCMD_CMD</name>
+              <description>Command select: 0 = transmit data byte, 1 = bus command (see TWI_DCMD_DATA)</description>
+              <bitRange>[8:8]</bitRange>
+              <access>write-only</access>
+            </field>
+          </fields>
         </register>
       </registers>
     </peripheral>
@@ -1164,13 +1325,13 @@
       <description>Two-wire device controller</description>
       <baseAddress>0xFFEA0000</baseAddress>
 
-      <interrupt><name>TWD_FIRQ</name><value>4</value></interrupt>
-
       <addressBlock>
         <offset>0</offset>
         <size>0x08</size>
         <usage>registers</usage>
       </addressBlock>
+
+      <interrupt><name>TWD_FIRQ</name><value>4</value></interrupt>
 
       <registers>
         <register>
@@ -1180,125 +1341,127 @@
           <fields>
             <field>
               <name>TWD_CTRL_EN</name>
-              <bitRange>[0:0]</bitRange>
               <description>TWD enable flag</description>
+              <bitRange>[0:0]</bitRange>
             </field>
             <field>
               <name>TWD_CTRL_CLR_RX</name>
+              <description>Clear RX FIFO, flag auto-clears</description>
               <bitRange>[1:1]</bitRange>
               <access>write-only</access>
-              <description>Clear RX FIFO, flag auto-clears</description>
             </field>
             <field>
               <name>TWD_CTRL_CLR_TX</name>
+              <description>Clear TX FIFO, flag auto-clears</description>
               <bitRange>[2:2]</bitRange>
               <access>write-only</access>
-              <description>Clear TX FIFO, flag auto-clears</description>
             </field>
             <field>
               <name>TWD_CTRL_FSEL</name>
-              <bitRange>[3:3]</bitRange>
               <description>Bus sample clock / filter select</description>
+              <bitRange>[3:3]</bitRange>
             </field>
             <field>
               <name>TWD_CTRL_DEV_ADDR</name>
-              <bitRange>[10:4]</bitRange>
               <description>Device address (7-bit)</description>
+              <bitRange>[10:4]</bitRange>
             </field>
             <field>
               <name>TWD_CTRL_IRQ_RX_AVAIL</name>
-              <bitRange>[11:11]</bitRange>
               <description>IRQ if RX FIFO data available</description>
+              <bitRange>[11:11]</bitRange>
             </field>
             <field>
               <name>TWD_CTRL_IRQ_RX_FULL</name>
-              <bitRange>[12:12]</bitRange>
               <description>IRQ if RX FIFO full</description>
+              <bitRange>[12:12]</bitRange>
             </field>
             <field>
               <name>TWD_CTRL_IRQ_TX_EMPTY</name>
-              <bitRange>[13:13]</bitRange>
               <description>IRQ if TX FIFO empty</description>
+              <bitRange>[13:13]</bitRange>
             </field>
             <field>
               <name>TWD_CTRL_IRQ_TX_NFULL</name>
-              <bitRange>[14:14]</bitRange>
               <description>IRQ if TX FIFO is not full</description>
+              <bitRange>[14:14]</bitRange>
             </field>
             <field>
               <name>TWD_CTRL_IRQ_COM_BEG</name>
-              <bitRange>[15:15]</bitRange>
               <description>IRQ if begin of communication</description>
+              <bitRange>[15:15]</bitRange>
             </field>
             <field>
               <name>TWD_CTRL_IRQ_COM_END</name>
-              <bitRange>[16:16]</bitRange>
               <description>IRQ if end of communication</description>
+              <bitRange>[16:16]</bitRange>
             </field>
             <field>
               <name>TWD_CTRL_RX_FIFO</name>
+              <description>log2(TWD RX FIFO size)</description>
               <bitRange>[20:17]</bitRange>
               <access>read-only</access>
-              <description>log2(TWD RX FIFO size)</description>
             </field>
             <field>
               <name>TWD_CTRL_TX_FIFO</name>
+              <description>log2(TWD TX FIFO size)</description>
               <bitRange>[24:21]</bitRange>
               <access>read-only</access>
-              <description>log2(TWD TX FIFO size)</description>
             </field>
             <field>
               <name>TWD_CTRL_RX_AVAIL</name>
+              <description>RX FIFO data available</description>
               <bitRange>[25:25]</bitRange>
               <access>read-only</access>
-              <description>RX FIFO data available</description>
             </field>
             <field>
               <name>TWD_CTRL_RX_FULL</name>
+              <description>RX FIFO full</description>
               <bitRange>[26:26]</bitRange>
               <access>read-only</access>
-              <description>RX FIFO full</description>
             </field>
             <field>
               <name>TWD_CTRL_TX_EMPTY</name>
+              <description>TX FIFO empty</description>
               <bitRange>[27:27]</bitRange>
               <access>read-only</access>
-              <description>TX FIFO empty</description>
             </field>
             <field>
               <name>TWD_CTRL_TX_FULL</name>
+              <description>TX FIFO full</description>
               <bitRange>[28:28]</bitRange>
               <access>read-only</access>
-              <description>TX FIFO full</description>
             </field>
             <field>
               <name>TWD_CTRL_COM_BEG</name>
+              <description>Communication has started; clear by writing 1</description>
               <bitRange>[29:29]</bitRange>
-              <description>communication has started; clear by writing 1</description>
+              <modifiedWriteValues>oneToClear</modifiedWriteValues>
             </field>
             <field>
               <name>TWD_CTRL_COM_END</name>
+              <description>Communication has ended; clear by writing 1</description>
               <bitRange>[30:30]</bitRange>
-              <description>communication has ended; clear by writing 1</description>
+              <modifiedWriteValues>oneToClear</modifiedWriteValues>
             </field>
             <field>
               <name>TWD_CTRL_COM</name>
+              <description>Active communication</description>
               <bitRange>[31:31]</bitRange>
               <access>read-only</access>
-              <description>active communication</description>
             </field>
           </fields>
         </register>
         <register>
           <name>DATA</name>
-          <description>RX/TX data register</description>
+          <description>RX/TX data register; reading pops the RX FIFO</description>
           <addressOffset>0x04</addressOffset>
           <readAction>modify</readAction>
           <fields>
             <field>
-              <name>TWI_DATA</name>
-              <bitRange>[7:0]</bitRange>
+              <name>TWD_DATA</name>
               <description>RX/TX data FIFO access</description>
+              <bitRange>[7:0]</bitRange>
             </field>
           </fields>
         </register>
@@ -1313,81 +1476,81 @@
       <description>True random number generator</description>
       <baseAddress>0xFFFA0000</baseAddress>
 
-      <interrupt><name>TRNG_FIRQ</name><value>15</value></interrupt>
-
       <addressBlock>
         <offset>0</offset>
         <size>0x08</size>
         <usage>registers</usage>
       </addressBlock>
 
+      <interrupt><name>TRNG_FIRQ</name><value>15</value></interrupt>
+
       <registers>
         <register>
           <name>CTRL</name>
-          <description>Control and data register</description>
+          <description>Control and status register</description>
           <addressOffset>0x00</addressOffset>
           <fields>
             <field>
               <name>TRNG_CTRL_EN</name>
-              <bitRange>[0:0]</bitRange>
               <description>TRNG enable flag</description>
+              <bitRange>[0:0]</bitRange>
             </field>
             <field>
               <name>TRNG_CTRL_FIFO_CLR</name>
+              <description>Clear data FIFO when set (flag auto clears)</description>
               <bitRange>[1:1]</bitRange>
               <access>write-only</access>
-              <description>Clear data FIFO when set (flag auto clears)</description>
             </field>
             <field>
               <name>TRNG_CTRL_SIM_MODE</name>
+              <description>TRNG simulation mode (PRNG!) active</description>
               <bitRange>[2:2]</bitRange>
               <access>read-only</access>
-              <description>TRNG simulation mode (PRNG!) active</description>
             </field>
             <field>
               <name>TRNG_CTRL_AVAIL</name>
+              <description>Random data available</description>
               <bitRange>[3:3]</bitRange>
               <access>read-only</access>
-              <description>Random data available</description>
             </field>
             <field>
               <name>TRNG_CTRL_FIFO</name>
+              <description>log2(TRNG FIFO depth)</description>
               <bitRange>[7:4]</bitRange>
               <access>read-only</access>
-              <description>log2(TRNG FIFO depth)</description>
             </field>
             <field>
               <name>TRNG_CTRL_NBIT</name>
+              <description>log2(number of raw bits) processed for one output byte</description>
               <bitRange>[11:8]</bitRange>
               <access>read-only</access>
-              <description>log2(number of raw bits) processed for one output byte</description>
             </field>
             <field>
               <name>TRNG_CTRL_NRO</name>
+              <description>Total number of ring-oscillators</description>
               <bitRange>[19:12]</bitRange>
               <access>read-only</access>
-              <description>Total number of ring-oscillators</description>
             </field>
             <field>
               <name>TRNG_CTRL_NINV</name>
+              <description>Number of inverters in first ring-oscillator</description>
               <bitRange>[31:20]</bitRange>
               <access>read-only</access>
-              <description>Number of inverters in first ring-oscillator</description>
             </field>
           </fields>
         </register>
         <register>
           <name>DATA</name>
-          <description>Random data</description>
+          <description>Random data; reading pops the data FIFO</description>
           <addressOffset>0x04</addressOffset>
           <access>read-only</access>
           <readAction>modify</readAction>
           <fields>
             <field>
               <name>TRNG_DATA</name>
+              <description>Random data byte</description>
               <bitRange>[7:0]</bitRange>
               <access>read-only</access>
-              <description>Random data</description>
             </field>
           </fields>
         </register>
@@ -1416,24 +1579,24 @@
           <fields>
             <field>
               <name>WDT_CTRL_EN</name>
-              <bitRange>[0:0]</bitRange>
               <description>WDT enable flag</description>
+              <bitRange>[0:0]</bitRange>
             </field>
             <field>
               <name>WDT_CTRL_LOCK</name>
+              <description>Lock write access to control register, clears on reset only; any write to a locked CTRL triggers a system reset</description>
               <bitRange>[1:1]</bitRange>
-              <description>Lock write access to control register, clears on reset only</description>
             </field>
             <field>
               <name>WDT_CTRL_RCAUSE</name>
+              <description>Cause of last system reset: 0 = external reset, 1 = OCD reset, 2 = WDT timeout, 3 = WDT access violation</description>
               <bitRange>[3:2]</bitRange>
               <access>read-only</access>
-              <description>Cause of last system reset: 0=external reset, 1=OCD reset, 2=WDT reset, 3=WDT access violation</description>
             </field>
             <field>
               <name>WDT_CTRL_TIMEOUT</name>
+              <description>Timeout value in units of 4096 clock cycles</description>
               <bitRange>[31:8]</bitRange>
-              <description>Timeout value</description>
             </field>
           </fields>
         </register>
@@ -1444,9 +1607,9 @@
           <fields>
             <field>
               <name>WDT_RESET</name>
+              <description>Write password to reset/feed the watchdog (0x709D1AB3); a wrong value triggers a system reset</description>
               <bitRange>[31:0]</bitRange>
               <access>write-only</access>
-              <description>Write password to reset/feed the watchdog (0x709D1AB3)</description>
             </field>
           </fields>
         </register>
@@ -1461,13 +1624,13 @@
       <description>General purpose input/output port</description>
       <baseAddress>0xFFFC0000</baseAddress>
 
-      <interrupt><name>GPIO_FIRQ</name><value>8</value></interrupt>
-
       <addressBlock>
         <offset>0</offset>
         <size>0x20</size>
         <usage>registers</usage>
       </addressBlock>
+
+      <interrupt><name>GPIO_FIRQ</name><value>8</value></interrupt>
 
       <registers>
         <register>
@@ -1483,28 +1646,29 @@
         </register>
         <register>
           <name>PORT_DIR</name>
-          <description>Port direction configuration: 0 = input, 1 = output</description>
+          <description>Port direction configuration: 0 = input, 1 = output (if direction control is implemented)</description>
           <addressOffset>0x08</addressOffset>
         </register>
         <register>
           <name>IRQ_TYPE</name>
-          <description>Interrupt trigger type (level/edge) for each input pin</description>
+          <description>Interrupt trigger type (0 = level, 1 = edge) for each input pin</description>
           <addressOffset>0x10</addressOffset>
         </register>
         <register>
           <name>IRQ_POLARITY</name>
-          <description>Interrupt trigger polarity (rising/falling or high/low) for each input pin</description>
+          <description>Interrupt trigger polarity (0 = low/falling, 1 = high/rising) for each input pin</description>
           <addressOffset>0x14</addressOffset>
         </register>
         <register>
           <name>IRQ_ENABLE</name>
-          <description>Interrupt enable for each input pin</description>
+          <description>Interrupt enable for each input pin; disabling a pin also clears its pending bit</description>
           <addressOffset>0x18</addressOffset>
         </register>
         <register>
           <name>IRQ_PENDING</name>
           <description>Interrupt pending for each input pin; cleared by writing zero</description>
           <addressOffset>0x1C</addressOffset>
+          <modifiedWriteValues>zeroToClear</modifiedWriteValues>
         </register>
       </registers>
     </peripheral>
@@ -1517,13 +1681,13 @@
       <description>Smart LED hardware interface</description>
       <baseAddress>0xFFFD0000</baseAddress>
 
-      <interrupt><name>NEOLED_FIRQ</name><value>9</value></interrupt>
-
       <addressBlock>
         <offset>0</offset>
         <size>0x10</size>
         <usage>registers</usage>
       </addressBlock>
+
+      <interrupt><name>NEOLED_FIRQ</name><value>9</value></interrupt>
 
       <registers>
         <register>
@@ -1533,275 +1697,83 @@
           <fields>
             <field>
               <name>NEOLED_CTRL_EN</name>
-              <bitRange>[0:0]</bitRange>
               <description>Module enable</description>
+              <bitRange>[0:0]</bitRange>
             </field>
             <field>
               <name>NEOLED_CTRL_IRQ_SEL</name>
+              <description>Interrupt trigger select: 0 = FIFO empty, 1 = FIFO less than half full</description>
               <bitRange>[1:1]</bitRange>
-              <description>Interrupt trigger select</description>
             </field>
-
             <field>
               <name>NEOLED_CTRL_PRSC</name>
-              <bitRange>[6:4]</bitRange>
               <description>Clock prescaler select</description>
+              <bitRange>[6:4]</bitRange>
             </field>
             <field>
               <name>NEOLED_CTRL_T_TOT</name>
+              <description>Pulse-clock ticks per total bit period</description>
               <bitRange>[11:7]</bitRange>
-              <description>pulse-clock ticks per total period bit</description>
             </field>
             <field>
               <name>NEOLED_CTRL_T_0H</name>
+              <description>Pulse-clock ticks per ZERO high-time</description>
               <bitRange>[16:12]</bitRange>
-              <description>pulse-clock ticks per ZERO high-time</description>
             </field>
             <field>
               <name>NEOLED_CTRL_T_1H</name>
+              <description>Pulse-clock ticks per ONE high-time</description>
               <bitRange>[21:17]</bitRange>
-              <description>pulse-clock ticks per ONE high-time</description>
             </field>
-
             <field>
               <name>NEOLED_CTRL_EMPTY</name>
+              <description>FIFO is empty</description>
               <bitRange>[24:24]</bitRange>
               <access>read-only</access>
-              <description>FIFO is empty</description>
             </field>
             <field>
               <name>NEOLED_CTRL_HALF</name>
+              <description>FIFO is at least half full</description>
               <bitRange>[25:25]</bitRange>
               <access>read-only</access>
-              <description>FIFO is at least half full</description>
             </field>
             <field>
               <name>NEOLED_CTRL_FULL</name>
+              <description>FIFO is full</description>
               <bitRange>[26:26]</bitRange>
               <access>read-only</access>
-              <description>FIFO is full</description>
             </field>
             <field>
               <name>NEOLED_CTRL_TX_BUSY</name>
+              <description>Serial engine busy or FIFO not empty</description>
               <bitRange>[27:27]</bitRange>
               <access>read-only</access>
-              <description>busy flag</description>
             </field>
             <field>
               <name>NEOLED_CTRL_FIFO</name>
+              <description>log2(FIFO depth)</description>
               <bitRange>[31:28]</bitRange>
               <access>read-only</access>
-              <description>log2(FIFO depth)</description>
             </field>
           </fields>
         </register>
         <register>
           <name>DATA24</name>
-          <description>Send 24-bit data</description>
-          <access>write-only</access>
+          <description>Send 24-bit (RGB) data</description>
           <addressOffset>0x04</addressOffset>
+          <access>write-only</access>
         </register>
         <register>
           <name>DATA32</name>
-          <description>Send 32-bit data</description>
-          <access>write-only</access>
+          <description>Send 32-bit (RGBW) data</description>
           <addressOffset>0x08</addressOffset>
+          <access>write-only</access>
         </register>
         <register>
           <name>STROBE</name>
           <description>Write any value to send strobe/reset command</description>
+          <addressOffset>0x0C</addressOffset>
           <access>write-only</access>
-          <addressOffset>0x0C</addressOffset>
-        </register>
-      </registers>
-    </peripheral>
-
-    <!-- **************************************************************** -->
-    <!-- TRACEBUF                                                           -->
-    <!-- **************************************************************** -->
-    <peripheral>
-      <name>TRACEBUF</name>
-      <description>Execution Trace Buffer</description>
-      <baseAddress>0xFFF30000</baseAddress>
-
-      <interrupt><name>TRACEBUF_FIRQ</name><value>5</value></interrupt>
-
-      <addressBlock>
-        <offset>0</offset>
-        <size>0x10</size>
-        <usage>registers</usage>
-      </addressBlock>
-
-      <registers>
-        <register>
-          <name>CTRL</name>
-          <description>Control and status register</description>
-          <addressOffset>0x00</addressOffset>
-          <fields>
-            <field>
-              <name>TRACEBUF_CTRL_EN</name>
-              <bitRange>[0:0]</bitRange>
-              <description>TRACEBUF enable, reset module when 0</description>
-            </field>
-            <field>
-              <name>TRACEBUF_CTRL_HSEL</name>
-              <bitRange>[1:1]</bitRange>
-              <description>Hart select for tracing</description>
-            </field>
-            <field>
-              <name>TRACEBUF_CTRL_START</name>
-              <bitRange>[2:2]</bitRange>
-              <access>write-only</access>
-              <description>Start tracing, flag always reads as zero</description>
-            </field>
-            <field>
-              <name>TRACEBUF_CTRL_STOP</name>
-              <bitRange>[3:3]</bitRange>
-              <access>write-only</access>
-              <description>Manually stop tracing, flag always reads as zero</description>
-            </field>
-            <field>
-              <name>TRACEBUF_CTRL_RUN</name>
-              <bitRange>[4:4]</bitRange>
-              <access>read-only</access>
-              <description>Tracing in progress when set</description>
-            </field>
-            <field>
-              <name>TRACEBUF_CTRL_AVAIL</name>
-              <bitRange>[5:5]</bitRange>
-              <access>read-only</access>
-              <description>Trace data available when set</description>
-            </field>
-            <field>
-              <name>TRACEBUF_CTRL_IRQ_CLR</name>
-              <bitRange>[6:6]</bitRange>
-              <access>write-only</access>
-              <description>Clear pending interrupt when writing 1</description>
-            </field>
-            <field>
-              <name>TRACEBUF_CTRL_TBM</name>
-              <bitRange>[10:7]</bitRange>
-              <access>read-only</access>
-              <description>log2 of trace buffer depth</description>
-            </field>
-          </fields>
-        </register>
-        <register>
-          <name>STOP_ADDR</name>
-          <description>Stop tracing when reaching this address, set to all-zero to disable auto-stopping</description>
-          <addressOffset>0x04</addressOffset>
-        </register>
-        <register>
-          <name>DELTA_SRC</name>
-          <access>read-only</access>
-          <description>Trace data: delta source address + first-packet bit</description>
-          <addressOffset>0x08</addressOffset>
-        </register>
-        <register>
-          <name>DELTA_DST</name>
-          <access>read-only</access>
-          <readAction>modify</readAction>
-          <description>Trace data: delta destination address + trap-entry bit</description>
-          <addressOffset>0x0C</addressOffset>
-        </register>
-      </registers>
-    </peripheral>
-
-    <!-- **************************************************************** -->
-    <!-- SMC                                                             -->
-    <!-- **************************************************************** -->
-    <peripheral>
-      <name>SMC</name>
-      <description>Serial Memory Controller</description>
-      <baseAddress>0xFFEF0000</baseAddress>
-
-      <addressBlock>
-        <offset>0</offset>
-        <size>0x08</size>
-        <usage>registers</usage>
-      </addressBlock>
-
-      <registers>
-        <register>
-          <name>CSR0</name>
-          <description>Control and status register 0</description>
-          <addressOffset>0x00</addressOffset>
-          <fields>
-            <field>
-              <name>SMC_CSR0_EN</name>
-              <bitRange>[0:0]</bitRange>
-              <description>SMC enable, reset module when 0</description>
-            </field>
-            <field>
-              <name>SMC_CSR0_IOEN</name>
-              <bitRange>[1:1]</bitRange>
-              <description>Enable control of SMC IO pins</description>
-            </field>
-            <field>
-              <name>SMC_CSR0_DUAL</name>
-              <bitRange>[3:3]</bitRange>
-              <description>Enable dual-chip mode</description>
-            </field>
-            <field>
-              <name>SMC_CSR0_BUSY</name>
-              <bitRange>[4:4]</bitRange>
-              <access>read-only</access>
-              <description>Memory operation in progress when set</description>
-            </field>
-            <field>
-              <name>SMC_CSR0_MSIZE</name>
-              <bitRange>[8:7]</bitRange>
-              <description>Memory size select</description>
-            </field>
-            <field>
-              <name>SMC_CSR0_CDIV</name>
-              <bitRange>[11:9]</bitRange>
-              <description>SPI clock divider</description>
-            </field>
-            <field>
-              <name>SMC_CSR0_RWAIT</name>
-              <bitRange>[15:12]</bitRange>
-              <description>Memory read access dummy/wait cycles</description>
-            </field>
-            <field>
-              <name>SMC_CSR0_RCMD</name>
-              <bitRange>[23:16]</bitRange>
-              <description>Memory read command</description>
-            </field>
-            <field>
-              <name>SMC_CSR0_WCMD</name>
-              <bitRange>[31:24]</bitRange>
-              <description>Memory write command</description>
-            </field>
-          </fields>
-        </register>
-        <register>
-          <name>CSR1</name>
-          <description>Control and status register 0</description>
-          <addressOffset>0x04</addressOffset>
-          <fields>
-            <field>
-              <name>SMC_CSR1_ICMD0</name>
-              <bitRange>[7:0]</bitRange>
-              <description>Initialization command 0</description>
-            </field>
-            <field>
-              <name>SMC_CSR1_ICMD1</name>
-              <bitRange>[15:8]</bitRange>
-              <description>Initialization command 1</description>
-            </field>
-            <field>
-              <name>SMC_CSR1_ICMD2</name>
-              <bitRange>[23:16]</bitRange>
-              <description>Initialization command 2</description>
-            </field>
-            <field>
-              <name>SMC_CSR1_MEM_BASE</name>
-              <bitRange>[31:28]</bitRange>
-              <access>read-only</access>
-              <description>Memory base address (top 4 bits / 256MB page)</description>
-            </field>
-          </fields>
         </register>
       </registers>
     </peripheral>
@@ -1823,7 +1795,7 @@
       <registers>
         <register>
           <name>CLK</name>
-          <description>Processor clock speed in Hz</description>
+          <description>Processor clock speed in Hz (initialized from CLOCK_FREQUENCY generic; writable)</description>
           <addressOffset>0x00</addressOffset>
         </register>
         <register>
@@ -1832,12 +1804,12 @@
           <addressOffset>0x04</addressOffset>
           <access>read-only</access>
           <fields>
-            <field><name>SYSINFO_MISC_IMEM</name><bitRange>[7:0]</bitRange><description>log2(IMEM size in bytes)</description></field>
-            <field><name>SYSINFO_MISC_DMEM</name><bitRange>[15:8]</bitRange><description>log2(DMEM size in bytes)</description></field>
-            <field><name>SYSINFO_MISC_HART</name><bitRange>[19:16]</bitRange><description>Number of physical CPU cores</description></field>
-            <field><name>SYSINFO_MISC_BOOT</name><bitRange>[21:20]</bitRange><description>Boot mode configuration select</description></field>
-            <field><name>SYSINFO_MISC_ITMO</name><bitRange>[26:22]</bitRange><description>log2(internal bus timeout cycles)</description></field>
-            <field><name>SYSINFO_MISC_ETMO</name><bitRange>[31:27]</bitRange><description>log2(external bus timeout cycles)</description></field>
+            <field><name>SYSINFO_MISC_IMEM</name><description>log2(IMEM size in bytes)</description><bitRange>[7:0]</bitRange></field>
+            <field><name>SYSINFO_MISC_DMEM</name><description>log2(DMEM size in bytes)</description><bitRange>[15:8]</bitRange></field>
+            <field><name>SYSINFO_MISC_HART</name><description>Number of physical CPU cores</description><bitRange>[19:16]</bitRange></field>
+            <field><name>SYSINFO_MISC_BOOT</name><description>Boot mode configuration select</description><bitRange>[21:20]</bitRange></field>
+            <field><name>SYSINFO_MISC_ITMO</name><description>log2(internal bus timeout cycles)</description><bitRange>[26:22]</bitRange></field>
+            <field><name>SYSINFO_MISC_ETMO</name><description>log2(external bus timeout cycles)</description><bitRange>[31:27]</bitRange></field>
           </fields>
         </register>
         <register>
@@ -1846,35 +1818,35 @@
           <addressOffset>0x08</addressOffset>
           <access>read-only</access>
           <fields>
-            <field><name>SYSINFO_SOC_BOOTLOADER</name><bitRange>[0:0]</bitRange><description>Bootloader implemented</description></field>
-            <field><name>SYSINFO_SOC_XBUS</name><bitRange>[1:1]</bitRange><description>External bus interface implemented</description></field>
-            <field><name>SYSINFO_SOC_IMEM</name><bitRange>[2:2]</bitRange><description>Processor-internal instruction memory implemented</description></field>
-            <field><name>SYSINFO_SOC_DMEM</name><bitRange>[3:3]</bitRange><description>Processor-internal data memory implemented</description></field>
-            <field><name>SYSINFO_SOC_OCD</name><bitRange>[4:4]</bitRange><description>On-chip debugger implemented</description></field>
-            <field><name>SYSINFO_SOC_ICACHE</name><bitRange>[5:5]</bitRange><description>Processor-internal instruction cache implemented</description></field>
-            <field><name>SYSINFO_SOC_DCACHE</name><bitRange>[6:6]</bitRange><description>Processor-internal data cache implemented</description></field>
-            <field><name>SYSINFO_SOC_SCM</name><bitRange>[7:7]</bitRange><description>Serial memory controller implemented</description></field>
-            <field><name>SYSINFO_SOC_OCD_AUTH</name><bitRange>[11:11]</bitRange><description>On-chip debugger authentication implemented</description></field>
-            <field><name>SYSINFO_SOC_IMEM_ROM</name><bitRange>[12:12]</bitRange><description>Processor-internal instruction memory implemented as pre-initialized ROM</description></field>
-            <field><name>SYSINFO_SOC_IO_TWD</name><bitRange>[13:13]</bitRange><description>Two-wire device implemented</description></field>
-            <field><name>SYSINFO_SOC_IO_DMA</name><bitRange>[14:14]</bitRange><description>Direct memory access controller implemented</description></field>
-            <field><name>SYSINFO_SOC_IO_GPIO</name><bitRange>[15:15]</bitRange><description>General purpose input/output port unit implemented</description></field>
-            <field><name>SYSINFO_SOC_IO_CLINT</name><bitRange>[16:16]</bitRange><description>Core local interruptor implemented</description></field>
-            <field><name>SYSINFO_SOC_IO_UART0</name><bitRange>[17:17]</bitRange><description>Primary universal asynchronous receiver/transmitter implemented</description></field>
-            <field><name>SYSINFO_SOC_IO_SPI</name><bitRange>[18:18]</bitRange><description>Serial peripheral interface implemented</description></field>
-            <field><name>SYSINFO_SOC_IO_TWI</name><bitRange>[19:19]</bitRange><description>Two-wire interface implemented</description></field>
-            <field><name>SYSINFO_SOC_IO_PWM</name><bitRange>[20:20]</bitRange><description>Pulse-width modulation unit implemented</description></field>
-            <field><name>SYSINFO_SOC_IO_WDT</name><bitRange>[21:21]</bitRange><description>Watchdog timer implemented</description></field>
-            <field><name>SYSINFO_SOC_IO_CFS</name><bitRange>[22:22]</bitRange><description>Custom functions subsystem implemented</description></field>
-            <field><name>SYSINFO_SOC_IO_TRNG</name><bitRange>[23:23]</bitRange><description>True random number generator implemented</description></field>
-            <field><name>SYSINFO_SOC_IO_SDI</name><bitRange>[24:24]</bitRange><description>Serial data interface implemented</description></field>
-            <field><name>SYSINFO_SOC_IO_UART1</name><bitRange>[25:25]</bitRange><description>Secondary universal asynchronous receiver/transmitter implemented</description></field>
-            <field><name>SYSINFO_SOC_IO_NEOLED</name><bitRange>[26:26]</bitRange><description>NeoPixel-compatible smart LED interface implemented</description></field>
-            <field><name>SYSINFO_SOC_IO_TRACEBUF</name><bitRange>[27:27]</bitRange><description>Execution trace buffer implemented</description></field>
-            <field><name>SYSINFO_SOC_IO_GPTMR</name><bitRange>[28:28]</bitRange><description>General purpose timer implemented</description></field>
-            <field><name>SYSINFO_SOC_IO_SLINK</name><bitRange>[29:29]</bitRange><description>Stream link interface implemented</description></field>
-            <field><name>SYSINFO_SOC_IO_ONEWIRE</name><bitRange>[30:30]</bitRange><description>1-wire interface controller implemented</description></field>
-            <field><name>SYSINFO_SOC_SIM</name><bitRange>[31:31]</bitRange><description>Set if this is a simulation</description></field>
+            <field><name>SYSINFO_SOC_BOOTLOADER</name><description>Bootloader implemented</description><bitRange>[0:0]</bitRange></field>
+            <field><name>SYSINFO_SOC_XBUS</name><description>External bus interface implemented</description><bitRange>[1:1]</bitRange></field>
+            <field><name>SYSINFO_SOC_IMEM</name><description>Processor-internal instruction memory implemented</description><bitRange>[2:2]</bitRange></field>
+            <field><name>SYSINFO_SOC_DMEM</name><description>Processor-internal data memory implemented</description><bitRange>[3:3]</bitRange></field>
+            <field><name>SYSINFO_SOC_OCD</name><description>On-chip debugger implemented</description><bitRange>[4:4]</bitRange></field>
+            <field><name>SYSINFO_SOC_ICACHE</name><description>Processor-internal instruction cache implemented</description><bitRange>[5:5]</bitRange></field>
+            <field><name>SYSINFO_SOC_DCACHE</name><description>Processor-internal data cache implemented</description><bitRange>[6:6]</bitRange></field>
+            <field><name>SYSINFO_SOC_SMC</name><description>Serial memory controller implemented</description><bitRange>[7:7]</bitRange></field>
+            <field><name>SYSINFO_SOC_OCD_AUTH</name><description>On-chip debugger authentication implemented</description><bitRange>[11:11]</bitRange></field>
+            <field><name>SYSINFO_SOC_IMEM_ROM</name><description>Processor-internal instruction memory implemented as pre-initialized ROM</description><bitRange>[12:12]</bitRange></field>
+            <field><name>SYSINFO_SOC_IO_TWD</name><description>Two-wire device implemented</description><bitRange>[13:13]</bitRange></field>
+            <field><name>SYSINFO_SOC_IO_DMA</name><description>Direct memory access controller implemented</description><bitRange>[14:14]</bitRange></field>
+            <field><name>SYSINFO_SOC_IO_GPIO</name><description>General purpose input/output port unit implemented</description><bitRange>[15:15]</bitRange></field>
+            <field><name>SYSINFO_SOC_IO_CLINT</name><description>Core local interruptor implemented</description><bitRange>[16:16]</bitRange></field>
+            <field><name>SYSINFO_SOC_IO_UART0</name><description>Primary universal asynchronous receiver/transmitter implemented</description><bitRange>[17:17]</bitRange></field>
+            <field><name>SYSINFO_SOC_IO_SPI</name><description>Serial peripheral interface implemented</description><bitRange>[18:18]</bitRange></field>
+            <field><name>SYSINFO_SOC_IO_TWI</name><description>Two-wire interface implemented</description><bitRange>[19:19]</bitRange></field>
+            <field><name>SYSINFO_SOC_IO_PWM</name><description>Pulse-width modulation unit implemented</description><bitRange>[20:20]</bitRange></field>
+            <field><name>SYSINFO_SOC_IO_WDT</name><description>Watchdog timer implemented</description><bitRange>[21:21]</bitRange></field>
+            <field><name>SYSINFO_SOC_IO_CFS</name><description>Custom functions subsystem implemented</description><bitRange>[22:22]</bitRange></field>
+            <field><name>SYSINFO_SOC_IO_TRNG</name><description>True random number generator implemented</description><bitRange>[23:23]</bitRange></field>
+            <field><name>SYSINFO_SOC_IO_SDI</name><description>Serial data interface implemented</description><bitRange>[24:24]</bitRange></field>
+            <field><name>SYSINFO_SOC_IO_UART1</name><description>Secondary universal asynchronous receiver/transmitter implemented</description><bitRange>[25:25]</bitRange></field>
+            <field><name>SYSINFO_SOC_IO_NEOLED</name><description>NeoPixel-compatible smart LED interface implemented</description><bitRange>[26:26]</bitRange></field>
+            <field><name>SYSINFO_SOC_IO_TRACEBUF</name><description>Execution trace buffer implemented</description><bitRange>[27:27]</bitRange></field>
+            <field><name>SYSINFO_SOC_IO_GPTMR</name><description>General purpose timer implemented</description><bitRange>[28:28]</bitRange></field>
+            <field><name>SYSINFO_SOC_IO_SLINK</name><description>Stream link interface implemented</description><bitRange>[29:29]</bitRange></field>
+            <field><name>SYSINFO_SOC_IO_ONEWIRE</name><description>1-wire interface controller implemented</description><bitRange>[30:30]</bitRange></field>
+            <field><name>SYSINFO_SOC_SIM</name><description>Set if this is a simulation</description><bitRange>[31:31]</bitRange></field>
           </fields>
         </register>
         <register>
@@ -1883,11 +1855,11 @@
           <addressOffset>0x0C</addressOffset>
           <access>read-only</access>
           <fields>
-            <field><name>SYSINFO_CACHE_BLOCK_SIZE</name><bitRange>[3:0]</bitRange><description>log2(Block size in bytes)</description></field>
-            <field><name>SYSINFO_CACHE_I_NUM_BLOCKS</name><bitRange>[7:4]</bitRange><description>log2(Number of i-cache blocks)</description></field>
-            <field><name>SYSINFO_CACHE_D_NUM_BLOCKS</name><bitRange>[11:8]</bitRange><description>log2(Number of d-cache blocks)</description></field>
-            <field><name>YSINFO_CACHE_UC_BEGIN</name><bitRange>[15:12]</bitRange><description>start of uncache address space (256MB page)</description></field>
-            <field><name>SYSINFO_CACHE_BURSTS_EN</name><bitRange>[16:16]</bitRange><description>burst transfers enabled</description></field>
+            <field><name>SYSINFO_CACHE_BLOCK_SIZE</name><description>log2(Block size in bytes)</description><bitRange>[3:0]</bitRange></field>
+            <field><name>SYSINFO_CACHE_I_NUM_BLOCKS</name><description>log2(Number of i-cache blocks)</description><bitRange>[7:4]</bitRange></field>
+            <field><name>SYSINFO_CACHE_D_NUM_BLOCKS</name><description>log2(Number of d-cache blocks)</description><bitRange>[11:8]</bitRange></field>
+            <field><name>SYSINFO_CACHE_UC_BEGIN</name><description>Start of uncached address space (256MB page)</description><bitRange>[15:12]</bitRange></field>
+            <field><name>SYSINFO_CACHE_BURSTS_EN</name><description>Burst transfers enabled</description><bitRange>[16:16]</bitRange></field>
           </fields>
         </register>
       </registers>
