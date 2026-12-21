@@ -66,9 +66,8 @@ architecture neorv32_fpu_f2i_rtl of neorv32_fpu_f2i is
   signal sreg : sreg_t;
 
   -- rounding unit --
-  signal rnd_en     : std_ulogic; -- enable rounding
-  signal rnd_sub    : std_ulogic; -- 0=decrement, 1=increment
-  signal rnd_output : std_ulogic_vector(32 downto 0); -- result + overflow
+  signal rnd_en  : std_ulogic; -- enable rounding
+  signal rnd_res : std_ulogic_vector(32 downto 0); -- result + overflow
 
 begin
 
@@ -190,8 +189,8 @@ begin
         when S_ROUND => -- rounding cycle
         -- ------------------------------------------------------------
           ctrl.rounded <= ctrl.rounded or rnd_en;
-          ctrl.over    <= ctrl.over or rnd_output(rnd_output'left); -- overflow after rounding
-          ctrl.tmp     <= rnd_output(rnd_output'left-1 downto 0);
+          ctrl.over    <= ctrl.over or rnd_res(rnd_res'left); -- overflow after rounding
+          ctrl.tmp     <= rnd_res(rnd_res'left-1 downto 0);
           if (abort_i = '1') then
             ctrl.state <= S_IDLE;
           else
@@ -301,8 +300,7 @@ begin
   -- -------------------------------------------------------------------------------------------
   rounding_ctrl: process(rmode_i, sreg, sign_i)
   begin
-    rnd_en  <= '0';
-    rnd_sub <= '0';
+    rnd_en <= '0';
     case rmode_i(2 downto 0) is
       when "000" => -- round to nearest, ties to even
         if (sreg.ext_g = '0') then
@@ -314,22 +312,19 @@ begin
             rnd_en <= '1'; -- round up
           end if;
         end if;
-        rnd_sub <= '0'; -- increment
       when "001" => -- round towards zero: no rounding -> just truncate
         rnd_en <= '0';
       when "010" => -- round down (towards -infinity)
         if (sign_i = '0') then -- if the number is positive truncate to round down towards -inf
           rnd_en <= '0';
         else -- if the number is negative and we have a remainder increment to round up towards -inf
-          rnd_en  <= sreg.ext_g or sreg.ext_r or sreg.ext_s;
-          rnd_sub <= '0'; -- increment magnitude
+          rnd_en <= sreg.ext_g or sreg.ext_r or sreg.ext_s;
         end if;
       when "011" => -- round up (towards +infinity)
         if (sign_i = '1') then -- if the number is negative truncate to round down towards +inf
           rnd_en <= '0';
         else -- if the number is positive and we have a remainder increment to round up towards +inf
-          rnd_en  <= sreg.ext_g or sreg.ext_r or sreg.ext_s;
-          rnd_sub <= '0';
+          rnd_en <= sreg.ext_g or sreg.ext_r or sreg.ext_s;
         end if;
       when "100" => -- round to nearest, ties to max magnitude
         if (sreg.ext_g = '0') then -- if the remainder is <0.5 (g = 0) we truncate
@@ -337,24 +332,12 @@ begin
         else -- the remainder is >= 0.5 (g = 1) we round up
           rnd_en <= '1';
         end if;
-        rnd_sub <= '0';
       when others => -- undefined
         rnd_en <= '0';
     end case;
   end process;
 
-  -- increment/decrement --
-  rounding_incdec: process(rnd_en, rnd_sub, sreg)
-  begin
-    if (rnd_en = '1') then
-      if (rnd_sub = '0') then -- increment
-        rnd_output <= std_ulogic_vector(unsigned('0' & sreg.int) + 1);
-      else -- decrement
-        rnd_output <= std_ulogic_vector(unsigned('0' & sreg.int) - 1);
-      end if;
-    else -- do nothing
-      rnd_output <= '0' & sreg.int;
-    end if;
-  end process;
+  -- increment --
+  rnd_res <= std_ulogic_vector(unsigned('0' & sreg.int) + 1) when (rnd_en = '1') else ('0' & sreg.int);
 
 end architecture;
