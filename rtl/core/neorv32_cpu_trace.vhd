@@ -599,6 +599,7 @@ architecture neorv32_cpu_trace_simlog_rtl of neorv32_cpu_trace_simlog is
       when csr_tselect_c        => return "tselect";
       when csr_tdata1_c         => return "tdata1";
       when csr_tdata2_c         => return "tdata2";
+      when csr_tdata3_c         => return "tdata3";
       when csr_tinfo_c          => return "tinfo";
       -- debug-mode registers --
       when csr_dcsr_c           => return "dcsr";
@@ -740,6 +741,7 @@ architecture neorv32_cpu_trace_simlog_rtl of neorv32_cpu_trace_simlog is
       when csr_mconfigptr_c     => return "mconfigptr";
       -- NEORV32-specific machine registers --
       when csr_mxisa_c          => return "mxisa";
+      when csr_mxisah_c         => return "mxisah";
       -- unknown; just print address --
       when others               => return "0x" & to_hexstring_f(addr);
     end case;
