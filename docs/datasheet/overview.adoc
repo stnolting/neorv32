@@ -485,6 +485,7 @@ The NEORV32 CoreMark port can be found in `sw/example/coremark`.
 | _dual-core_ (`rv32imc_Zicsr_Zifencei` + perf. options)   |         190.47 | **1.90**
 |=======================
 
+The "perf. options" add fast shift and fast multiplication options, enabled by the according <<_cpu_tuning_options>>.
 Performance can be further improved by enabling additional ISA extensions. Note that the compiler
 also needs to support these extensions (make sure to use a `multilib` GCC configuration for optimal
 code results).

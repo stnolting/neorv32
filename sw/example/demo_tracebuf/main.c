@@ -23,27 +23,8 @@ void tracebuf_irq_handler(void) {
   // acknowledge/clear tracebuf interrupt
   neorv32_tracebuf_irq_ack();
 
-  // print trace log
-  uint32_t delta_src, delta_dst;
-  int i = 0;
-  neorv32_uart0_printf("Trace log:\n");
-  while (neorv32_tracebuf_data_avail()) {
-    // read trace buffer entry
-    delta_src = neorv32_tracebuf_data_get_src();
-    delta_dst = neorv32_tracebuf_data_get_dst();
-    // print branch source and destination (same format as the GDB output)
-    neorv32_uart0_printf("[%d] SRC: 0x%x -> DST: 0x%x", i, delta_src & 0xFFFFFFFE, delta_dst & 0xFFFFFFFE);
-    i++;
-    // first trace packet?
-    if (delta_src & 1) {
-      neorv32_uart0_printf(" <TRACE_START>");
-    }
-    // branch due to exception?
-    if (delta_dst & 1) {
-      neorv32_uart0_printf(" <TRAP_ENTRY>");
-    }
-    neorv32_uart0_printf("\n");
-  }
+  // print trace log via UART0
+  neorv32_tracebuf_print_log();
 }
 
 /**********************************************************************//**

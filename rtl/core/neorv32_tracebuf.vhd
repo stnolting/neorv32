@@ -182,13 +182,11 @@ begin
         -- sample shift register --
         if (arbiter.valid(0) = '1') then
           arbiter.valid(1) <= '1';
-          arbiter.src      <= arbiter.dst(31 downto 1) & arbiter.first;
+          arbiter.src      <= arbiter.dst(31 downto 1) & (arbiter.first and (not push));
         end if;
         arbiter.delta <= trace_src.delta;
         -- clear first-packet flag on first push
-        if (push = '1') then
-          arbiter.first <= '0';
-        end if;
+        arbiter.first <= arbiter.first and (not push);
       end if;
     end if;
   end process;

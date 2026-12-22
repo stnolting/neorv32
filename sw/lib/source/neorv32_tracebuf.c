@@ -102,3 +102,41 @@ uint32_t neorv32_tracebuf_data_get_dst(void) {
 
   return NEORV32_TRACEBUF->DELTA_DST;
 }
+
+/**********************************************************************//**
+ * Print trace log via UART0.
+ **************************************************************************/
+void neorv32_tracebuf_print_log(void) {
+
+  uint32_t delta_src, delta_dst;
+  int i = 0;
+
+  if (neorv32_uart0_available() == 0) {
+    return; // cannot print anything
+  }
+
+  neorv32_uart0_printf("\n[TRACEBUF] trace log:\n");
+  while (1) {
+    // terminate if no (more) trace data is available
+    if (neorv32_tracebuf_data_avail() == 0) {
+      neorv32_uart0_printf("[TRACEBUF] no (more) trace data available\n\n");
+      return;
+    }
+
+    // read trace buffer entry
+    delta_src = neorv32_tracebuf_data_get_src();
+    delta_dst = neorv32_tracebuf_data_get_dst();
+    // print branch source and destination (same format as the GDB output)
+    neorv32_uart0_printf(" [%d] SRC: 0x%x -> DST: 0x%x", i, delta_src & 0xFFFFFFFEU, delta_dst & 0xFFFFFFFEU);
+    i++;
+    // first trace packet?
+    if (delta_src & 1U) {
+      neorv32_uart0_printf(" <TRACE_START>");
+    }
+    // branch due to exception?
+    if (delta_dst & 1U) {
+      neorv32_uart0_printf(" <TRAP_ENTRY>");
+    }
+    neorv32_uart0_printf("\n");
+  }
+}

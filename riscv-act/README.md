@@ -68,8 +68,11 @@ and run them on the DUT:
 neorv32/riscv-act$ make all
 ```
 
-The final test report is available in `neorv32/riscv-act/riscv-arch-test/work/neorv32/summary.log`.
+> [!NOTE]
+> The default `mimpid` CSR values in `config/sail.json` and `config/neorv32.yaml` are automatically
+updated from the RTL packages's hardware version constant (`hw_version_c`) by the `make setup` target.
 
+The final test report is available in `neorv32/riscv-act/riscv-arch-test/work/neorv32/summary.log`.
 The tests are executed automatically as a [GitHub action](https://github.com/stnolting/neorv32/actions/workflows/riscv-act.yml).
 Dependabot is used to keep the `riscv-arch-test` submodule up to date.
 

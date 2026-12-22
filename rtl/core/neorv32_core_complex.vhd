@@ -92,7 +92,7 @@ entity neorv32_core_complex is
     rstn_i    : in  std_ulogic;                     -- global reset, low-active, async
     -- status --
     mtime_i   : in  std_ulogic_vector(63 downto 0); -- system time input from CLINT/MTIME
-    trace_o   : out trace_port_t;                   -- execution trace port (enabled when CPU_TRACE_EN = true)
+    trace_o   : out trace_port_t;                   -- execution trace port
     sleep_o   : out std_ulogic;                     -- CPU is in sleep mode
     -- interrupts --
     msi_i     : in  std_ulogic;                     -- RISC-V machine software interrupt

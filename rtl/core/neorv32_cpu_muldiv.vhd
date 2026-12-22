@@ -101,7 +101,7 @@ begin
   -- -------------------------------------------------------------------------------------------
   valid_cmd <= '1' when (ctrl_i.alu_cp_alu = '1') and
     (ctrl_i.ir_opcode(5) = '1') and (ctrl_i.ir_funct12(11 downto 5) = "0000001") and
-    ((ctrl_i.ir_funct3(2) = '0') or ((ctrl_i.ir_funct3(2) = '1') and DIVISION_EN)) else '0';
+    ((ctrl_i.ir_funct3(2) = '0') or DIVISION_EN) else '0';
 
   -- Co-Processor Controller ----------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
