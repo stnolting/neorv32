@@ -198,7 +198,7 @@ begin
               decoded(instr_rs1_msb_c    downto instr_rs1_lsb_c)    <= "00010"; -- stack pointer
               decoded(instr_rd_msb_c     downto instr_rd_lsb_c)     <= "00010"; -- stack pointer
               decoded(instr_imm12_msb_c  downto instr_imm12_lsb_c)  <= replicate_f(instr_i(12),3) & instr_i(4 downto 3) & instr_i(5) & instr_i(2) & instr_i(6) & x"0";
-            elsif ZCMOP_EN and (instr_i(12 downto 11) = "00") and (instr_i(ci_rs2_5_msb_c downto ci_rs2_5_lsb_c) = "00000") then -- C.MOP
+            elsif ZCMOP_EN and (instr_i(12 downto 11) = "00") and (instr_i(7) = '1') and (instr_i(ci_rs2_5_msb_c downto ci_rs2_5_lsb_c) = "00000") then -- C.MOP
               decoded(instr_opcode_msb_c downto instr_opcode_lsb_c) <= opcode_system_c;
               decoded(instr_funct3_msb_c downto instr_funct3_lsb_c) <= funct3_zimop_c;
               decoded(instr_rs1_msb_c    downto instr_rs1_lsb_c)    <= "00000";
@@ -209,7 +209,8 @@ begin
               decoded(instr_rd_msb_c     downto instr_rd_lsb_c)     <= instr_i(ci_rd_5_msb_c downto ci_rd_5_lsb_c);
               decoded(instr_imm20_msb_c  downto instr_imm20_lsb_c)  <= replicate_f(instr_i(12),15) & instr_i(6 downto 2);
             end if;
-            if (instr_i(6 downto 2) = "00000") and (instr_i(12) = '0') and (ZCMOP_EN = false) then -- reserved if nzimm = 0
+            -- reserved if nzimm = 0 (C.LUI / C.ADDI16SP), except if C.MOP.n
+            if (instr_i(6 downto 2) = "00000") and (instr_i(12) = '0') and ((not ZCMOP_EN) or (instr_i(11) = '1') or (instr_i(7) = '0')) then
               illegal <= '1';
             end if;
 
