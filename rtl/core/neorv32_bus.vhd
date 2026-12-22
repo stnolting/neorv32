@@ -940,6 +940,9 @@ library neorv32;
 use neorv32.neorv32_package.all;
 
 entity neorv32_bus_amo_rvs is
+  generic (
+    NUM_RSV : natural range 1 to 2 -- number of reservation stations (= number of CPU cores)
+  );
   port (
     -- global control --
     clk_i      : in  std_ulogic; -- global clock, rising edge
@@ -970,22 +973,22 @@ architecture neorv32_bus_amo_rvs_rtl of neorv32_bus_amo_rvs is
 
 begin
 
-  -- Reservation Station --------------------------------------------------------------------
+  -- Reservation Stations -------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  reservation_station: process(rstn_i, clk_i)
-  begin
-    if (rstn_i = '0') then
-      rsv <= (others => (set => '0', addr => (others => '0')));
-    elsif rising_edge(clk_i) then
-      if (core_req_i.stb = '1') and (core_req_i.meta(0) = '0') then -- data access request
-        for i in 0 to 1 loop
-          if (lr = '1') then -- set new reservation for the requesting core
-            if (i = id) then
-              rsv(i).set  <= '1';
-              rsv(i).addr <= core_req_i.addr(31 downto 6);
-            end if;
-          elsif (sc = '1') then -- any SC ends the reservation of the requesting core
-            if (i = id) then
+  rsv_gen:
+  for i in 0 to NUM_RSV-1 generate
+    reservation_stations: process(rstn_i, clk_i)
+    begin
+      if (rstn_i = '0') then
+        rsv(i).set  <= '0';
+        rsv(i).addr <= (others => '0');
+      elsif rising_edge(clk_i) then
+        if (core_req_i.stb = '1') and (core_req_i.meta(0) = '0') then -- data access request
+          if (i = id) and (lr = '1') then -- set new reservation for the requesting core
+            rsv(i).set  <= '1';
+            rsv(i).addr <= core_req_i.addr(31 downto 6);
+          elsif (sc = '1') then
+            if (i = id) then -- any SC ends the reservation of the requesting core
               rsv(i).set <= '0';
             elsif (sc_valid = '1') and (core_req_i.addr(31 downto 6) = rsv(i).addr) then -- successful SC = write
               rsv(i).set <= '0';
@@ -995,17 +998,24 @@ begin
               rsv(i).set <= '0';
             end if;
           end if;
-        end loop;
+        end if;
       end if;
-    end if;
-  end process;
+    end process;
+  end generate;
+
+  -- terminate unused reservation station --
+  rsv_terminate:
+  if NUM_RSV < 2 generate
+    rsv(1).set  <= '0';
+    rsv(1).addr <= (others => '0');
+  end generate;
 
   -- check if reservation-set operation --
   lr <= '1' when (core_req_i.amo = '1') and (core_req_i.amoop = "1000") else '0';
   sc <= '1' when (core_req_i.amo = '1') and (core_req_i.amoop = "1001") else '0';
 
   -- requesting core --
-  id <= 1 when (core_req_i.meta(3) = '1') else 0;
+  id <= 1 when (core_req_i.meta(3) = '1') and (NUM_RSV > 1) else 0;
 
   -- SC valid if the requesting core holds an active reservation for the same address granule --
   sc_valid <= rsv(id).set when (rsv(id).addr = core_req_i.addr(31 downto 6)) else '0';
