@@ -1147,9 +1147,9 @@ begin
       );
 
       -- synchronize high and low words --
-      mtime_sync: process(rstn_i, clk_i)
+      mtime_sync: process(rstn_sys, clk_i)
       begin
-        if (rstn_i = '0') then
+        if (rstn_sys = '0') then
           mtime_lo(31 downto 0) <= (others => '0');
         elsif rising_edge(clk_i) then
           mtime_lo(31 downto 0) <= mtime(31 downto 0);
