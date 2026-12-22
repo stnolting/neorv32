@@ -75,9 +75,9 @@ architecture neorv32_cpu_frontend_rtl of neorv32_cpu_frontend is
 
 begin
 
-  -- Fetch Engine FSM -----------------------------------------------------------------------
+  -- Fetch Engine ---------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  fetch_fsm: process(rstn_i, clk_i)
+  fetch_engine: process(rstn_i, clk_i)
   begin
     if (rstn_i = '0') then
       fetch.state <= S_RESET;

@@ -109,6 +109,7 @@ architecture neorv32_cpu_control_rtl of neorv32_cpu_control is
     ci    : std_ulogic;                     -- current instruction is decompressed instruction
     pc    : std_ulogic_vector(31 downto 0); -- current PC (current instruction)
     pc2   : std_ulogic_vector(31 downto 0); -- next PC (next linear instruction)
+    fence : std_ulogic;                     -- memory fence operation completed
   end record;
   signal exec, exec_nxt : exec_t; -- FSM
   signal ctrl, ctrl_nxt : ctrl_bus_t; -- CPU control bus
@@ -161,13 +162,13 @@ architecture neorv32_cpu_control_rtl of neorv32_cpu_control is
   signal csr_wdata, csr_rdata, dcsr_rdata : std_ulogic_vector(31 downto 0); -- read/write data
 
   -- debug-mode controller --
-  type debug_ctrl_t is record
+  type dmode_t is record
     run    : std_ulogic; -- set when CPU is in debug mode
     hwtrig : std_ulogic; -- enter debug: hardware trigger request
     ebreak : std_ulogic; -- enter debug: break instruction
     step   : std_ulogic; -- enter debug: single-step completion
   end record;
-  signal debug_ctrl : debug_ctrl_t;
+  signal dmode : dmode_t;
 
   -- misc/helpers --
   signal branch_taken : std_ulogic; -- branch condition true or unconditional jump
@@ -289,7 +290,7 @@ begin
 
   -- Execution Micro Sequencer Comb ---------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  exec_comb: process(exec, fenced, trap_pend, exc_fire, ecause, exc_buf, irq_buf, debug_ctrl, hwtrig_i,
+  exec_comb: process(exec, fenced, trap_pend, exc_fire, ecause, exc_buf, irq_buf, dmode, hwtrig_i,
                      frontend_i, csr, ctrl, alu_cp_done_i, lsu_wait_i, alu_add_i, branch_taken)
     variable opcode_v : std_ulogic_vector(6 downto 0);
     variable funct7_v : std_ulogic_vector(6 downto 0);
@@ -315,12 +316,12 @@ begin
 
     -- immediate --
     case opcode_v is
-      when opcode_store_c | opcode_fstore_c => ctrl_nxt.alu_imm <= replicate_f(exec.ir(31), 21) & exec.ir(30 downto 25) & exec.ir(11 downto 7); -- S-type
-      when opcode_branch_c                  => ctrl_nxt.alu_imm <= replicate_f(exec.ir(31), 20) & exec.ir(7) & exec.ir(30 downto 25) & exec.ir(11 downto 8) & '0'; -- B-type
-      when opcode_lui_c | opcode_auipc_c    => ctrl_nxt.alu_imm <= exec.ir(31 downto 12) & x"000"; -- U-type
-      when opcode_jal_c                     => ctrl_nxt.alu_imm <= replicate_f(exec.ir(31), 12) & exec.ir(19 downto 12) & exec.ir(20) & exec.ir(30 downto 21) & '0'; -- J-type
+      when opcode_store_c | opcode_fstore_c => ctrl_nxt.alu_imm <= replicate_f(exec.ir(31), 21) & exec.ir(30 downto 25) & exec.ir(11 downto 7); -- S
+      when opcode_branch_c                  => ctrl_nxt.alu_imm <= replicate_f(exec.ir(31), 20) & exec.ir(7) & exec.ir(30 downto 25) & exec.ir(11 downto 8) & '0'; -- B
+      when opcode_lui_c | opcode_auipc_c    => ctrl_nxt.alu_imm <= exec.ir(31 downto 12) & x"000"; -- U
+      when opcode_jal_c                     => ctrl_nxt.alu_imm <= replicate_f(exec.ir(31), 12) & exec.ir(19 downto 12) & exec.ir(20) & exec.ir(30 downto 21) & '0'; -- J
       when opcode_amo_c                     => ctrl_nxt.alu_imm <= (others => '0'); -- atomic memory access
-      when others                           => ctrl_nxt.alu_imm <= replicate_f(exec.ir(31), 21) & exec.ir(30 downto 21) & exec.ir(20); -- I-type
+      when others                           => ctrl_nxt.alu_imm <= replicate_f(exec.ir(31), 21) & exec.ir(30 downto 21) & exec.ir(20); -- I
     end case;
 
     -- ALU sign control --
@@ -368,7 +369,7 @@ begin
       -- ------------------------------------------------------------
         -- prepare PC increment (pc2 in S_EXECUTE state) --
         ctrl_nxt.alu_opa_mux <= '1'; -- opa = current PC
-        ctrl_nxt.alu_opb_mux <= '1'; -- opb = immediate = +2/4
+        ctrl_nxt.alu_opb_mux <= '1'; -- opb = immediate = +2/+4
         if RISCV_ISA_C and (frontend_i.compr = '1') then
           ctrl_nxt.alu_imm <= x"00000002";
         else
@@ -394,7 +395,7 @@ begin
       -- ------------------------------------------------------------
         if (ecause(5) = '1') and RISCV_ISA_Sdext then -- debug mode entry
           exec_nxt.pc2 <= DEBUG_PARK_ADDR(31 downto 2) & "00"; -- start at "parking loop" <normal_entry>
-        elsif (debug_ctrl.run = '1') and RISCV_ISA_Sdext then -- any other trap INSIDE debug mode
+        elsif (dmode.run = '1') and RISCV_ISA_Sdext then -- any other trap INSIDE debug mode
           exec_nxt.pc2 <= DEBUG_EXC_ADDR(31 downto 2) & "00"; -- start at "parking loop" <exception_entry>
         elsif (csr.mtvec(0) = '1') and (ecause(6) = '1') then -- M-mode trap: vectored mode and interrupt
           exec_nxt.pc2 <= csr.mtvec(31 downto 7) & ecause(4 downto 0) & "00"; -- PC = mtvec + 4 * mcause
@@ -406,7 +407,7 @@ begin
 
       when S_TRAP_EXIT => -- return from trap and jump to trap PC
       -- ------------------------------------------------------------
-        if (debug_ctrl.run = '1') and RISCV_ISA_Sdext then -- debug mode exit
+        if (dmode.run = '1') and RISCV_ISA_Sdext then -- debug mode exit
           exec_nxt.pc2 <= csr.dpc(31 downto 1) & '0';
         else -- normal end of trap
           exec_nxt.pc2 <= csr.mepc(31 downto 1) & '0';
@@ -421,7 +422,6 @@ begin
 
           -- register/immediate ALU operation --
           when opcode_alu_c | opcode_alui_c =>
-
             -- ALU core operation --
             case funct3_v is
               when funct3_sadd_c => ctrl_nxt.alu_op <= alu_op_add_c;
@@ -432,13 +432,11 @@ begin
               when funct3_and_c  => ctrl_nxt.alu_op <= alu_op_and_c;
               when others        => ctrl_nxt.alu_op <= alu_op_zero_c;
             end case;
-
             -- addition/subtraction control --
             if (funct3_v(2 downto 1) = funct3_slt_c(2 downto 1)) or -- SLT(I), SLTU(I)
                ((funct3_v = funct3_sadd_c) and (opcode_v(5) = '1') and (exec.ir(instr_funct7_msb_c-1) = '1')) then -- SUB
               ctrl_nxt.alu_sub <= '1';
             end if;
-
             -- base rv32 ALU[I] instruction (excluding shifts) --
             if ((opcode_v(5) = '0') and (funct3_v /= funct3_sll_c) and (funct3_v /= funct3_sr_c)) or -- base ALUI instruction (excluding SLLI, SRLI, SRAI)
                ((opcode_v(5) = '1') and (((funct7_v = "0000000") and (funct3_v /= funct3_sll_c) and (funct3_v /= funct3_sr_c)) or
@@ -650,7 +648,7 @@ begin
   ctrl_o.cpu_priv     <= csr.prv_level;
   ctrl_o.cpu_trap     <= trap_enter;
   ctrl_o.cpu_sync_exc <= exc_fire;
-  ctrl_o.cpu_debug    <= debug_ctrl.run;
+  ctrl_o.cpu_debug    <= dmode.run;
 
   -- Counter Events -------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -684,7 +682,7 @@ begin
     elsif rising_edge(clk_i) then
       if (retire_done = '1') then -- instruction completed
         retire_start <= '0';
-      elsif (exec.state = S_EXECUTE) and (debug_ctrl.run = '0') then -- instruction started
+      elsif (exec.state = S_EXECUTE) and (dmode.run = '0') then -- instruction started
         retire_start <= '1';
       end if;
     end if;
@@ -703,7 +701,7 @@ begin
 
   -- CSR Access Check -----------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  csr_check: process(ctrl, exec, csr, debug_ctrl)
+  csr_check: process(ctrl, exec, csr, dmode)
   begin
     -- --------------------------------------------------------------------
     -- Available at all
@@ -813,7 +811,7 @@ begin
     -- Privilege level
     -- --------------------------------------------------------------------
     if (ctrl.csr_addr(11 downto 4) = csr_dcsr_c(11 downto 4)) and -- debug-mode-only CSR?
-       RISCV_ISA_Sdext and (debug_ctrl.run = '0') then -- debug-mode implemented and not running?
+       RISCV_ISA_Sdext and (dmode.run = '0') then -- debug-mode implemented and not running?
       csr_valid(0) <= '0'; -- invalid access
     elsif (RISCV_ISA_Zicntr or RISCV_ISA_Zihpm) and RISCV_ISA_U and (csr.prv_level = '0') and -- any user-mode counters available and in U-mode?
           (ctrl.csr_addr(11 downto 8) = "1100") and (ctrl.csr_addr(6 downto 5) = "00") and -- U-mode counter CSRs
@@ -828,7 +826,7 @@ begin
 
   -- Illegal Instruction Check --------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  inst_check: process(exec, csr, csr_valid, debug_ctrl)
+  inst_check: process(exec, csr, csr_valid, dmode)
   begin
     illegal_cmd <= '1'; -- default: illegal
     case exec.ir(instr_opcode_msb_c downto instr_opcode_lsb_c) is -- check entire opcode
@@ -903,8 +901,8 @@ begin
             case exec.ir(instr_imm12_msb_c downto instr_imm12_lsb_c) is
               when funct12_ecall_c  => illegal_cmd <= '0'; -- ecall is always allowed
               when funct12_ebreak_c => illegal_cmd <= '0'; -- ebreak is always allowed
-              when funct12_mret_c   => illegal_cmd <= (not csr.prv_level) or debug_ctrl.run; -- mret allowed in (real/non-debug) M-mode only
-              when funct12_dret_c   => illegal_cmd <= not debug_ctrl.run; -- dret allowed in debug mode only
+              when funct12_mret_c   => illegal_cmd <= (not csr.prv_level) or dmode.run; -- mret allowed in (real/non-debug) M-mode only
+              when funct12_dret_c   => illegal_cmd <= not dmode.run; -- dret allowed in debug mode only
               when funct12_wfi_c    => illegal_cmd <= (not csr.prv_level) and csr.mstatus_tw; -- wfi allowed in M-mode or if TW is zero
               when others           => illegal_cmd <= '1'; -- undefined
             end case;
@@ -926,7 +924,7 @@ begin
     end case;
   end process;
 
-  -- Illegal Register Check -----------------------------------------------------------------
+  -- Illegal Register Check (RVE-only) ------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   reg_check_enabled:
   if RISCV_ISA_E generate
@@ -1023,35 +1021,35 @@ begin
       irq_pnd(irq_firq15_c downto irq_firq0_c)    <= irq_fast_i;
       irq_pnd(irq_mei_irq_c downto irq_msi_irq_c) <= irq_machine_i;
       -- interrupt buffer: local feedback to ensure requests stay active until trap has started --
-      irq_buf(irq_db_halt_c) <= (irq_pnd(irq_db_halt_c) and (not debug_ctrl.run)) or (trap_pend and irq_buf(irq_db_halt_c));
-      irq_buf(irq_msi_irq_c) <= (irq_pnd(irq_msi_irq_c) and csr.mie_msi)          or (trap_pend and irq_buf(irq_msi_irq_c));
-      irq_buf(irq_mei_irq_c) <= (irq_pnd(irq_mei_irq_c) and csr.mie_mei)          or (trap_pend and irq_buf(irq_mei_irq_c));
-      irq_buf(irq_mti_irq_c) <= (irq_pnd(irq_mti_irq_c) and csr.mie_mti)          or (trap_pend and irq_buf(irq_mti_irq_c));
+      irq_buf(irq_db_halt_c) <= (irq_pnd(irq_db_halt_c) and (not dmode.run)) or (trap_pend and irq_buf(irq_db_halt_c));
+      irq_buf(irq_msi_irq_c) <= (irq_pnd(irq_msi_irq_c) and csr.mie_msi)     or (trap_pend and irq_buf(irq_msi_irq_c));
+      irq_buf(irq_mei_irq_c) <= (irq_pnd(irq_mei_irq_c) and csr.mie_mei)     or (trap_pend and irq_buf(irq_mei_irq_c));
+      irq_buf(irq_mti_irq_c) <= (irq_pnd(irq_mti_irq_c) and csr.mie_mti)     or (trap_pend and irq_buf(irq_mti_irq_c));
       for i in 0 to 15 loop
         irq_buf(irq_firq0_c+i) <= (irq_pnd(irq_firq0_c+i) and csr.mie_firq(i)) or (trap_pend and irq_buf(irq_firq0_c+i));
       end loop;
       -- exception buffer: accumulate exception requests; clear all requests at once when trap starts --
-      exc_buf(exc_iaccess_c) <= (exc_buf(exc_iaccess_c) or instr_be)          and (not trap_enter);
-      exc_buf(exc_illegal_c) <= (exc_buf(exc_illegal_c) or instr_il)          and (not trap_enter);
-      exc_buf(exc_ialign_c)  <= (exc_buf(exc_ialign_c)  or instr_ma)          and (not trap_enter);
-      exc_buf(exc_ecall_c)   <= (exc_buf(exc_ecall_c)   or ecall)             and (not trap_enter);
-      exc_buf(exc_ebreak_c)  <= (exc_buf(exc_ebreak_c)  or ebreak_exc)        and (not trap_enter);
-      exc_buf(exc_salign_c)  <= (exc_buf(exc_salign_c)  or lsu_err_i(2))      and (not trap_enter);
-      exc_buf(exc_lalign_c)  <= (exc_buf(exc_lalign_c)  or lsu_err_i(0))      and (not trap_enter);
-      exc_buf(exc_saccess_c) <= (exc_buf(exc_saccess_c) or lsu_err_i(3))      and (not trap_enter);
-      exc_buf(exc_laccess_c) <= (exc_buf(exc_laccess_c) or lsu_err_i(1))      and (not trap_enter);
-      exc_buf(exc_db_brkp_c) <= (exc_buf(exc_db_brkp_c) or debug_ctrl.ebreak) and (not trap_enter);
-      exc_buf(exc_db_trig_c) <= (exc_buf(exc_db_trig_c) or debug_ctrl.hwtrig) and (not trap_enter);
-      exc_buf(exc_db_step_c) <= (exc_buf(exc_db_step_c) or debug_ctrl.step)   and (not step_done); -- keep active until we're in debug-mode
+      exc_buf(exc_iaccess_c) <= (exc_buf(exc_iaccess_c) or instr_be)     and (not trap_enter);
+      exc_buf(exc_illegal_c) <= (exc_buf(exc_illegal_c) or instr_il)     and (not trap_enter);
+      exc_buf(exc_ialign_c)  <= (exc_buf(exc_ialign_c)  or instr_ma)     and (not trap_enter);
+      exc_buf(exc_ecall_c)   <= (exc_buf(exc_ecall_c)   or ecall)        and (not trap_enter);
+      exc_buf(exc_ebreak_c)  <= (exc_buf(exc_ebreak_c)  or ebreak_exc)   and (not trap_enter);
+      exc_buf(exc_salign_c)  <= (exc_buf(exc_salign_c)  or lsu_err_i(2)) and (not trap_enter);
+      exc_buf(exc_lalign_c)  <= (exc_buf(exc_lalign_c)  or lsu_err_i(0)) and (not trap_enter);
+      exc_buf(exc_saccess_c) <= (exc_buf(exc_saccess_c) or lsu_err_i(3)) and (not trap_enter);
+      exc_buf(exc_laccess_c) <= (exc_buf(exc_laccess_c) or lsu_err_i(1)) and (not trap_enter);
+      exc_buf(exc_db_brkp_c) <= (exc_buf(exc_db_brkp_c) or dmode.ebreak) and (not trap_enter);
+      exc_buf(exc_db_trig_c) <= (exc_buf(exc_db_trig_c) or dmode.hwtrig) and (not trap_enter);
+      exc_buf(exc_db_step_c) <= (exc_buf(exc_db_step_c) or dmode.step)   and (not step_done); -- keep active until we're in debug-mode
     end if;
   end process;
 
   -- environment break exception trigger --
-  ebreak_exc <= (ebreak and (    csr.prv_level) and (not csr.dcsr_ebreakm) and (not debug_ctrl.run)) or -- M-mode trap on M-ebreak
-                (ebreak and (not csr.prv_level) and (not csr.dcsr_ebreaku) and (not debug_ctrl.run));   -- M-mode trap on U-ebreak
+  ebreak_exc <= (ebreak and (    csr.prv_level) and (not csr.dcsr_ebreakm) and (not dmode.run)) or -- M-mode trap on M-ebreak
+                (ebreak and (not csr.prv_level) and (not csr.dcsr_ebreaku) and (not dmode.run));   -- M-mode trap on U-ebreak
 
   -- debug-mode entry due to single-step completion --
-  step_done <= (debug_ctrl.run or (trap_enter and ecause(5))) when RISCV_ISA_Sdext else '1';
+  step_done <= (dmode.run or (trap_enter and ecause(5))) when RISCV_ISA_Sdext else '1';
 
   -- Trap Triggers --------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -1075,10 +1073,10 @@ begin
   irq_fire(0) <= '1' when
     (or_reduce_f(irq_buf(irq_firq15_c downto irq_msi_irq_c)) = '1') and -- pending system IRQ
     ((csr.mstatus_mie = '1') or (csr.prv_level = priv_mode_u_c)) and -- IRQ only when in M-mode and MIE=1 OR when in U-mode
-    (debug_ctrl.run = '0') and (csr.dcsr_step = '0') else '0'; -- no system IRQs when in debug-mode / during single-stepping
+    (dmode.run = '0') and (csr.dcsr_step = '0') else '0'; -- no system IRQs when in debug-mode / during single-stepping
 
   -- debug halt request interrupt? --
-  irq_fire(1) <= (irq_buf(irq_db_halt_c) and (not debug_ctrl.run)) when RISCV_ISA_Sdext else '0'; -- block when already in debug mode
+  irq_fire(1) <= (irq_buf(irq_db_halt_c) and (not dmode.run)) when RISCV_ISA_Sdext else '0'; -- block when already in debug mode
 
   -- Trap Priority Encoder ------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -1134,36 +1132,33 @@ begin
   -- -------------------------------------------------------------------------------------------
   debug_mode_enabled:
   if RISCV_ISA_Sdext generate
-
     -- debug mode active? --
     debug_control: process(rstn_i, clk_i)
     begin
       if (rstn_i = '0') then
-        debug_ctrl.run <= '0';
+        dmode.run <= '0';
       elsif rising_edge(clk_i) then
         if (trap_enter = '1') and (ecause(5) = '1') then -- entry event
-          debug_ctrl.run <= '1';
+          dmode.run <= '1';
         elsif (trap_exit = '1') then -- exit event
-          debug_ctrl.run <= '0';
+          dmode.run <= '0';
         end if;
       end if;
     end process;
-
     -- debug mode entry triggers --
-    debug_ctrl.step   <= (csr.dcsr_step and (not debug_ctrl.run)) when (exec.state = S_EXECUTE) else '0'; -- single-step mode
-    debug_ctrl.hwtrig <= hwtrig_i and (not debug_ctrl.run); -- enter debug-mode by HW trigger module
-    debug_ctrl.ebreak <= ebreak and (debug_ctrl.run or ((    csr.prv_level) and csr.dcsr_ebreakm) or -- debug on M-ebreak
-                                                       ((not csr.prv_level) and csr.dcsr_ebreaku));  -- debug on U-ebreak
-
+    dmode.step   <= (csr.dcsr_step and (not dmode.run)) when (exec.state = S_EXECUTE) else '0'; -- single-step mode
+    dmode.hwtrig <= hwtrig_i and (not dmode.run); -- enter debug-mode by HW trigger module
+    dmode.ebreak <= ebreak and (dmode.run or ((    csr.prv_level) and csr.dcsr_ebreakm) or -- debug on M-ebreak
+                                             ((not csr.prv_level) and csr.dcsr_ebreaku));  -- debug on U-ebreak
   end generate;
 
   -- Sdext ISA extension not enabled --
   debug_mode_disabled:
   if not RISCV_ISA_Sdext generate
-    debug_ctrl.run    <= '0';
-    debug_ctrl.step   <= '0';
-    debug_ctrl.hwtrig <= '0';
-    debug_ctrl.ebreak <= '0';
+    dmode.run    <= '0';
+    dmode.step   <= '0';
+    dmode.hwtrig <= '0';
+    dmode.ebreak <= '0';
   end generate;
 
   -- Debug Control and Status Register (dcsr) - Read-Back -----------------------------------
@@ -1285,12 +1280,11 @@ begin
           when others => -- undefined or implemented somewhere else
             null;
         end case;
-
       -- --------------------------------------------------------------------
       -- Hardware CSR access: trap enter
       -- --------------------------------------------------------------------
       elsif (trap_enter = '1') then
-        if (debug_ctrl.run = '0') then -- no CSR update when in debug-mode
+        if (dmode.run = '0') then -- no CSR update when in debug-mode
           if RISCV_ISA_Sdext and (ecause(5) = '1') then -- trap to debug-mode
             csr.prv_level  <= priv_mode_m_c;
             csr.dcsr_cause <= ecause(2 downto 0);
@@ -1322,12 +1316,11 @@ begin
             end if;
           end if;
         end if;
-
       -- --------------------------------------------------------------------
       -- Hardware CSR access: trap exit
       -- --------------------------------------------------------------------
       elsif (trap_exit = '1') then
-        if RISCV_ISA_Sdext and (debug_ctrl.run = '1') then -- return from debug-mode
+        if RISCV_ISA_Sdext and (dmode.run = '1') then -- return from debug-mode
           csr.prv_level <= csr.dcsr_prv;
           if (csr.dcsr_prv /= priv_mode_m_c) then
             csr.mstatus_mprv <= '0'; -- clear if return to priv. level less than M
@@ -1461,8 +1454,7 @@ begin
           -- --------------------------------------------------------------------
           -- undefined/unavailable or implemented externally
           -- --------------------------------------------------------------------
-          when others => -- FPU, PMP, HPM, base counters, etc.
-            csr_rdata <= xcsr_rdata_i;
+          when others => csr_rdata <= xcsr_rdata_i; -- FPU, PMP, HPM, base counters, etc.
         end case;
       end if;
     end if;
