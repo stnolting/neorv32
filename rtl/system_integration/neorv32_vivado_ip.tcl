@@ -42,7 +42,9 @@ set_property INCREMENTAL false [get_filesets sim_1]
 # **************************************************************
 
 # read and process NEORV32 SoC file list
-set file_list_file [read [open "$neorv32_home/rtl/file_list_core.f" r]]
+set fh [open "$neorv32_home/rtl/file_list_core.f" r]
+set file_list_file [read $fh]
+close $fh
 set file_list [string map [list {$NEORV32_HOME} $neorv32_home] $file_list_file]
 
 # IP top module and AXI4 bridge
@@ -89,7 +91,7 @@ proc setup_ip_gui {} {
 
   proc add_page { name {tooltip ""} } {
     set page [ipgui::add_page -name $name -component [ipx::current_core] -display_name $name]
-    if {$tooltip eq ""} {
+    if {$tooltip ne ""} {
       set_property tooltip $tooltip $page
     }
     return $page
@@ -304,7 +306,7 @@ proc setup_ip_gui {} {
   add_params $group {
     { CPU_CONSTT_BR_EN  {Constant-time branches} {Identical execution times for taken and not-taken branches} }
     { CPU_FAST_MUL_EN   {DSP-based multiplier}   {Use DSP block instead of bit-serial multipliers} }
-    { CPU_FAST_MUL_REGS {Multiplier registers}   {Number of multiplier register stages (1..3)} }
+    { CPU_FAST_MUL_REGS {Multiplier registers}   {Number of multiplier register stages (1..3)} {$CPU_FAST_MUL_EN} }
     { CPU_FAST_SHIFT_EN {Barrel shifter}         {Use full-parallel shifters instead of of bit-serial shifters} }
     { CPU_RF_ARCH_SEL   {Register file style}    {Select implementation style of CPU register file} }
   }
@@ -352,7 +354,7 @@ proc setup_ip_gui {} {
 
   set group [add_group $page {General}]
   add_params $group {
-    { CACHE_BLOCK_SIZE {Cache line size (bytes)} {Has to be a power a power of two} }
+    { CACHE_BLOCK_SIZE {Cache line size (bytes)} {Has to be a power of two} }
     { CACHE_UC_BASE    {Uncached base address}   {Has to be 256MB-aligned} }
   }
 
@@ -503,7 +505,7 @@ proc relativePath {from to} {
 
   set relList [lrepeat [expr {[llength $fromList] - $i}] ".."]
   set relList [concat $relList [lrange $toList $i end]]
-  return [eval file join $relList]
+  return [file join {*}$relList]
 }
 
 # **************************************************************
