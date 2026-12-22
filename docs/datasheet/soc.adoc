@@ -682,21 +682,25 @@ In either case, the `SC` instruction issues a downstream bus access to main memo
 of failure) to allow the detection of access faults for the target address also for failed `SC` instructions
 which is required by the RISC-V specs.
 
-The reservation-set controller implements a single reservation set per instance with a fixed granularity of 64 bytes.
-Each reservation tracks the owning core's ID and the aligned base address. A reservation is invalidated only when a
-write access targets the same 64-byte address granule - read accesses, instruction fetches, and `fence[.i]` instructions
-do not affect the reservation state.
+The reservation-set controller implements one reservation set per CPU core with a fixed granularity of 64 bytes.
+Each reservation tracks the aligned base address. A reservation is invalidated only when a write access targets the
+same 64-byte address granule or when the owning core executes an `SC` - read accesses, instruction fetches, and
+`fence[.i]` instructions do not affect the reservation state.
 
-The reservation-set controller is shared by both cores in the SMP <<_dual_core_configuration>>.
-To ensure forward progress during concurrent atomic sequences, a turn-based arbitration mechanism is implemented:
+The reservation-set controller is shared by both cores in the SMP <<_dual_core_configuration>>, but each core has
+its own reservation:
 
 [start=1]
-. An `LR` instruction can create (or update) a reservation if no reservation is active, if the requesting core already
-owns the current reservation, or if it is the requesting core's "turn" (priority).
-. A successful `SC` flips the turn, ensuring that the other core receives priority for its next `LR` attempt.
-. A failed `SC` from the owning core also clears the reservation, preventing stale reservations from blocking progress.
+. An `LR` instruction always creates (or updates) the reservation of the requesting core. It never affects the
+reservation of the other core.
+. Any `SC` instruction - successful or not - clears the reservation of the requesting core.
+. A write access (including a successful `SC` and the write phase of an atomic read-modify-write operation) clears
+every reservation that covers the written 64-byte address granule, regardless of the issuing core.
 
-This guarantees atomic accesses and mutually exclusive access without starvation.
+Hence, an `SC` can only fail if the reservation's granule has actually been written since the according `LR` (or if the
+core has executed another `SC` in between). In particular, an `LR` that is never completed by an `SC` (for example a
+compare-and-swap whose comparison failed) cannot block the other core. If both cores compete for the same granule the
+first `SC` wins, so at least one of them makes progress.
 
 .External Reservations
 [WARNING]
