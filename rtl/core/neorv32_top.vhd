@@ -703,6 +703,9 @@ begin
     amo_rvs_enabled:
     if RISCV_ISA_Zalrsc generate
       amo_rvs_inst: entity neorv32.neorv32_bus_amo_rvs
+      generic map (
+        NUM_RSV => num_cores_c
+      )
       port map (
         clk_i      => clk_i,
         rstn_i     => rstn_sys,

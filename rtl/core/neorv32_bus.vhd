@@ -923,8 +923,8 @@ end architecture;
 -- NEORV32 SoC - Processor Bus Infrastructure: Reservation Station                  --
 -- -------------------------------------------------------------------------------- --
 -- Reservation set controller for the RISC-V A/Zalrsc ISA extension.                --
--- [NOTE] Only a single 64-byte-wide reservation set is implemented. A simple turn- --
--- based arbitration ensures forward progress during consecutive SMP accesses.      --
+-- [NOTE] One 64-byte-wide reservation set per core. A reservation is only cleared  --
+-- by an SC of the same core or by a write to the granule (forward progress).       --
 -- -------------------------------------------------------------------------------- --
 -- The NEORV32 RISC-V Processor - https://github.com/stnolting/neorv32              --
 -- Copyright (c) NEORV32 contributors.                                              --
@@ -940,6 +940,9 @@ library neorv32;
 use neorv32.neorv32_package.all;
 
 entity neorv32_bus_amo_rvs is
+  generic (
+    NUM_RSV : natural range 1 to 2 -- number of reservation stations (= number of CPU cores)
+  );
   port (
     -- global control --
     clk_i      : in  std_ulogic; -- global clock, rising edge
@@ -955,62 +958,67 @@ end entity;
 
 architecture neorv32_bus_amo_rvs_rtl of neorv32_bus_amo_rvs is
 
+  -- one reservation per core (index = core ID = meta(3)); an LR never invalidates the reservation
+  -- of the other core, only a write (incl. a successful SC) to the same granule does, so the first
+  -- SC after an LR always wins and no arbitration ("turn") is required for forward progress
   type rsv_t is record
     set  : std_ulogic; -- valid
-    id   : std_ulogic; -- core ID
     addr : std_ulogic_vector(31 downto 6); -- base address (64-byte granule)
   end record;
-  signal rsv : rsv_t;
+  type rsv_arr_t is array (0 to 1) of rsv_t;
+  signal rsv : rsv_arr_t;
 
-  signal lr, sc, turn, lr_allow, sc_valid, sc_pend_pass, sc_pend_fail : std_ulogic;
+  signal lr, sc, sc_valid, sc_pend_pass, sc_pend_fail : std_ulogic;
+  signal id : natural range 0 to 1; -- ID of the requesting core
 
 begin
 
-  -- Reservation Station --------------------------------------------------------------------
+  -- Reservation Stations -------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  reservation_station: process(rstn_i, clk_i)
-  begin
-    if (rstn_i = '0') then
-      rsv.set  <= '0';
-      rsv.id   <= '0';
-      rsv.addr <= (others => '0');
-      turn     <= '0';
-    elsif rising_edge(clk_i) then
-      if (core_req_i.stb = '1') and (core_req_i.meta(0) = '0') then -- data access request
-        if (lr = '1') then -- set new reservation
-          if (lr_allow = '1') then -- allowed by scheduling?
-            rsv.set  <= '1';
-            rsv.id   <= core_req_i.meta(3);
-            rsv.addr <= core_req_i.addr(31 downto 6);
-          end if;
-        elsif (sc = '1') then -- evaluate reservation
-          if (sc_valid = '1') then -- successful SC
-            rsv.set <= '0';
-            turn    <= not turn; -- flip turn for "fairness"
-          elsif (rsv.set = '1') and (rsv.id = core_req_i.meta(3)) then -- failed SC from owning core
-            rsv.set <= '0';
-          end if;
-        elsif (core_req_i.rw = '1') then -- any other write access
-          if (core_req_i.addr(31 downto 6) = rsv.addr) then -- invalidate on address match
-            rsv.set <= '0';
+  rsv_gen:
+  for i in 0 to NUM_RSV-1 generate
+    reservation_stations: process(rstn_i, clk_i)
+    begin
+      if (rstn_i = '0') then
+        rsv(i).set  <= '0';
+        rsv(i).addr <= (others => '0');
+      elsif rising_edge(clk_i) then
+        if (core_req_i.stb = '1') and (core_req_i.meta(0) = '0') then -- data access request
+          if (i = id) and (lr = '1') then -- set new reservation for the requesting core
+            rsv(i).set  <= '1';
+            rsv(i).addr <= core_req_i.addr(31 downto 6);
+          elsif (sc = '1') then
+            if (i = id) then -- any SC ends the reservation of the requesting core
+              rsv(i).set <= '0';
+            elsif (sc_valid = '1') and (core_req_i.addr(31 downto 6) = rsv(i).addr) then -- successful SC = write
+              rsv(i).set <= '0';
+            end if;
+          elsif (core_req_i.rw = '1') then -- any other write access
+            if (core_req_i.addr(31 downto 6) = rsv(i).addr) then -- invalidate on address match
+              rsv(i).set <= '0';
+            end if;
           end if;
         end if;
       end if;
-    end if;
-  end process;
+    end process;
+  end generate;
+
+  -- terminate unused reservation station --
+  rsv_terminate:
+  if NUM_RSV < 2 generate
+    rsv(1).set  <= '0';
+    rsv(1).addr <= (others => '0');
+  end generate;
 
   -- check if reservation-set operation --
   lr <= '1' when (core_req_i.amo = '1') and (core_req_i.amoop = "1000") else '0';
   sc <= '1' when (core_req_i.amo = '1') and (core_req_i.amoop = "1001") else '0';
 
-  -- LR can set reservation if: no reservation yet OR same owner OR this core has turn priority --
-  lr_allow <= '1' when (rsv.set = '0')               else -- no active reservation
-              '1' when (rsv.id = core_req_i.meta(3)) else -- same owner (update reservation)
-              '1' when (turn = core_req_i.meta(3))   else -- priority: allowed to steal
-              '0';                                        -- blocked
+  -- requesting core --
+  id <= 1 when (core_req_i.meta(3) = '1') and (NUM_RSV > 1) else 0;
 
-  -- SC valid if sent by the same core to the same address granule and reservation still active --
-  sc_valid <= rsv.set when (rsv.id = core_req_i.meta(3)) and (rsv.addr = core_req_i.addr(31 downto 6)) else '0';
+  -- SC valid if the requesting core holds an active reservation for the same address granule --
+  sc_valid <= rsv(id).set when (rsv(id).addr = core_req_i.addr(31 downto 6)) else '0';
 
   -- System Bus Interface -------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
