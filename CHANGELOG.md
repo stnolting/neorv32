@@ -31,6 +31,7 @@ mimpid = 0x01040312 -> Version 01.04.03.12 -> v1.4.3.12
 
 | Date | Version | Comment | Ticket |
 |:----:|:-------:|:--------|:------:|
+| 22.12.2026 | 1.13.9.8 | minor fixes and rtl edits | [#1735](https://github.com/stnolting/neorv32/pull/1735) |
 | 20.12.2026 | 1.13.9.7 | RTL: area and performance optimizations | [#1733](https://github.com/stnolting/neorv32/pull/1733) |
 | 19.12.2026 | 1.13.9.6 | :lock: `E` ISA extension: raise exception when accessing registers above `x15` | [#1732](https://github.com/stnolting/neorv32/pull/1732) |
 | 19.12.2026 | 1.13.9.5 | :warning: rename ALU co-processor modules and instances | [#1731](https://github.com/stnolting/neorv32/pull/1731) |

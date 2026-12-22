@@ -296,8 +296,11 @@ architecture neorv32_bus_gateway_rtl of neorv32_bus_gateway is
   constant d_lo_c : natural := index_size_f(D_SIZE);
   signal port_sel : std_ulogic_vector(4 downto 0);
 
-  -- port enable list --
+  -- list types --
   type port_bool_list_t is array (4 downto 0) of boolean;
+  type port_tmo_bit_list_t is array (4 downto 0) of natural;
+
+  -- port enable list --
   constant port_en_list_c : port_bool_list_t := (
     0 => A_EN,
     1 => B_EN,
@@ -307,8 +310,7 @@ architecture neorv32_bus_gateway_rtl of neorv32_bus_gateway is
   );
 
   -- port timeout enable list --
-  type port_tmo_en_list_t is array (4 downto 0) of boolean;
-  constant port_tmo_en_list_c : port_tmo_en_list_t := (
+  constant port_tmo_en_list_c : port_bool_list_t := (
     0 => boolean(A_TMO > 0),
     1 => boolean(B_TMO > 0),
     2 => boolean(C_TMO > 0),
@@ -317,7 +319,6 @@ architecture neorv32_bus_gateway_rtl of neorv32_bus_gateway is
   );
 
   -- port timeout counter bit list --
-  type port_tmo_bit_list_t is array (4 downto 0) of natural;
   constant port_tmo_bit_list_c : port_tmo_bit_list_t := (
     0 => index_size_f(A_TMO),
     1 => index_size_f(B_TMO),

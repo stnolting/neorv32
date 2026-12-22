@@ -1,7 +1,7 @@
 # Processor-check program makefile
 
 # Maximum ISA configuration
-MARCH = rv32imacf_zba_zbb_zbc_zbs_zbkb_zbkc_zbkx_zcb_zcf_zknd_zkne_zknh_zksh_zksed_zicsr_zifencei_zicond_zimop
+MARCH = rv32imacf_zba_zbb_zbc_zbs_zbkb_zbkc_zbkx_zcb_zcf_zcmop_zknd_zkne_zknh_zksh_zksed_zicsr_zifencei_zicond_zimop
 
 # Optimization goal
 EFFORT = -O2

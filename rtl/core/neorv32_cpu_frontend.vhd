@@ -25,7 +25,7 @@ entity neorv32_cpu_frontend is
     RISCV_C     : boolean; -- implement C ISA extension
     RISCV_ZCB   : boolean; -- implement Zcb ISA sub-extension
     RISCV_ZCF   : boolean; -- compressed floating-point instructions
-    RISCV_ZCMOP : boolean  -- implement Zcb ISA sub-extension
+    RISCV_ZCMOP : boolean  -- implement compressed may-be operations
   );
   port (
     -- global control --
@@ -37,7 +37,6 @@ entity neorv32_cpu_frontend is
     ibus_rsp_i : in  bus_rsp_t; -- response
     -- PMP interface --
     pmp_addr_o : out std_ulogic_vector(31 downto 0); -- access address
-    pmp_priv_o : out std_ulogic; -- access privilege level
     pmp_err_i  : in  std_ulogic; -- PMP access fault
     -- back-end interface --
     frontend_o : out if_bus_t -- fetch data and status
@@ -57,7 +56,7 @@ architecture neorv32_cpu_frontend_rtl of neorv32_cpu_frontend is
     addr  : std_ulogic_vector(31 downto 0); -- fetch address
   end record;
   signal fetch : fetch_t; -- FSM
-  signal faddr : std_ulogic_vector(31 downto 0); -- effective fetch address
+  signal faddr : std_ulogic_vector(31 downto 0); -- effective fetch address (branch bypass)
 
   -- reset instruction fetch after branch --
   signal restart : std_ulogic;
@@ -76,9 +75,9 @@ architecture neorv32_cpu_frontend_rtl of neorv32_cpu_frontend is
 
 begin
 
-  -- Fetch Engine FSM -----------------------------------------------------------------------
+  -- Fetch Engine ---------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  fetch_fsm: process(rstn_i, clk_i)
+  fetch_engine: process(rstn_i, clk_i)
   begin
     if (rstn_i = '0') then
       fetch.state <= S_RESET;
@@ -127,12 +126,11 @@ begin
   -- reset instruction fetch after branch --
   restart <= fetch.reset or ctrl_i.if_reset;
 
-  -- effective fetch address --
+  -- effective fetch address (branch bypass) --
   faddr <= ctrl_i.pc_nxt when (fetch.state = S_RESTART) else fetch.addr;
 
-  -- PMP interface --
+  -- check access address by PMP --
   pmp_addr_o <= faddr(31 downto 2) & "00"; -- word aligned
-  pmp_priv_o <= ctrl_i.cpu_priv;
 
   -- instruction bus request --
   ibus_req_o.meta  <= hid_c & ctrl_i.cpu_debug & ctrl_i.cpu_priv & '1';

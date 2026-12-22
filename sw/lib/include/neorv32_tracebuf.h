@@ -59,6 +59,7 @@ void     neorv32_tracebuf_irq_ack(void);
 int      neorv32_tracebuf_data_avail(void);
 uint32_t neorv32_tracebuf_data_get_src(void);
 uint32_t neorv32_tracebuf_data_get_dst(void);
+void     neorv32_tracebuf_print_log(void);
 /**@}*/
 
 /**********************************************************************//**
