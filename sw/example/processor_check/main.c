@@ -91,6 +91,7 @@ volatile unsigned char constr_src[16] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 
 volatile uint32_t constr_res = 0; // for constructor test
 volatile uint32_t amo_var = 0; // atomic memory access test
 volatile _Atomic int atomic_cnt = 0; // dual core atomic test
+volatile uint32_t __attribute__((aligned(64))) smp_rsv[2*16]; // dual core LR/SC test: two reservation granules
 volatile uint32_t twd_irq = 0; // TWD interrupt checks
 
 /**********************************************************************//**
@@ -2510,6 +2511,52 @@ int main() {
   }
 
   // ----------------------------------------------------------
+  // SMP dual-core test: LR/SC forward progress
+  // ----------------------------------------------------------
+  PRINT("[%i] SMP LR/SC progress ", cnt_test);
+
+  if ((neorv32_sysinfo_numcores() > 1) && // we need two cores
+      (neorv32_clint_available() != 0) && // we need the CLINT
+      ((neorv32_cpu_csr_read(CSR_MXISA) >> CSR_MXISA_ZALRSC) & 1U)) { // we need LR/SC
+    neorv32_cpu_csr_write(CSR_MCAUSE, trap_never_c);
+    cnt_test++;
+
+    // An LR that is not followed by an SC (e.g. a compare-and-swap whose comparison failed, or a spinlock
+    // that is polling a taken lock) must not keep the other core from completing its own LR/SC sequence.
+    // Core 1 executes a single LR on its own granule and nothing else; core 0 then runs a plain LR/SC
+    // retry loop on a different granule. Nobody writes to that granule, so the loop has to terminate.
+    // Two rounds, so the result does not depend on the history of previous LR/SC operations.
+    tmp_a = 0; // number of rounds in which core 0 made progress
+    int i;
+    for (i=0; i<2; i++) {
+      neorv32_clint_msi_set(1); // request: core 1 executes a single LR
+      tmp_b = 0;
+      while ((neorv32_clint_msi_get(1) != 0) && (tmp_b < 10000)) { // wait for core 1 (with timeout)
+        tmp_b++;
+      }
+      for (tmp_b=0; tmp_b<16; tmp_b++) { // retry loop
+        neorv32_cpu_amolr((uint32_t)&smp_rsv[0]);
+        if (neorv32_cpu_amosc((uint32_t)&smp_rsv[0], 0xabcd0000 + (uint32_t)i) == 0) {
+          tmp_a++;
+          break;
+        }
+      }
+    }
+
+    if ((tmp_a == 2) && // core 0's LR/SC succeeded in both rounds
+        (smp_rsv[0] == 0xabcd0001) && // last SC has updated memory
+        (neorv32_cpu_csr_read(CSR_MCAUSE) == trap_never_c)) { // no exception
+      test_ok();
+    }
+    else {
+      test_fail();
+    }
+  }
+  else {
+    PRINT("[n.a.]\n");
+  }
+
+  // ----------------------------------------------------------
   // counter reports
   // ----------------------------------------------------------
   neorv32_cpu_csr_write(CSR_MCOUNTINHIBIT, -1); // stop all counters
@@ -2704,6 +2751,17 @@ int core1_main(void) {
 
   // trigger software interrupt of core0
   neorv32_clint_msi_set(0);
+
+  // LR/SC forward progress test: on each of core 0's two requests (via our software interrupt flag;
+  // interrupts are disabled here) execute a single LR that is never completed by an SC
+  if ((neorv32_cpu_csr_read(CSR_MXISA) >> CSR_MXISA_ZALRSC) & 1U) {
+    int i;
+    for (i=0; i<2; i++) {
+      while (neorv32_clint_msi_get(1) == 0); // wait for request
+      neorv32_cpu_amolr((uint32_t)&smp_rsv[16]);
+      neorv32_clint_msi_clr(1); // acknowledge
+    }
+  }
 
   return 0;
 }
