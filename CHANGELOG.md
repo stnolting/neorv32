@@ -31,6 +31,7 @@ mimpid = 0x01040312 -> Version 01.04.03.12 -> v1.4.3.12
 
 | Date | Version | Comment | Ticket |
 |:----:|:-------:|:--------|:------:|
+| 23.12.2026 | [**1.14.0**](https://github.com/stnolting/neorv32/releases/tag/v1.14.0) | :rocket: **New release** | |
 | 22.12.2026 | 1.13.9.9 | :bug: `Zalrsc` fix: an unfinished `LR` on one core blocks every `LR`/`SC` of the other core | [#1736](https://github.com/stnolting/neorv32/pull/1736) |
 | 22.12.2026 | 1.13.9.8 | minor fixes and rtl edits | [#1735](https://github.com/stnolting/neorv32/pull/1735) |
 | 20.12.2026 | 1.13.9.7 | RTL: area and performance optimizations | [#1733](https://github.com/stnolting/neorv32/pull/1733) |
