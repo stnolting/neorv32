@@ -54,8 +54,8 @@ register. Written commands are handled in-order.
 [options="header",grid="all"]
 |=======================
 | Data written to `DCMD` / TX FIFO (C-macro) | Description
-| `00-----ccc` (`SPI_DCMD_CS_DIS`) | Enable chip-select line `ccc` (0..7)
-| `01--------` (`SPI_DCMD_CS_EN`)  | Disable active chip-select line
+| `00-----ccc` (`SPI_DCMD_CS_EN`) | Enable chip-select line `ccc` (0..7)
+| `01--------` (`SPI_DCMD_CS_DIS`)  | Disable active chip-select line
 | `10dddddddd` (`SPI_DCMD_TX`)     | Send data byte (`dddddddd`); discard received data byte
 | `11dddddddd` (`SPI_DCMD_RTX`)    | Send data byte (`dddddddd`) and push received byte to RX FIFO
 |=======================
