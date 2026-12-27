@@ -181,7 +181,9 @@ params:
   HPM_COUNTER29_WIDTH: 64
   HPM_COUNTER30_WIDTH: 64
   HPM_COUNTER31_WIDTH: 64
-  HPM_EVENTS: [0]
+  # All masks from 0x000 to 0x7ff are legal. List zero and the single-event
+  # masks here until the ACT configuration checker can validate the full list.
+  HPM_EVENTS: [0, 0x001, 0x002, 0x004, 0x008, 0x010, 0x020, 0x040, 0x080, 0x100, 0x200, 0x400]
   COUNTINHIBIT_EN:
     [
       true,
