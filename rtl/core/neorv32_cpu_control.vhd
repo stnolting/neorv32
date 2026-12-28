@@ -120,6 +120,7 @@ architecture neorv32_cpu_control_rtl of neorv32_cpu_control is
   signal irq_pnd    : std_ulogic_vector(irq_width_c-1 downto 0); -- pending interrupt
   signal irq_buf    : std_ulogic_vector(irq_width_c-1 downto 0); -- asynchronous exception/interrupt buffer (one bit per interrupt)
   signal irq_fire   : std_ulogic_vector(1 downto 0);             -- set if an interrupt is actually kicking in
+  signal irq_hold   : std_ulogic;                                -- keep the buffered interrupts
   signal trap_pend  : std_ulogic; -- pending start of trap environment
   signal trap_enter : std_ulogic; -- enter trap environment
   signal trap_exit  : std_ulogic; -- leave trap environment
@@ -1021,13 +1022,16 @@ begin
       irq_pnd(irq_firq15_c downto irq_firq0_c)    <= irq_fast_i;
       irq_pnd(irq_mei_irq_c downto irq_msi_irq_c) <= irq_machine_i;
       -- interrupt buffer: local feedback to ensure requests stay active until trap has started --
-      irq_buf(irq_db_halt_c) <= (irq_pnd(irq_db_halt_c) and (not dmode.run)) or (trap_pend and irq_buf(irq_db_halt_c));
-      irq_buf(irq_msi_irq_c) <= (irq_pnd(irq_msi_irq_c) and csr.mie_msi)     or (trap_pend and irq_buf(irq_msi_irq_c));
-      irq_buf(irq_mei_irq_c) <= (irq_pnd(irq_mei_irq_c) and csr.mie_mei)     or (trap_pend and irq_buf(irq_mei_irq_c));
-      irq_buf(irq_mti_irq_c) <= (irq_pnd(irq_mti_irq_c) and csr.mie_mti)     or (trap_pend and irq_buf(irq_mti_irq_c));
+      irq_buf(irq_db_halt_c) <= (irq_pnd(irq_db_halt_c) and (not dmode.run)) or (irq_hold and irq_buf(irq_db_halt_c));
+      irq_buf(irq_msi_irq_c) <= (irq_pnd(irq_msi_irq_c) and csr.mie_msi)     or (irq_hold and irq_buf(irq_msi_irq_c));
+      irq_buf(irq_mei_irq_c) <= (irq_pnd(irq_mei_irq_c) and csr.mie_mei)     or (irq_hold and irq_buf(irq_mei_irq_c));
+      irq_buf(irq_mti_irq_c) <= (irq_pnd(irq_mti_irq_c) and csr.mie_mti)     or (irq_hold and irq_buf(irq_mti_irq_c));
       for i in 0 to 15 loop
-        irq_buf(irq_firq0_c+i) <= (irq_pnd(irq_firq0_c+i) and csr.mie_firq(i)) or (trap_pend and irq_buf(irq_firq0_c+i));
+        irq_buf(irq_firq0_c+i) <= (irq_pnd(irq_firq0_c+i) and csr.mie_firq(i)) or (irq_hold and irq_buf(irq_firq0_c+i));
       end loop;
+      if (ctrl.csr_we = '1') then -- interrupt enables might change: evaluate all requests again
+        irq_buf <= (others => '0');
+      end if;
       -- exception buffer: accumulate exception requests; clear all requests at once when trap starts --
       exc_buf(exc_iaccess_c) <= (exc_buf(exc_iaccess_c) or instr_be)     and (not trap_enter);
       exc_buf(exc_illegal_c) <= (exc_buf(exc_illegal_c) or instr_il)     and (not trap_enter);
@@ -1044,6 +1048,9 @@ begin
     end if;
   end process;
 
+  -- keep the interrupts that trigger the trap --
+  irq_hold <= trap_pend or or_reduce_f(irq_fire);
+
   -- environment break exception trigger --
   ebreak_exc <= (ebreak and (    csr.prv_level) and (not csr.dcsr_ebreakm) and (not dmode.run)) or -- M-mode trap on M-ebreak
                 (ebreak and (not csr.prv_level) and (not csr.dcsr_ebreaku) and (not dmode.run));   -- M-mode trap on U-ebreak
@@ -1058,7 +1065,7 @@ begin
     if (rstn_i = '0') then
       trap_pend <= '0';
     elsif rising_edge(clk_i) then
-      if (trap_enter = '1') then -- start of trap acknowledged by execute engine
+      if (trap_enter = '1') or (ctrl.csr_we = '1') then -- start of trap acknowledged by execute engine or enables might change
         trap_pend <= '0';
       elsif (exc_fire = '1') or (or_reduce_f(irq_fire) = '1') then -- trap trigger
         trap_pend <= '1';
