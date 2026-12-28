@@ -581,7 +581,7 @@ begin
 
       when others => -- S_SLEEP / undefined state: halt CPU
       -- ------------------------------------------------------------
-        if (or_reduce_f(irq_buf) = '1') or (exc_fire = '1') then -- wake up on enabled pending IRQ or on pending exception
+        if (or_reduce_f(irq_buf) = '1') or (exc_fire = '1') or (dmode.run = '1') then -- wake up on enabled pending IRQ, on pending exception or if in debug mode
           exec_nxt.state <= S_DISPATCH;
         end if;
 
