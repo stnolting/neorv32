@@ -314,8 +314,6 @@ static void __attribute__((naked,aligned(4))) __neorv32_rte_core(void) {
  **************************************************************************/
 void neorv32_rte_setup(void) {
 
-  int i;
-
   // clear mstatus, MPP = machine-mode, FS = initial
   neorv32_cpu_csr_write(CSR_MSTATUS, (3U << CSR_MSTATUS_MPP0) | (1U << CSR_MSTATUS_FS0));
 
@@ -324,6 +322,7 @@ void neorv32_rte_setup(void) {
 
   // install debug handler for all trap sources (executed only on core 0)
   if (neorv32_cpu_csr_read(CSR_MHARTID) == 0) {
+    int i;
     for (i=0; i<32; i++) {
       __neorv32_rte_vector_lut[0][i] = (uint32_t)(&__neorv32_rte_panic);
       __neorv32_rte_vector_lut[1][i] = (uint32_t)(&__neorv32_rte_panic);
@@ -348,7 +347,7 @@ int neorv32_rte_handler_install(uint32_t code, void (*handler)(void)) {
     return -1;
   }
 
-  __neorv32_rte_vector_lut[code >> 31U][code & 31U] = (uint32_t)handler;
+  __neorv32_rte_vector_lut[(code >> 31) & 1U][code & 0x1fU] = (uint32_t)handler;
   asm volatile ("fence"); // flush/reload trap vector table to/from main memory
 
   return 0;
@@ -366,7 +365,7 @@ int neorv32_rte_handler_uninstall(uint32_t code) {
     return -1;
   }
 
-  __neorv32_rte_vector_lut[code >> 31U][code & 31U] = (uint32_t)(&__neorv32_rte_panic);
+  __neorv32_rte_vector_lut[(code >> 31) & 1U][code & 0x1fU] = (uint32_t)(&__neorv32_rte_panic);
   asm volatile ("fence"); // flush/reload trap vector table to/from main memory
 
   return 0;
