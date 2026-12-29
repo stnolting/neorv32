@@ -1289,7 +1289,7 @@ begin
                 else
                   csr.mtval <= exec.ir;
                 end if;
-              elsif (not RISCV_ISA_C) and (ecause(1 downto 0) = "00") then -- instruction address misaligned
+              elsif (not RISCV_ISA_C) and (ecause(3 downto 0) = "0000") then -- instruction address misaligned
                 csr.mtval <= exec.pc2;
               else -- everything else
                 csr.mtval <= (others => '0');
