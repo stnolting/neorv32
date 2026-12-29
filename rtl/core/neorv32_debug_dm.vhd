@@ -27,6 +27,7 @@ entity neorv32_debug_dm is
     -- global control --
     clk_i      : in  std_ulogic; -- global clock line
     rstn_i     : in  std_ulogic; -- global reset line, low-active
+    rstn_sys_i : in  std_ulogic; -- system reset line (resets the harts), low-active, sync
     -- debug module interface (DMI) --
     dmi_req_i  : in  dmi_req_t; -- request
     dmi_rsp_o  : out dmi_rsp_t; -- response
@@ -116,6 +117,8 @@ architecture neorv32_debug_dm_rtl of neorv32_debug_dm is
     halted, resume_req, resume_ack, reset : std_ulogic_vector(NUM_HARTS-1 downto 0);
   end record;
   signal hart : hart_t; -- register set
+  signal hart_clr    : std_ulogic; -- reset hart status
+  signal rstn_sys_ff : std_ulogic; -- system reset, edge detection
 
   -- authenticator interface --
   signal auth_busy  : std_ulogic; -- authenticator is busy when set
@@ -411,27 +414,28 @@ begin
   hart_status: process(clk_i)
   begin
     if rising_edge(clk_i) then
+      rstn_sys_ff <= rstn_sys_i;
       for i in 0 to NUM_HARTS-1 loop
         -- halted ACK --
-        if (dm_reg.ndmreset = '1') or (dm_reg.dmactive = '0') or (dci.ack_res(i) = '1') then
+        if (hart_clr = '1') or (dci.ack_res(i) = '1') then
           hart.halted(i) <= '0';
         elsif (dci.ack_hlt(i) = '1') then
           hart.halted(i) <= '1';
         end if;
         -- resume REQ --
-        if (dm_reg.ndmreset = '1') or (dm_reg.dmactive = '0') or (dci.ack_res(i) = '1') then
+        if (hart_clr = '1') or (dci.ack_res(i) = '1') then
           hart.resume_req(i) <= '0';
         elsif (dm_reg.req_res = '1') and (hartselect(i) = '1') then
           hart.resume_req(i) <= '1';
         end if;
         -- resume ACK --
-        if (dm_reg.ndmreset = '1') or (dm_reg.dmactive = '0') or ((dm_reg.req_res = '1') and (hartselect(i) = '1')) then
+        if (hart_clr = '1') or ((dm_reg.req_res = '1') and (hartselect(i) = '1')) then
           hart.resume_ack(i) <= '0';
         elsif (dci.ack_res(i) = '1') then
           hart.resume_ack(i) <= '1';
         end if;
         -- reset ACK --
-        if (dm_reg.ndmreset = '1') or (dm_reg.dmactive = '0') then
+        if (hart_clr = '1') then
           hart.reset(i) <= '1';
         elsif (dm_reg.reset_ack = '1') and (hartselect(i) = '1') then
           hart.reset(i) <= '0';
@@ -439,6 +443,9 @@ begin
       end loop;
     end if;
   end process;
+
+  -- DM reset or begin of a hart reset (by the debugger or by any other source like the watchdog) --
+  hart_clr <= '1' when (dm_reg.ndmreset = '1') or (dm_reg.dmactive = '0') or ((rstn_sys_i = '0') and (rstn_sys_ff = '1')) else '0';
 
   -- resume request(s) --
   dci.req_res <= hart.resume_req; -- resume
@@ -451,6 +458,11 @@ begin
       if (dm_reg.ndmreset = '1') or (dm_reg.dmactive = '0') then -- hart/DM reset
         cmd_state <= CMD_IDLE;
         cmd_err   <= (others => '0');
+      elsif (rstn_sys_i = '0') and ((cmd_state = CMD_START) or (cmd_state = CMD_PENDING)) then -- hart reset during execution
+        cmd_state <= CMD_IDLE;
+        if (cmd_err = "000") then
+          cmd_err <= "100"; -- hart is no longer halted
+        end if;
       else
         case cmd_state is
 
