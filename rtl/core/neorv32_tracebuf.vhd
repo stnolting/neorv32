@@ -243,12 +243,10 @@ begin
   fifo.wdata <= arbiter.dst & arbiter.src;
   fifo.re    <= '1' when (discard = '1') or ((bus_rden = '1') and (bus_req_i.addr(3 downto 2) = "11")) else '0';
 
-  -- discard oldest entry if overflowing --
-  fifo_overflow: process(clk_i)
-  begin
-    if rising_edge(clk_i) then
-      discard <= ctrl_en and arbiter.run and (not fifo.free);
-    end if;
-  end process;
+  -- discard oldest entry if the packet that is pushed in the next cycle needs its place --
+  discard <= '1' when (fifo.free = '0') and
+                      (arbiter.run = '1') and (ctrl_en = '1') and (ctrl_stop = '0') and (stop = '0') and -- tracing still running
+                      (trace_src.valid = '1') and (trace_src.debug = '0') and (trace_src.delta = '1') and -- control flow transfer
+                      (arbiter.valid /= "00") else '0'; -- source address available
 
 end architecture;
