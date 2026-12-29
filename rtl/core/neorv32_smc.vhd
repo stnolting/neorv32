@@ -357,7 +357,7 @@ begin
 
       when S_START => -- start (another) access operation
       -- ------------------------------------------------------------
-        if (wbuf_avail = '1') or (arb.rw = '0') then
+        if (mac_busy = '0') and ((wbuf_avail = '1') or (arb.rw = '0')) then -- wait for initialization to complete
           mac_start     <= '1';
           arb_nxt.bcnt  <= std_ulogic_vector(unsigned(arb.bcnt) - 1);
           arb_nxt.state <= S_BUSY;

@@ -609,8 +609,9 @@ type (i.e. instruction fetch bus access fault, load bus access fault or store bu
 
 .Serial Memory Controller Bus Timeout
 [NOTE]
-The <<_serial_memory_controller_smc>> uses a hard-coded timeout value of 2048 cycles
-so that it can complete serial accesses even at the lowest SPI clock speed.
+The <<_serial_memory_controller_smc>> uses a hard-coded timeout value of 4096 cycles
+so that it can complete serial accesses even at the lowest SPI clock speed. This includes the initialization
+sequence if the first access is issued while the sequence is still in progress.
 
 
 :sectnums:
