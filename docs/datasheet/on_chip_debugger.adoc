@@ -542,18 +542,22 @@ are configured as "zero" and are read-only. Writing '1' to these bits/fields wil
 | 23:11 | _reserved_    | r/- | reserved; zero
 | 12    | `busy`        | r/- | set when a command is being executed
 | 11    | `relaxedpriv` | r/- | `1`: PMP rules are ignored when in debug mode
-| 10:8  | `cmderr`      | r/w | error during command execution (see below); has to be cleared by writing `111`
+| 10:8  | `cmderr`      | r/w | error during command execution (see table below); has to be cleared by writing `111`
 | 7:4   | _reserved_    | r/- | reserved; zero
 | 3:0   | `datacount`   | r/- | `0001`: number of implemented `data` registers for abstract commands = 1
 |=======================
 
-Error codes in `cmderr` (highest priority first):
-
-* `000` - no error
-* `100` - command cannot be executed since hart is not in expected state
-* `011` - exception during command execution
-* `010` - unsupported command
-* `001` - invalid DM register read/write while command is/was executing
+.Error Codes (`abstracts.cmderr`)
+[cols="<2,^2,<8"]
+[options="header",grid="rows"]
+|=======================
+| Priority        | `abstracts.cmderr` | Description
+| **1** (highest) | `000`              | no error
+| **2**           | `100`              | command cannot be executed since hart is not in expected state
+| **3**           | `011`              | exception during command execution
+| **4**           | `010`              | unsupported command
+| **5** (lowest)  | `001`              | invalid DM register read/write while command is/was executing
+|=======================
 
 
 :sectnums!:
@@ -879,7 +883,8 @@ Two additional CSRs are required by the "Minimal RISC-V Debug Specification": th
 is in debug mode. If these CSRs are accessed outside of debug mode an illegal instruction exception is raised.
 
 
-:sectnums!:
+{empty} +
+[discrete]
 ===== **`dcsr`**
 
 [cols="<1,<8"]
@@ -906,7 +911,7 @@ is in debug mode. If these CSRs are accessed outside of debug mode an illegal in
 | 11    | `stepie`      | r/- | `0`: IRQs are disabled during single-stepping
 | 10    | `stopcount`   | r/- | `1`: standard counters and HPMs are stopped when in debug mode
 | 9     | `stoptime`    | r/- | `0`: timers increment as usual
-| 8:6   | `cause`       | r/- | cause identifier: why debug mode was entered (see below)
+| 8:6   | `cause`       | r/- | cause identifier: why debug mode was entered (see table below)
 | 5     | -             | r/- | `0`: _reserved_
 | 4     | `mprven`      | r/- | `1`: `mprv` in <<_mstatus>> is also evaluated when in debug mode
 | 3     | `nmip`        | r/- | `0`: non-maskable interrupt is pending
@@ -914,15 +919,20 @@ is in debug mode. If these CSRs are accessed outside of debug mode an illegal in
 | 1:0   | `prv`         | r/w | CPU privilege level before/after debug mode
 |=======================
 
-Cause codes in `dcsr.cause` (highest priority first):
+.Debug-Mode Entry Cause (`dcsr.cause`)
+[cols="<2,^2,<8"]
+[options="header",grid="rows"]
+|=======================
+| Priority        | `dcsr.cause` | Description
+| **1** (highest) | `010`        | triggered by hardware <<_trigger_module>>
+| **2**           | `001`        | executed `ebreak` instruction
+| **3**           | `011`        | external halt request (from DM)
+| **4** (lowest)  | `100`        | return from single-stepping
+|=======================
 
-* `010` - triggered by hardware <<_trigger_module>>
-* `001` - executed `EBREAK` instruction
-* `011` - external halt request (from DM)
-* `100` - return from single-stepping
 
-
-:sectnums!:
+{empty} +
+[discrete]
 ===== **`dpc`**
 
 [cols="<1,<8"]
@@ -940,7 +950,8 @@ return to the address stored in `dpc` by automatically moving `dpc` to the progr
 `dpc[0]` is hardwired to zero. If `IALIGN` = 32 (i.e. <<_c_isa_extension>> is disabled) then `dpc[1]` is also hardwired to zero.
 
 
-:sectnums!:
+{empty} +
+[discrete]
 ===== **`dscratch0`**
 
 [cols="<1,<8"]
