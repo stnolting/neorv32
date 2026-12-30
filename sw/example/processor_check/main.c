@@ -1897,8 +1897,9 @@ int main() {
     neorv32_gptmr_setup(CLK_PRSC_2);
     neorv32_cpu_csr_write(CSR_MIE, 1 << GPTMR_FIRQ_ENABLE);
 
-    // slice 0: single-shot match-interrupt after CLK_PRSC_2*THRESHOLD = 2*5 = 10 clock cycles
-    neorv32_gptmr_configure(0, 0, 5, 0);
+    // slice 0: single-shot match-interrupt after CLK_PRSC_2*THRESHOLD = 2*30 = 60 clock cycles
+    // (it must not arrive before the CPU executes the "wfi" below)
+    neorv32_gptmr_configure(0, 0, 30, 0);
     neorv32_gptmr_enable_single(0);
 
     // wait for interrupt
