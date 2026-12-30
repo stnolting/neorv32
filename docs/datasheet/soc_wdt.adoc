@@ -15,7 +15,7 @@
 
 **Key Features**
 
-* 24-bit timeout counter with 3-bit clock divider
+* 24-bit timeout counter, clocked at 1/4096 of the main clock
 * Password-protected; lockable configuration
 * Provides information about the cause of the last reset
 
@@ -30,16 +30,25 @@ application program every now and then to prevent a timeout.
 **Theory of Operation**
 
 The watchdog is enabled by setting the control register's `WDT_CTRL_EN` bit. When this bit is cleared, the internal
-timeout counter is reset to zero and no system reset can be triggered by this module.
+timeout counter is held at the programmed `WDT_CTRL_TIMEOUT` value and no system reset can be triggered by this module.
 
-The internal 24-bit timeout counter is clocked at 1/4096 of the processor's main clock.
-Whenever this counter reaches the programmed timeout value (24-bit `WDT_CTRL_TIMEOUT` value) a hardware reset is triggered.
-The timeout counter is reset by writing the reset **PASSWORD** to the `RESET` register ("feeding the watchdog").
+The internal 24-bit timeout counter is a _down-counter_ that is clocked at 1/4096 of the processor's main clock.
+When the watchdog is enabled (or when the correct password is written to the `RESET` register), the counter is
+reloaded with the programmed `WDT_CTRL_TIMEOUT` value. It is then decremented with every prescaler tick. A hardware
+reset is triggered when the counter is zero and the next tick occurs. Changing `WDT_CTRL_TIMEOUT` while the watchdog
+is running does not reload the counter; the new value becomes effective with the next reload
+
+The timeout counter is reloaded by writing the reset **PASSWORD** to the `RESET` register.
 The password is hardwired to hexadecimal `0x709D1AB3`.
+Writing an incorrect password has no effect unless the configuration is locked (see below).
 
 ****
-T~timoeut~ = ( 1 / f~main~[Hz] ) * 4096 * `WDT_CTRL_TIMEOUT`
+4096 * `WDT_CTRL_TIMEOUT` < T~timeout~ / T~main~ \<= 4096 * (`WDT_CTRL_TIMEOUT` + 1)
 ****
+
+The prescaler runs freely and is not synchronized to the reload, so the actual timeout
+has an uncertainty of up to one prescaler period (4096 clock cycles).
+`WDT_CTRL_TIMEOUT = 0` triggers a reset within 4096 clock cycles after the watchdog was enabled or fed.
 
 .Operation in Sleep-Mode and During Debugging
 [IMPORTANT]
@@ -50,11 +59,14 @@ debugged via the <<_on_chip_debugger_ocd>>.
 **Configuration Lock**
 
 The watchdog control register can be _locked_ to protect the current configuration from being modified. The lock is
-activated by setting the `WDT_CTRL_LOCK` bit. The lock bit can only be cleared by a _hardware_ reset
+activated by setting the `WDT_CTRL_LOCK` bit. Once set, the lock bit can be cleared only by a _hardware_ reset.
+Setting the lock bit is also possible if the WDT is not enabled at all (`WDT_CTRL_EN=0`); this can be used to
+permanently shut down the watchdog. In this case write accesses to the control register are ignored and no reset can
+be triggered by the watchdog anymore.
 
-In the locked state any write access to the control register will trigger an immediate hardware reset (read accesses
-are still possible and have no side effects). Additionally, writing an incorrect password to the `RESET` register will
-also trigger an immediate hardware reset.
+Setting the lock bit when the WDT is enabled enforces a strict access control: Any write access to the control register
+will trigger an immediate hardware reset; read accesses are still possible and have no side effects. Additionally,
+writing an incorrect password to the `RESET` register will also trigger an immediate hardware reset.
 
 
 **Cause of last Hardware Reset**
