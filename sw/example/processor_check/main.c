@@ -1268,11 +1268,11 @@ int main() {
       neorv32_gptmr_irq_ack(0);
       neorv32_cpu_csr_write(CSR_MIE, 0);
 
-      uint32_t irq_cause = neorv32_cpu_csr_read(CSR_MCAUSE);
-      if ((irq_cause != trap_never_c) && (neorv32_cpu_csr_read(CSR_MEPC) == irq_addr)) {
+      uint32_t cause = neorv32_cpu_csr_read(CSR_MCAUSE); // local, no shadowing
+      if ((cause != trap_never_c) && (neorv32_cpu_csr_read(CSR_MEPC) == irq_addr)) {
         irq_late++; // trap taken although IRQ was already disabled
       }
-      if ((irq_cause != trap_never_c) && (irq_cause != GPTMR_TRAP_CODE)) {
+      if ((cause != trap_never_c) && (cause != GPTMR_TRAP_CODE)) {
         irq_cause++; // wrong trap cause (e.g., fall-back to MTI)
       }
     }
