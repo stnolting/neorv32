@@ -1110,8 +1110,7 @@ package neorv32_package is
     -- Global control --
     clk_i          : in  std_ulogic;
     rstn_i         : in  std_ulogic;
-    rstn_ocd_o     : out std_ulogic;
-    rstn_wdt_o     : out std_ulogic;
+    rstn_o         : out std_ulogic;
     -- Execution trace (available if TRACE_PORT_EN = true) --
     trace_cpu0_o   : out trace_port_t;
     trace_cpu1_o   : out trace_port_t;

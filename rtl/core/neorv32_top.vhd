@@ -163,8 +163,7 @@ entity neorv32_top is
     -- Global control --
     clk_i          : in  std_ulogic;                                         -- global clock, rising edge
     rstn_i         : in  std_ulogic;                                         -- global reset, low-active, async
-    rstn_ocd_o     : out std_ulogic;                                         -- on-chip debugger reset output, low-active, sync
-    rstn_wdt_o     : out std_ulogic;                                         -- watchdog reset output, low-active, sync
+    rstn_o         : out std_ulogic;                                         -- internal system rest, low-active, async (triggers: rstn_i + WDT + OCD)
     -- Execution trace (available if TRACE_PORT_EN = true) --
     trace_cpu0_o   : out trace_port_t;                                       -- CPU 0 trace port, RVFI-compatible
     trace_cpu1_o   : out trace_port_t;                                       -- CPU 1 trace port, RVFI-compatible
@@ -458,15 +457,16 @@ begin
     -- Reset Sequencer --
     sys_reset_inst: entity neorv32.neorv32_sys_reset
     port map (
-      clk_i       => clk_i,
-      rstn_ext_i  => rstn_i,
-      rstn_wdt_i  => rstn_wdt,
-      rstn_dbg_i  => dci_ndmrstn,
-      rstn_ext_o  => rstn_ext,
-      rstn_sys_o  => rstn_sys,
-      xrstn_wdt_o => rstn_wdt_o,
-      xrstn_ocd_o => rstn_ocd_o
+      clk_i      => clk_i,
+      rstn_ext_i => rstn_i,
+      rstn_wdt_i => rstn_wdt,
+      rstn_dbg_i => dci_ndmrstn,
+      rstn_ext_o => rstn_ext,
+      rstn_sys_o => rstn_sys
     );
+
+    -- system reset for external modules --
+    rstn_o <= '1'; -- TODO
 
     -- Clock Divider / Pulse Generator --
     sys_clock_inst: entity neorv32.neorv32_sys_clock

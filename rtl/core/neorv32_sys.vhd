@@ -17,17 +17,14 @@ use neorv32.neorv32_package.all;
 entity neorv32_sys_reset is
   port (
     -- global control --
-    clk_i       : in  std_ulogic; -- global clock, rising edge
+    clk_i      : in  std_ulogic; -- global clock, rising edge
     -- reset sources --
-    rstn_ext_i  : in  std_ulogic; -- external reset, low-active, async
-    rstn_wdt_i  : in  std_ulogic; -- watchdog reset, low-active, sync
-    rstn_dbg_i  : in  std_ulogic; -- debugger reset, low-active, sync
+    rstn_ext_i : in  std_ulogic; -- external reset, low-active, async
+    rstn_wdt_i : in  std_ulogic; -- watchdog reset, low-active, sync
+    rstn_dbg_i : in  std_ulogic; -- debugger reset, low-active, sync
     -- reset nets --
-    rstn_ext_o  : out std_ulogic; -- external reset, low-active, synchronized
-    rstn_sys_o  : out std_ulogic; -- system reset, low-active, synchronized
-    -- processor reset outputs --
-    xrstn_wdt_o : out std_ulogic; -- reset from watchdog, low-active, sync
-    xrstn_ocd_o : out std_ulogic  -- reset from on-chip debugger, low-active, sync
+    rstn_ext_o : out std_ulogic; -- external reset, low-active, synchronized
+    rstn_sys_o : out std_ulogic  -- system reset, low-active, synchronized
   );
 end entity;
 
@@ -56,18 +53,6 @@ begin
         sreg_sys <= sreg_sys(sreg_sys'left-1 downto 0) & '1';
       end if;
       rstn_sys_o <= and_reduce_f(sreg_sys);
-    end if;
-  end process;
-
-  -- output synchronizer --
-  synchronizer: process(rstn_ext_i, clk_i)
-  begin
-    if (rstn_ext_i = '0') then
-      xrstn_wdt_o <= '0';
-      xrstn_ocd_o <= '0';
-    elsif rising_edge(clk_i) then
-      xrstn_wdt_o <= rstn_wdt_i;
-      xrstn_ocd_o <= rstn_dbg_i;
     end if;
   end process;
 
