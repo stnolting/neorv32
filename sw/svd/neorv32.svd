@@ -1584,7 +1584,7 @@
             </field>
             <field>
               <name>WDT_CTRL_LOCK</name>
-              <description>Lock write access to control register, clears on reset only; any write to a locked CTRL triggers a system reset</description>
+              <description>Lock configuration, clears on system reset only; if WDT_CTRL_EN is set, any write to a locked CTRL triggers a system reset</description>
               <bitRange>[1:1]</bitRange>
             </field>
             <field>
@@ -1595,7 +1595,7 @@
             </field>
             <field>
               <name>WDT_CTRL_TIMEOUT</name>
-              <description>Timeout value in units of 4096 clock cycles</description>
+              <description>Timeout value in units of 4096 clock cycles (down-counter start value)</description>
               <bitRange>[31:8]</bitRange>
             </field>
           </fields>
@@ -1607,7 +1607,7 @@
           <fields>
             <field>
               <name>WDT_RESET</name>
-              <description>Write password to reset/feed the watchdog (0x709D1AB3); a wrong value triggers a system reset</description>
+              <description>Write password 0x709D1AB3 to reset/feed the watchdog; a wrong value triggers a system reset only if WDT_CTRL_LOCK and WDT_CTRL_EN are set, otherwise it has no effect</description>
               <bitRange>[31:0]</bitRange>
               <access>write-only</access>
             </field>
