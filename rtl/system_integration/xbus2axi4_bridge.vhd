@@ -3,7 +3,9 @@
 -- -------------------------------------------------------------------------------- --
 -- Supported transfers: Single Transfers and Incrementing Address Bursts.           --
 -- [IMPORTANT] Atomic/exclusive access requests are not supported and will return a --
--- bus error without triggering any AXI transactions.                               --
+--             bus error without triggering any AXI transactions.                   --
+-- [IMPORTANT] XBUS access-timeouts are not allowed by the AXI protocol.            --
+--             Disable the timeout or use with care! use with care!                 --
 -- -------------------------------------------------------------------------------- --
 -- The NEORV32 RISC-V Processor - https://github.com/stnolting/neorv32              --
 -- Copyright (c) NEORV32 contributors.                                              --
@@ -149,7 +151,6 @@ begin
   m_axi_awprot  <= std_logic_vector(xbus_req_i.tag);
   m_axi_awvalid <= std_logic(awvalid);
 
-
   -- Write Data Channel ---------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   data_buffer_inst: entity neorv32.neorv32_prim_fifo
@@ -188,7 +189,6 @@ begin
   m_axi_wlast  <= std_logic(fifo.rdata(32) and busy); -- last word of transfer
   m_axi_wvalid <= std_logic(fifo.avail and busy);
 
-
   -- Transfer Arbiter -----------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   access_arbiter: process(resetn, clk)
@@ -226,34 +226,40 @@ begin
 
         when S_SINGLE_READ => -- single read in progress
         -- ------------------------------------------------------------
-          if (m_axi_rvalid = '1') then
+          if (m_axi_rvalid = '1') or (xbus_req_i.cyc = '0') then -- response or unexpected termination
             state <= S_IDLE;
           end if;
 
         when S_SINGLE_WRITE => -- single write in progress
         -- ------------------------------------------------------------
-          if (m_axi_bvalid = '1') then
+          if (m_axi_bvalid = '1') or (xbus_req_i.cyc = '0') then -- response or unexpected termination
             state <= S_IDLE;
           end if;
 
         when S_BURST_READ => -- read burst in progress
         -- ------------------------------------------------------------
-          if (m_axi_rvalid = '1') and (m_axi_rlast = '1') then
+          if (xbus_req_i.cyc = '0') then -- unexpected termination
+            state <= S_IDLE;
+          elsif (m_axi_rvalid = '1') and (m_axi_rlast = '1') then
             state <= S_BURST_END;
           end if;
 
         when S_BURST_WRITE => -- write burst in progress
         -- ------------------------------------------------------------
-          if (xbus_req_i.cyc = '1') and (xbus_req_i.stb = '1') and (xbus_req_i.cti = "010") then
-            w_ack <= '1'; -- issue (BURST_LEN/4)-1 local ACKs
-          end if;
-          if (m_axi_bvalid = '1') then -- this will also issue the remaining last ACK
-            state <= S_BURST_END;
+          if (xbus_req_i.cyc = '0') then -- unexpected termination
+            state <= S_IDLE;
+          else
+            if (xbus_req_i.cyc = '1') and (xbus_req_i.stb = '1') and (xbus_req_i.cti = "010") then
+              w_ack <= '1'; -- issue (BURST_LEN/4)-1 local ACKs
+            end if;
+            if (m_axi_bvalid = '1') then -- this will also issue the remaining last ACK
+              state <= S_BURST_END;
+            end if;
           end if;
 
         when S_BURST_END => -- wait for host-side burst completion
         -- ------------------------------------------------------------
-          if (xbus_req_i.cti = "000") then
+          if (xbus_req_i.cti = "000") or (xbus_req_i.cyc = '0') then
             state <= S_IDLE;
           end if;
 
