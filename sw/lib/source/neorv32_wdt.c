@@ -78,7 +78,7 @@ void neorv32_wdt_feed(uint32_t password) {
 void neorv32_wdt_force_hwreset(void) {
 
   uint32_t tmp = NEORV32_WDT->CTRL;
-  if (((tmp >> WDT_CTRL_EN) & 1U) == 0) && (tmp & (1U << WDT_CTRL_LOCK)) { // disabled and locked?
+  if ((((tmp >> WDT_CTRL_EN) & 1U) == 0) && (tmp & (1U << WDT_CTRL_LOCK))) { // disabled and locked?
     return; // locked + disabled: WDT can never trigger a reset
   }
 
