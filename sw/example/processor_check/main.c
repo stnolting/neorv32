@@ -1230,6 +1230,65 @@ int main() {
   }
 
   // ----------------------------------------------------------
+  // Test timing of IRQ disable (#1744)
+  // ----------------------------------------------------------
+  PRINT("[%i] IRQ disable timing ", cnt_test);
+
+  if (neorv32_gptmr_available()) {
+    cnt_test++;
+
+    uint32_t irq_late  = 0; // IRQs taken after the disabling CSR write
+    uint32_t irq_cause = 0; // IRQs with wrong cause
+    uint32_t irq_addr;      // address of the instruction right after the disabling CSR write
+
+    neorv32_cpu_csr_set(CSR_MSTATUS, 1 << CSR_MSTATUS_MIE);
+    neorv32_cpu_csr_write(CSR_MIE, 0);
+    neorv32_gptmr_setup(CLK_PRSC_2);
+
+    // sweep the IRQ arrival time over the CSR write; IRQ arrives after 2*(1+i/2) cycles
+    for (int i = 0; i < 160; i++) {
+      neorv32_cpu_csr_write(CSR_MCAUSE, trap_never_c);
+      neorv32_cpu_csr_write(CSR_MEPC, 0);
+      neorv32_gptmr_configure(0, 0, 1 + i/2, 0);
+      neorv32_cpu_csr_set(CSR_MIE, 1 << GPTMR_FIRQ_ENABLE);
+      neorv32_gptmr_enable_single(0);
+      if (i & 1) {
+        asm volatile ("nop"); // half-cycle-step sweep
+      }
+      asm volatile (
+        "la   %[adr], 1f  \n"
+        "csrc mie, %[msk] \n" // disable IRQ [trigger]
+        "1:   nop         \n" // no trap may be taken here (mepc == 1b)
+        "nop              \n"
+        "nop              \n"
+        "nop              \n"
+        : [adr] "=&r" (irq_addr) : [msk] "r" (1 << GPTMR_FIRQ_ENABLE) : "memory"
+      );
+      neorv32_gptmr_disable_mask(-1);
+      neorv32_gptmr_irq_ack(0);
+      neorv32_cpu_csr_write(CSR_MIE, 0);
+
+      uint32_t cause = neorv32_cpu_csr_read(CSR_MCAUSE); // local, no shadowing
+      if ((cause != trap_never_c) && (neorv32_cpu_csr_read(CSR_MEPC) == irq_addr)) {
+        irq_late++; // trap taken although IRQ was already disabled
+      }
+      if ((cause != trap_never_c) && (cause != GPTMR_TRAP_CODE)) {
+        irq_cause++; // wrong trap cause (e.g., fall-back to MTI)
+      }
+    }
+
+    if ((irq_late == 0) && (irq_cause == 0)) {
+      test_ok();
+    }
+    else {
+      test_fail();
+    }
+  }
+  else {
+    PRINT("[n.a.]\n");
+  }
+
+  // ----------------------------------------------------------
   // Test pending interrupt
   // ----------------------------------------------------------
   PRINT("[%i] Pending IRQ (MTI) ", cnt_test);
