@@ -1045,7 +1045,7 @@ begin
   -- any sync. exception? --
   exc_fire <= or_reduce_f(exc_buf); -- cannot be masked
 
-  -- IRQ channel masking --
+  -- IRQ masking --
   irq_buf(irq_db_halt_c) <= irq_pnd(irq_db_halt_c) and (not dmode.run);
   irq_buf(irq_msi_irq_c) <= irq_pnd(irq_msi_irq_c) and csr.mie_msi;
   irq_buf(irq_mei_irq_c) <= irq_pnd(irq_mei_irq_c) and csr.mie_mei;
