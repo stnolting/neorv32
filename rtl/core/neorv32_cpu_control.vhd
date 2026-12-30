@@ -1014,7 +1014,7 @@ begin
       exc_buf <= (others => '0');
     elsif rising_edge(clk_i) then
       -- interrupt pending: synchronize + hold --
-      if (or_reduce_f(irq_fire) = '0') then -- hold if an IRQ is being decided/entered
+      if (or_reduce_f(irq_fire) = '0') or (exec.state /= S_DISPATCH) then -- hold if an IRQ is being decided/entered
         irq_pnd(irq_db_halt_c)                      <= irq_debug_i;
         irq_pnd(irq_firq15_c downto irq_firq0_c)    <= irq_fast_i;
         irq_pnd(irq_mei_irq_c downto irq_msi_irq_c) <= irq_machine_i;
