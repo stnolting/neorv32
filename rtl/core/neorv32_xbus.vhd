@@ -45,7 +45,7 @@ architecture neorv32_xbus_rtl of neorv32_xbus is
 
   signal bus_req : bus_req_t;
   signal bus_rsp : bus_rsp_t;
-  signal pending, locked : std_ulogic;
+  signal stb, pending, locked : std_ulogic;
 
 begin
 
@@ -80,8 +80,8 @@ begin
       locked  <= '0';
     elsif rising_edge(clk_i) then
       if (pending = '0') then -- idle, waiting for request
-        pending <= bus_req.stb;
-        locked  <= bus_req.stb and bus_req.lock;
+        pending <= stb;
+        locked  <= stb and bus_req.lock;
       else -- access in progress
         if (locked = '0') then -- single access
           if (bus_term_i = '1') or (xbus_err_i = '1') or (xbus_ack_i = '1') then
@@ -96,14 +96,17 @@ begin
     end if;
   end process;
 
+  -- access request --
+  stb <= bus_req.stb and (not bus_term_i); -- no (further) requests while access is being terminated
+
   -- XBUS Interface -------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   xbus_adr_o <= bus_req.addr;
   xbus_dat_o <= bus_req.data;
   xbus_we_o  <= bus_req.rw;
   xbus_sel_o <= bus_req.ben;
-  xbus_stb_o <= bus_req.stb;
-  xbus_cyc_o <= bus_req.stb or pending;
+  xbus_stb_o <= stb;
+  xbus_cyc_o <= stb or (pending and (not bus_term_i)); -- no (further) requests while access is being terminated
 
   -- cycle type identifier (for the ENTIRE access - Wishbone-burst-termination type is not supported!) --
   xbus_cti_o <= "001" when (bus_req.lock = '1') and (bus_req.amo   = '1') else -- constant address burst
