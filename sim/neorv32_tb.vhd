@@ -716,7 +716,7 @@ begin
   )
   port map (
     clk_i      => clk_gen,
-    rstn_i     => sys_resetn,
+    rstn_i     => rstn_gen,
     xbus_req_i => xbus_mmio_req,
     xbus_rsp_o => xbus_mmio_rsp
   );

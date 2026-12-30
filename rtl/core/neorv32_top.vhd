@@ -466,7 +466,7 @@ begin
     );
 
     -- system reset for external modules --
-    rstn_o <= '1'; -- TODO
+    rstn_o <= rstn_sys;
 
     -- Clock Divider / Pulse Generator --
     sys_clock_inst: entity neorv32.neorv32_sys_clock
