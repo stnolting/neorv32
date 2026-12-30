@@ -109,7 +109,6 @@ architecture neorv32_cpu_control_rtl of neorv32_cpu_control is
     ci    : std_ulogic;                     -- current instruction is decompressed instruction
     pc    : std_ulogic_vector(31 downto 0); -- current PC (current instruction)
     pc2   : std_ulogic_vector(31 downto 0); -- next PC (next linear instruction)
-    fence : std_ulogic;                     -- memory fence operation completed
   end record;
   signal exec, exec_nxt : exec_t; -- FSM
   signal ctrl, ctrl_nxt : ctrl_bus_t; -- CPU control bus
@@ -120,7 +119,6 @@ architecture neorv32_cpu_control_rtl of neorv32_cpu_control is
   signal irq_pnd    : std_ulogic_vector(irq_width_c-1 downto 0); -- pending interrupt
   signal irq_buf    : std_ulogic_vector(irq_width_c-1 downto 0); -- asynchronous exception/interrupt buffer (one bit per interrupt)
   signal irq_fire   : std_ulogic_vector(1 downto 0);             -- set if an interrupt is actually kicking in
-  signal trap_pend  : std_ulogic; -- pending start of trap environment
   signal trap_enter : std_ulogic; -- enter trap environment
   signal trap_exit  : std_ulogic; -- leave trap environment
   signal instr_be   : std_ulogic; -- instruction fetch bus error
@@ -178,7 +176,7 @@ architecture neorv32_cpu_control_rtl of neorv32_cpu_control is
   signal illegal_reg  : std_ulogic; -- illegal register check
   signal cnt_event    : std_ulogic_vector(cnt_event_width_c-1 downto 0); -- counter events
   signal ebreak_exc   : std_ulogic; -- environment break exception trigger
-  signal step_done    : std_ulogic; -- debug-entry due to single-step completion
+  signal dstep_done   : std_ulogic; -- debug-entry due to single-step completion
   signal trap_env     : std_ulogic_vector(6 downto 0); -- environment call cause-value helper
   signal retire_start : std_ulogic; -- start of instruction retire tracking
   signal retire_done  : std_ulogic; -- end of instruction retire tracking
@@ -290,7 +288,7 @@ begin
 
   -- Execution Micro Sequencer Comb ---------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  exec_comb: process(exec, fenced, trap_pend, exc_fire, ecause, exc_buf, irq_buf, dmode, hwtrig_i,
+  exec_comb: process(exec, fenced, irq_fire, exc_fire, ecause, exc_buf, irq_buf, dmode, hwtrig_i,
                      frontend_i, csr, ctrl, alu_cp_done_i, lsu_wait_i, alu_add_i, branch_taken)
     variable opcode_v : std_ulogic_vector(6 downto 0);
     variable funct7_v : std_ulogic_vector(6 downto 0);
@@ -376,7 +374,7 @@ begin
           ctrl_nxt.alu_imm <= x"00000004";
         end if;
         -- dispatch instruction --
-        if (trap_pend = '1') or (exc_fire = '1') then -- pending trap or pending exception (fast)
+        if (or_reduce_f(irq_fire) = '1') or (exc_fire = '1') then -- pending trap
           exec_nxt.state <= S_TRAP_ENTER;
         elsif (frontend_i.valid = '1') and (hwtrig_i = '0') then -- new instruction word available and no pending HW trigger
           instr_be       <= frontend_i.fault; -- access fault during instruction fetch
@@ -581,7 +579,7 @@ begin
 
       when others => -- S_SLEEP / undefined state: halt CPU
       -- ------------------------------------------------------------
-        if (or_reduce_f(irq_buf) = '1') or (exc_fire = '1') then -- wake up on enabled pending IRQ or on pending exception
+        if (or_reduce_f(irq_buf) = '1') or (exc_fire = '1') or (dmode.run = '1') then -- wake up on enabled pending IRQ, on pending exception or if in debug mode
           exec_nxt.state <= S_DISPATCH;
         end if;
 
@@ -1007,27 +1005,20 @@ begin
   -- Trap Control
   -- ****************************************************************************************************************************
 
-  -- Trap Buffer ----------------------------------------------------------------------------
+  -- Trap Trigger ---------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
   trap_buffer: process(rstn_i, clk_i)
   begin
     if (rstn_i = '0') then
       irq_pnd <= (others => '0');
-      irq_buf <= (others => '0');
       exc_buf <= (others => '0');
     elsif rising_edge(clk_i) then
-      -- interrupt pending: synchronize requests --
-      irq_pnd(irq_db_halt_c)                      <= irq_debug_i;
-      irq_pnd(irq_firq15_c downto irq_firq0_c)    <= irq_fast_i;
-      irq_pnd(irq_mei_irq_c downto irq_msi_irq_c) <= irq_machine_i;
-      -- interrupt buffer: local feedback to ensure requests stay active until trap has started --
-      irq_buf(irq_db_halt_c) <= (irq_pnd(irq_db_halt_c) and (not dmode.run)) or (trap_pend and irq_buf(irq_db_halt_c));
-      irq_buf(irq_msi_irq_c) <= (irq_pnd(irq_msi_irq_c) and csr.mie_msi)     or (trap_pend and irq_buf(irq_msi_irq_c));
-      irq_buf(irq_mei_irq_c) <= (irq_pnd(irq_mei_irq_c) and csr.mie_mei)     or (trap_pend and irq_buf(irq_mei_irq_c));
-      irq_buf(irq_mti_irq_c) <= (irq_pnd(irq_mti_irq_c) and csr.mie_mti)     or (trap_pend and irq_buf(irq_mti_irq_c));
-      for i in 0 to 15 loop
-        irq_buf(irq_firq0_c+i) <= (irq_pnd(irq_firq0_c+i) and csr.mie_firq(i)) or (trap_pend and irq_buf(irq_firq0_c+i));
-      end loop;
+      -- interrupt pending: synchronize + hold --
+      if (or_reduce_f(irq_fire) = '0') or (exec.state /= S_DISPATCH) then -- hold if an IRQ is being decided/entered
+        irq_pnd(irq_db_halt_c)                      <= irq_debug_i;
+        irq_pnd(irq_firq15_c downto irq_firq0_c)    <= irq_fast_i;
+        irq_pnd(irq_mei_irq_c downto irq_msi_irq_c) <= irq_machine_i;
+      end if;
       -- exception buffer: accumulate exception requests; clear all requests at once when trap starts --
       exc_buf(exc_iaccess_c) <= (exc_buf(exc_iaccess_c) or instr_be)     and (not trap_enter);
       exc_buf(exc_illegal_c) <= (exc_buf(exc_illegal_c) or instr_il)     and (not trap_enter);
@@ -1040,7 +1031,7 @@ begin
       exc_buf(exc_laccess_c) <= (exc_buf(exc_laccess_c) or lsu_err_i(1)) and (not trap_enter);
       exc_buf(exc_db_brkp_c) <= (exc_buf(exc_db_brkp_c) or dmode.ebreak) and (not trap_enter);
       exc_buf(exc_db_trig_c) <= (exc_buf(exc_db_trig_c) or dmode.hwtrig) and (not trap_enter);
-      exc_buf(exc_db_step_c) <= (exc_buf(exc_db_step_c) or dmode.step)   and (not step_done); -- keep active until we're in debug-mode
+      exc_buf(exc_db_step_c) <= (exc_buf(exc_db_step_c) or dmode.step)   and (not dstep_done); -- keep active until we're in debug-mode
     end if;
   end process;
 
@@ -1049,31 +1040,23 @@ begin
                 (ebreak and (not csr.prv_level) and (not csr.dcsr_ebreaku) and (not dmode.run));   -- M-mode trap on U-ebreak
 
   -- debug-mode entry due to single-step completion --
-  step_done <= (dmode.run or (trap_enter and ecause(5))) when RISCV_ISA_Sdext else '1';
-
-  -- Trap Triggers --------------------------------------------------------------------------
-  -- -------------------------------------------------------------------------------------------
-  trap_pending: process(rstn_i, clk_i)
-  begin
-    if (rstn_i = '0') then
-      trap_pend <= '0';
-    elsif rising_edge(clk_i) then
-      if (trap_enter = '1') then -- start of trap acknowledged by execute engine
-        trap_pend <= '0';
-      elsif (exc_fire = '1') or (or_reduce_f(irq_fire) = '1') then -- trap trigger
-        trap_pend <= '1';
-      end if;
-    end if;
-  end process;
+  dstep_done <= (dmode.run or (trap_enter and ecause(5))) when RISCV_ISA_Sdext else '1';
 
   -- any sync. exception? --
   exc_fire <= or_reduce_f(exc_buf); -- cannot be masked
 
+  -- IRQ masking --
+  irq_buf(irq_db_halt_c) <= irq_pnd(irq_db_halt_c) and (not dmode.run);
+  irq_buf(irq_msi_irq_c) <= irq_pnd(irq_msi_irq_c) and csr.mie_msi;
+  irq_buf(irq_mei_irq_c) <= irq_pnd(irq_mei_irq_c) and csr.mie_mei;
+  irq_buf(irq_mti_irq_c) <= irq_pnd(irq_mti_irq_c) and csr.mie_mti;
+  irq_buf(irq_firq15_c downto irq_firq0_c) <= irq_pnd(irq_firq15_c downto irq_firq0_c) and csr.mie_firq(15 downto 0);
+
   -- any system interrupt? --
   irq_fire(0) <= '1' when
     (or_reduce_f(irq_buf(irq_firq15_c downto irq_msi_irq_c)) = '1') and -- pending system IRQ
-    ((csr.mstatus_mie = '1') or (csr.prv_level = priv_mode_u_c)) and -- IRQ only when in M-mode and MIE=1 OR when in U-mode
-    (dmode.run = '0') and (csr.dcsr_step = '0') else '0'; -- no system IRQs when in debug-mode / during single-stepping
+    ((csr.mstatus_mie = '1') or (csr.prv_level = priv_mode_u_c)) and    -- IRQ only when in M-mode and MIE=1 OR when in U-mode
+    (dmode.run = '0') and (csr.dcsr_step = '0') else '0';               -- no system IRQs when in debug-mode / during single-stepping
 
   -- debug halt request interrupt? --
   irq_fire(1) <= (irq_buf(irq_db_halt_c) and (not dmode.run)) when RISCV_ISA_Sdext else '0'; -- block when already in debug mode
@@ -1092,9 +1075,9 @@ begin
     trap_saf_c     when (exc_buf(exc_saccess_c) = '1') else -- store access fault
     trap_laf_c     when (exc_buf(exc_laccess_c) = '1') else -- load access fault
     -- standard RISC-V debug-mode traps --
-    trap_db_halt_c when (irq_buf(irq_db_halt_c) = '1') and RISCV_ISA_Sdext  else -- external halt request
     trap_db_trig_c when (exc_buf(exc_db_trig_c) = '1') and RISCV_ISA_Sdtrig else -- hardware trigger
     trap_db_brkp_c when (exc_buf(exc_db_brkp_c) = '1') and RISCV_ISA_Sdext  else -- breakpoint
+    trap_db_halt_c when (irq_buf(irq_db_halt_c) = '1') and RISCV_ISA_Sdext  else -- external halt request
     trap_db_step_c when (exc_buf(exc_db_step_c) = '1') and RISCV_ISA_Sdext  else -- single stepping
     -- NEORV32-specific fast interrupts --
     trap_firq0_c   when (irq_buf(irq_firq0_c)   = '1') else -- fast interrupt channel 0

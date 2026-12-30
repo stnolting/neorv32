@@ -35,19 +35,31 @@ void neorv32_wdt_setup(uint32_t timeout, int lock) {
   // set configuration
   uint32_t ctrl = 0;
   ctrl |= ((uint32_t)(1))                    << WDT_CTRL_EN;
-  ctrl |= ((uint32_t)(timeout & 0x00ffffff)) << WDT_CTRL_TIMEOUT0;
   ctrl |= ((uint32_t)(lock & 1))             << WDT_CTRL_LOCK;
+  ctrl |= ((uint32_t)(timeout & 0x00ffffff)) << WDT_CTRL_TIMEOUT0;
   NEORV32_WDT->CTRL = ctrl;
 }
 
 /**********************************************************************//**
  * Disable watchdog timer.
- * @return Returns 0 if WDT is deactivated, non-zero otherwise.
+ * @return Returns 0 if WDT is deactivated, non-zero if WDT cannot be deactivated.
  **************************************************************************/
 int neorv32_wdt_disable(void) {
 
-  NEORV32_WDT->CTRL &= ~(uint32_t)(1 << WDT_CTRL_EN); // try to disable
-  return (int)((NEORV32_WDT->CTRL >> WDT_CTRL_EN) & 1U);
+  uint32_t tmp = NEORV32_WDT->CTRL;
+
+  if ((tmp >> WDT_CTRL_EN) & 1U) { // WDT enabled?
+    if ((tmp >> WDT_CTRL_LOCK) & 1U) { // locked?
+      return -1; // cannot disable
+    }
+    else {
+      NEORV32_WDT->CTRL &= ~(uint32_t)(1 << WDT_CTRL_EN); // disable
+      return 0;
+    }
+  }
+  else {
+    return 0;
+  }
 }
 
 /**********************************************************************//**
@@ -61,16 +73,25 @@ void neorv32_wdt_feed(uint32_t password) {
 
 /**********************************************************************//**
  * Force a hardware reset triggered by the watchdog.
+ * @note Has no effect if the WDT is locked AND disabled.
  **************************************************************************/
 void neorv32_wdt_force_hwreset(void) {
 
+  uint32_t tmp = NEORV32_WDT->CTRL;
+  if ((((tmp >> WDT_CTRL_EN) & 1U) == 0) && (tmp & (1U << WDT_CTRL_LOCK))) { // disabled and locked?
+    return; // locked + disabled: WDT can never trigger a reset
+  }
+
   // make sure the WDT is enabled and locked
-  // if it is locked this will trigger a hardware reset
+  // if it is already locked and enabled this will trigger a hardware reset
   NEORV32_WDT->CTRL |= (uint32_t)(1 << WDT_CTRL_EN) + (uint32_t)(1 << WDT_CTRL_LOCK);
 
   // reset the WDT using an incorrect password while in locked mode;
   // this will trigger a hardware reset
   NEORV32_WDT->RESET = 0;
+
+  // wait for reset to take effect
+  while (1);
 }
 
 /**********************************************************************//**

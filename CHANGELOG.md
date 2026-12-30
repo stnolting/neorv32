@@ -31,6 +31,9 @@ mimpid = 0x01040312 -> Version 01.04.03.12 -> v1.4.3.12
 
 | Date | Version | Comment | Ticket |
 |:----:|:-------:|:--------|:------:|
+| 30.12.2026 | 1.14.0.3 | :bug: fix interrupts that arrive while software disables them; rework trap logic; shorten interrupt response time | [#1749](https://github.com/stnolting/neorv32/pull/1749) |
+| 29.12.2026 | 1.14.0.2 | :bug: fix bus hang if response and timeout coincide | [#1743](https://github.com/stnolting/neorv32/pull/1743) |
+| 29.12.2026 | 1.14.0.1 | :bug: on-chip debugger: fix `wfi` not being executed as `nop` in debug-mode; fix hw-trigger/halt-request debug-entry priorities (to prevent missing an `Sdtrig` hw-breakpoint) | [#1745](https://github.com/stnolting/neorv32/pull/1745) |
 | 23.12.2026 | [**1.14.0**](https://github.com/stnolting/neorv32/releases/tag/v1.14.0) | :rocket: **New release** | |
 | 22.12.2026 | 1.13.9.9 | :bug: `Zalrsc` fix: an unfinished `LR` on one core blocks every `LR`/`SC` of the other core | [#1736](https://github.com/stnolting/neorv32/pull/1736) |
 | 22.12.2026 | 1.13.9.8 | minor fixes and rtl edits | [#1735](https://github.com/stnolting/neorv32/pull/1735) |

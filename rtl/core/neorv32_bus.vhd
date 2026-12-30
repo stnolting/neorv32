@@ -443,7 +443,7 @@ begin
             keeper.cnt <= std_ulogic_vector(unsigned(keeper.cnt) + 1);
           end if;
           -- bus status --
-          if (tmo_fire = '1') then -- timeout
+          if (tmo_fire = '1') and (int_rsp.ack = '0') then -- timeout and no response in the same cycle
             keeper.state <= S_ERROR;
           elsif (keeper.lock = '1') then -- locked / burst transfer
             if (req_i.lock = '0') then
