@@ -142,7 +142,7 @@ when the `DMA_CONF_BSWAP` bit is set.
                                   <|`27`    `DMA_CTRL_ACK`                      ^| -/w <| Write `1` to clear DMA interrupt (also clears `DMA_CTRL_ERROR` and `DMA_CTRL_DONE`)
                                   <|`27`    `DMA_CTRL_DEMPTY`                   ^| r/- <| Descriptor FIFO is empty
                                   <|`28`    `DMA_CTRL_DFULL`                    ^| r/- <| Descriptor FIFO is full
-                                  <|`29`    `DMA_CTRL_ERROR`                    ^| r/- <| Bus access error during transfer or incomplete descriptor data
+                                  <|`29`    `DMA_CTRL_ERROR`                    ^| r/- <| Bus access error during transfer
                                   <|`30`    `DMA_CTRL_DONE`                     ^| r/1 <| All transfers executed
                                   <|`31`    `DMA_CTRL_BUSY`                     ^| r/- <| DMA transfer(s) in progress
 | `0xffed0004` | `DESC` |`31:0` | -/w | Descriptor FIFO write access

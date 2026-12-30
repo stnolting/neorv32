@@ -202,7 +202,8 @@ begin
   -- FIFO control --
   fifo.clr <= '1' when (ctrl.enable = '0') else '0';
   fifo.we  <= '1' when (bus_req_i.stb = '1') and (bus_req_i.rw = '1') and (bus_req_i.addr(2) = '1') else '0';
-  fifo.re  <= '1' when (engine.state = S_GET_0) or (engine.state = S_GET_1) or (engine.state = S_GET_2) else '0';
+  fifo.re  <= '1' when (engine.state = S_GET_0) or (engine.state = S_GET_1) or (engine.state = S_GET_2) or
+                       ((engine.state = S_GET_3) and (fifo.avail = '0')) else '0'; -- keep requesting while waiting
 
 
   -- Bus Access Engine ----------------------------------------------------------------------
@@ -251,14 +252,18 @@ begin
         when S_GET_1 => -- get descriptor: source base address
         -- ------------------------------------------------------------
           engine.src_addr <= fifo.rdata;
-          if (fifo.avail = '1') then
+          if (ctrl.enable = '0') then -- abort
+            engine.state <= S_CHECK;
+          elsif (fifo.avail = '1') then
             engine.state <= S_GET_2;
           end if;
 
         when S_GET_2 => -- get descriptor: destination base address
         -- ------------------------------------------------------------
           engine.dst_addr <= fifo.rdata;
-          if (fifo.avail = '1') then
+          if (ctrl.enable = '0') then -- abort
+            engine.state <= S_CHECK;
+          elsif (fifo.avail = '1') then
             engine.state <= S_GET_3;
           end if;
 
@@ -268,7 +273,11 @@ begin
           engine.bswap    <= fifo.rdata(conf_bswap_c);
           engine.src_type <= fifo.rdata(conf_src_hi_c downto conf_src_lo_c);
           engine.dst_type <= fifo.rdata(conf_dst_hi_c downto conf_dst_lo_c);
-          engine.state    <= S_READ_REQ;
+          if (ctrl.enable = '0') then -- abort
+            engine.state <= S_CHECK;
+          elsif (fifo.avail = '1') then
+            engine.state <= S_READ_REQ;
+          end if;
 
         when S_READ_REQ => -- read request
         -- ------------------------------------------------------------
