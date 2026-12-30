@@ -119,7 +119,6 @@ architecture neorv32_cpu_control_rtl of neorv32_cpu_control is
   signal irq_pnd    : std_ulogic_vector(irq_width_c-1 downto 0); -- pending interrupt
   signal irq_buf    : std_ulogic_vector(irq_width_c-1 downto 0); -- asynchronous exception/interrupt buffer (one bit per interrupt)
   signal irq_fire   : std_ulogic_vector(1 downto 0);             -- set if an interrupt is actually kicking in
-  signal trap_pend  : std_ulogic; -- pending start of trap environment
   signal trap_enter : std_ulogic; -- enter trap environment
   signal trap_exit  : std_ulogic; -- leave trap environment
   signal instr_be   : std_ulogic; -- instruction fetch bus error
@@ -1039,7 +1038,7 @@ begin
       exc_buf(exc_laccess_c) <= (exc_buf(exc_laccess_c) or lsu_err_i(1)) and (not trap_enter);
       exc_buf(exc_db_brkp_c) <= (exc_buf(exc_db_brkp_c) or dmode.ebreak) and (not trap_enter);
       exc_buf(exc_db_trig_c) <= (exc_buf(exc_db_trig_c) or dmode.hwtrig) and (not trap_enter);
-      exc_buf(exc_db_step_c) <= (exc_buf(exc_db_step_c) or dmode.step)   and (not step_done); -- keep active until we're in debug-mode
+      exc_buf(exc_db_step_c) <= (exc_buf(exc_db_step_c) or dmode.step)   and (not dstep_done); -- keep active until we're in debug-mode
     end if;
   end process;
 
