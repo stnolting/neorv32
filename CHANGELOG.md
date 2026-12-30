@@ -31,6 +31,7 @@ mimpid = 0x01040312 -> Version 01.04.03.12 -> v1.4.3.12
 
 | Date | Version | Comment | Ticket |
 |:----:|:-------:|:--------|:------:|
+| 30.12.2026 | 1.14.0.5 | :bug: fix `ebreak` trap value in `mtval` (has to be zero in any case) | [#1751](https://github.com/stnolting/neorv32/pull/1751) |
 | 30.12.2026 | 1.14.0.4 | fix FPU `fcvt.w.s` corner case (converting -2^31) | [#1747](https://github.com/stnolting/neorv32/pull/1747) |
 | 30.12.2026 | 1.14.0.3 | :bug: fix interrupts that arrive while software disables them; rework trap logic; shorten interrupt response time | [#1749](https://github.com/stnolting/neorv32/pull/1749) |
 | 29.12.2026 | 1.14.0.2 | :bug: fix bus hang if response and timeout coincide | [#1743](https://github.com/stnolting/neorv32/pull/1743) |
