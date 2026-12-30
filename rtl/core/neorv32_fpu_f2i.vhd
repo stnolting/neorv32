@@ -172,7 +172,8 @@ begin
             if (or_reduce_f(sreg.mant(sreg.mant'left-2 downto 0)) = '1') then
               sreg.ext_s <= '1'; -- sticky bit
             end if;
-            if (ctrl.unsign = '0') then -- signed conversion
+            if (ctrl.unsign = '0') and -- signed conversion
+               ((ctrl.sign = '0') or (or_reduce_f(sreg.int(sreg.int'left-1 downto 0)) = '1')) then -- -2^31 is still in range
               ctrl.over <= ctrl.over or sreg.int(sreg.int'left); -- update overrun flag again to check for numerical overflow into sign bit
             end if;
             ctrl.state <= S_ROUND;
