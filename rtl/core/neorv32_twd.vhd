@@ -116,6 +116,7 @@ architecture neorv32_twd_rtl of neorv32_twd is
     cmd   : std_ulogic; -- 0 = write, 1 = read
     sda   : std_ulogic; -- SDA line drive
     nack  : std_ulogic; -- (N)ACK: driven (write) or received (read) during the 9th clock
+    valid : std_ulogic; -- data from the TX FIFO is being sent
     rx_we : std_ulogic; -- write write-enable
     tx_re : std_ulogic; -- read read-enable
     com   : std_ulogic; -- active communication
@@ -329,6 +330,7 @@ begin
       engine.cmd   <= '0';
       engine.sda   <= '1';
       engine.nack  <= '0';
+      engine.valid <= '0';
       engine.rx_we <= '0';
       engine.tx_re <= '0';
       engine.com   <= '0';
@@ -391,6 +393,7 @@ begin
             engine.sreg <= (others => '1');
             engine.sda  <= '1';
           end if;
+          engine.valid <= tx_fifo.avail and engine.cmd;
           engine.cnt   <= (others => '0');
           engine.state <= S_RTX;
 
@@ -437,7 +440,7 @@ begin
             else -- READ: sample the host's ACK/NACK at the rising edge, act at the falling edge
               if (smp_scl_rise = '1') then
                 engine.nack  <= smp_sda;
-                engine.tx_re <= '1'; -- the byte has been delivered either way (I2C-bus spec 3.1.6)
+                engine.tx_re <= engine.valid; -- the byte has been delivered either way (I2C-bus spec 3.1.6)
               end if;
               if (smp_scl_fall = '1') then -- end of bit slot
                 if (engine.nack = '1') then -- host NACK = end of transfer: release the bus and wait

@@ -77,7 +77,7 @@ architecture neorv32_spi_rtl of neorv32_spi is
   signal clk_en   : std_ulogic;
 
   -- serial engine --
-  type state_t is (S_IDLE, S_SYNC, S_PHASE0, S_PHASE1);
+  type state_t is (S_IDLE, S_NEXT, S_SYNC, S_PHASE0, S_PHASE1);
   type serial_t is record
     state : state_t; -- FSM state
     sreg  : std_ulogic_vector(7 downto 0); -- data sift register
@@ -273,12 +273,17 @@ begin
           elsif (fifo.tx_avail = '1') then -- command available
             serial.rxen <= fifo.tx_rdata(8); -- push to RX FIFO?
             if (fifo.tx_rdata(9) = '0') then -- chip-select control
-              serial.cs <= fifo.tx_rdata(8) & fifo.tx_rdata(2 downto 0); -- CS enable & select
+              serial.cs    <= fifo.tx_rdata(8) & fifo.tx_rdata(2 downto 0); -- CS enable & select
+              serial.state <= S_NEXT;
             else -- data transmission
               serial.sreg  <= fifo.tx_rdata(7 downto 0);
               serial.state <= S_SYNC;
             end if;
           end if;
+
+        when S_NEXT => -- wait until the TX FIFO outputs the next command
+        -- ------------------------------------------------------------
+          serial.state <= S_IDLE;
 
         when S_SYNC => -- synchronize to clock generator
         -- ------------------------------------------------------------

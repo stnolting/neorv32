@@ -258,7 +258,7 @@ begin
     if rising_edge(clk_i) then
       if (ctrl.tx_en = '0') or (tx_fifo.avail = '1') then -- clear: disabled or data space available
         tx_under <= '0';
-      elsif (tx_fifo.re = '1') and (tx_fifo.avail = '0') then -- set: reading from empty FIFO
+      elsif (serial.state = S_IDLE) and (sync_csn = '0') then -- set: starting without TX data
         tx_under <= '1';
       end if;
     end if;
@@ -317,7 +317,7 @@ begin
             serial.sreg <= (others => '0');
           elsif (sync_csn = '0') then -- start new transmission if CS is low
             serial.sreg  <= tx_fifo.rdata;
-            serial.pop   <= '1';
+            serial.pop   <= tx_fifo.avail;
             serial.state <= S_PHASE0;
           end if;
 

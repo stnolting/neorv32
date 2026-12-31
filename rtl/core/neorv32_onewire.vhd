@@ -319,7 +319,7 @@ begin
         when "100" => -- enabled, but IDLE: wait for new request
         -- ------------------------------------------------------------
           serial.tick_cnt <= (others => '0');
-          if (fifo.tx_avail = '1') then -- new command/data available?
+          if (fifo.tx_avail = '1') and (clk_tick2 = '0') then -- new command/data available (skip the cycle after a NOP)?
             serial.state(1 downto 0) <= "01"; -- SYNC
           end if;
 

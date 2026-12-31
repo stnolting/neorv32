@@ -336,7 +336,7 @@ begin
               engine.state <= S_DATA;
             elsif (tx_fifo.rdata(0) = '0') then -- generate START
               engine.state <= S_START;
-            elsif (engine.claim = '1') then -- generate STOP only if bus is claimed
+            else -- generate STOP
               engine.state <= S_STOP;
             end if;
           end if;
@@ -368,7 +368,7 @@ begin
             engine.scl <= '1';
           end if;
           if (phase(0) = '1') then
-            engine.sda <= '0';
+            engine.sda <= not engine.claim; -- keep the bus idle if it is not claimed
           elsif (phase(2) = '1') then
             engine.sda <= '1';
           end if;
