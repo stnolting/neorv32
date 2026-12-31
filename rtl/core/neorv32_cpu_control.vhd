@@ -464,7 +464,7 @@ begin
               ctrl_nxt.lsu_rd <= '1';
               ctrl_nxt.lsu_wr <= '1';
             elsif RISCV_ISA_Zalrsc and (opcode_v(3) = opcode_amo_c(3)) and (exec.ir(instr_funct5_lsb_c+1) = '1') then -- atomic reservation-set operation
-              ctrl_nxt.lsu_rd <= '1';
+              ctrl_nxt.lsu_rd <= not exec.ir(instr_funct5_lsb_c);
               ctrl_nxt.lsu_wr <= exec.ir(instr_funct5_lsb_c);
             else -- normal load/store
               ctrl_nxt.lsu_rd <= not exec.ir(instr_opcode_lsb_c+5);
@@ -553,7 +553,7 @@ begin
       when S_MEM_RSP => -- wait for memory response
       -- ------------------------------------------------------------
         if (lsu_wait_i = '0') or (or_reduce_f(exc_buf(exc_laccess_c downto exc_salign_c)) = '1') then -- bus response or load/store exception
-          ctrl_nxt.rf_wb_en <= ctrl.lsu_rd; -- write to RF if read operation (won't happen in case of exception)
+          ctrl_nxt.rf_wb_en <= ctrl.lsu_rd or opcode_v(3); -- write to RF if read or atomic operation (won't happen in case of exception)
           exec_nxt.state    <= S_DISPATCH;
         end if;
 
