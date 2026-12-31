@@ -1838,6 +1838,59 @@ int main() {
   }
 
   // ----------------------------------------------------------
+  // DMA: incomplete descriptor
+  // ----------------------------------------------------------
+  PRINT("[%i] DMA incomplete descriptor ", cnt_test);
+
+  if (neorv32_dma_available()) {
+    cnt_test++;
+
+    // setup DMA data
+    dma_dst[0] = 0;
+    dma_dst[1] = 0;
+
+    // flush d-cache
+    asm volatile ("fence");
+
+    // start a transfer without its configuration word; the DMA has to wait for it
+    // (instead of using the one of the test above, which is still in the FIFO memory)
+    neorv32_dma_enable();
+    NEORV32_DMA->DESC = (uint32_t)(&dma_src[0]);
+    NEORV32_DMA->DESC = (uint32_t)(&dma_dst[0]);
+    neorv32_dma_start();
+    tmp_a = 0;
+    for (tmp_b=0; tmp_b<16; tmp_b++) {
+      tmp_a += (neorv32_dma_status() == DMA_STATUS_BUSY);
+    }
+
+    // complete the descriptor and wait for the end of the transfer
+    NEORV32_DMA->DESC = DMA_SRC_INC_WORD | DMA_DST_INC_WORD | 2;
+    while (neorv32_dma_status() == DMA_STATUS_BUSY);
+
+    // reload d-cache
+    asm volatile ("fence");
+
+    // disable the DMA while it is waiting for the rest of a descriptor
+    neorv32_dma_disable();
+    neorv32_dma_enable();
+    NEORV32_DMA->DESC = (uint32_t)(&dma_src[0]);
+    neorv32_dma_start();
+    neorv32_dma_disable();
+
+    if ((tmp_a == 16) && // DMA has waited for the configuration word
+        (dma_dst[0] == 0x7788ee11) && (dma_dst[1] == 0xaabbccdd) && // correct destination data?
+        (neorv32_dma_status() == DMA_STATUS_IDLE)) { // DMA is not waiting any longer
+      test_ok();
+    }
+    else {
+      test_fail();
+    }
+  }
+  else {
+    PRINT("[n.a.]\n");
+  }
+
+  // ----------------------------------------------------------
   // Fast interrupt channel 11 (SDI)
   // ----------------------------------------------------------
   PRINT("[%i] FIRQ11 (SDI) ", cnt_test);
@@ -1897,8 +1950,9 @@ int main() {
     neorv32_gptmr_setup(CLK_PRSC_2);
     neorv32_cpu_csr_write(CSR_MIE, 1 << GPTMR_FIRQ_ENABLE);
 
-    // slice 0: single-shot match-interrupt after CLK_PRSC_2*THRESHOLD = 2*5 = 10 clock cycles
-    neorv32_gptmr_configure(0, 0, 5, 0);
+    // slice 0: single-shot match-interrupt after CLK_PRSC_2*THRESHOLD = 2*30 = 60 clock cycles
+    // (it must not arrive before the CPU executes the "wfi" below)
+    neorv32_gptmr_configure(0, 0, 30, 0);
     neorv32_gptmr_enable_single(0);
 
     // wait for interrupt
