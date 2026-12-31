@@ -744,7 +744,7 @@ begin
     C_EN    => SMC_EN,
     C_BASE  => SMC_BASE,
     C_SIZE  => 256*1024*1024, -- 256MB
-    C_TMO   => 2048, -- maximum SMC transfer duration + safety margin
+    C_TMO   => 4096, -- maximum SMC initialization and transfer duration + safety margin
     -- port D: internal IO --
     D_EN    => true,
     D_BASE  => io_base_c,
