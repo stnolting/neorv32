@@ -67,7 +67,7 @@ begin
   end process;
 
   -- access control --
-  re <= re_i and (not empty); -- read only if data available
+  re <= '0' when OUTGATE and (avail = '0') else (re_i and (not empty)); -- read only if data available (at the output)
   we <= we_i and (not full);  -- write only if free space available
 
   -- pointer update --
