@@ -234,7 +234,7 @@ static void __attribute__((naked,aligned(4))) __neorv32_rte_core(void) {
 
     "csrr x11, mepc     \n" // address of trapping instruction
     "addi x10, x11, 4   \n"
-#ifdef __riscv_c
+#if defined(__riscv_c) || defined(__riscv_zca)
     "lbu  x11, 0(x11)   \n" // OPCODE byte of trapping instruction
     "andi x11, x11, 3   \n"
     "addi x11, x11, -3  \n" // check if compressed: OPCODE[1:0] != 3
