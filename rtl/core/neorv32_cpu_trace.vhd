@@ -46,6 +46,7 @@ architecture neorv32_cpu_trace_rtl of neorv32_cpu_trace is
     state : std_ulogic; -- sampling phase
     entry : std_ulogic; -- trap entry
     delta : std_ulogic; -- control flow transfer
+    wback : std_ulogic; -- register write-back in previous cycle
     order : std_ulogic_vector(31 downto 0); -- instruction counter
   end record;
   signal arbiter : arbiter_t;  -- FSM
@@ -65,6 +66,7 @@ begin
       arbiter.state <= '0';
       arbiter.entry <= '0';
       arbiter.delta <= '0';
+      arbiter.wback <= '0';
       arbiter.order <= (others => '0');
     elsif rising_edge(clk_i) then
       -- sampling control: start trace cycle when in EXECUTE state --
@@ -73,6 +75,8 @@ begin
       arbiter.entry <= (arbiter.entry or ctrl_i.cpu_trap) and (not valid);
       -- delta detector: buffer delta trigger until we are back in EXECUTE stage --
       arbiter.delta <= (arbiter.delta or ctrl_i.cnt_event(cnt_event_delta_c)) and (not ctrl_i.cpu_exec);
+      -- write-back detector: CSR instructions write rd one cycle before the trace commit --
+      arbiter.wback <= ctrl_i.rf_wb_en;
       -- instruction counter --
       if (valid = '1') then
         arbiter.order <= std_ulogic_vector(unsigned(arbiter.order) + 1);
@@ -110,7 +114,7 @@ begin
         trace_buf.debug <= ctrl_i.cpu_debug;
         trace_buf.cmd32 <= ctrl_i.ir_funct12 & ctrl_i.rf_rs1 & ctrl_i.ir_funct3 & ctrl_i.rf_rd & ctrl_i.ir_opcode;
       end if;
-      if (ctrl_i.cnt_event(cnt_event_ci_c) = '1') then
+      if (ctrl_i.misa(2) = '1') and (ctrl_i.ir_rvc(1 downto 0) /= "11") then -- compressed instruction (C enabled and 16-bit encoding)
         trace_buf.compr <= '1';
         trace_buf.insn  <= x"0000" & ctrl_i.ir_rvc;
       else
@@ -127,7 +131,9 @@ begin
       trace_buf.rs1_addr  <= ctrl_i.rf_rs1;
       trace_buf.rs2_addr  <= ctrl_i.rf_rs2;
       trace_buf.rs3_addr  <= ctrl_i.rf_rs3;
-      trace_buf.rs1_rdata <= rs1_rdata_i;
+      if (arbiter.wback = '0') then -- hold if rd has already been written
+        trace_buf.rs1_rdata <= rs1_rdata_i;
+      end if;
       trace_buf.rs2_rdata <= rs2_rdata_i;
       trace_buf.rs3_rdata <= rs3_rdata_i;
       if (ctrl_i.rf_wb_en = '1') and (or_reduce_f(ctrl_i.rf_rd) = '1') and (fwrd_i = '0') then -- not writing to F reg
@@ -160,8 +166,10 @@ begin
       elsif (trace_buf.valid = '1') then
         trace_buf.csr_addr <= (others => '0');
       end if;
-      trace_buf.csr_rdata <= rd_wdata_i;
-      trace_buf.csr_wdata <= ctrl_i.csr_wdata;
+      if (arbiter.wback = '0') then -- hold if rd has already been written
+        trace_buf.csr_rdata <= rd_wdata_i;
+        trace_buf.csr_wdata <= ctrl_i.csr_wdata;
+      end if;
 
       -- memory access --
       if (ctrl_i.lsu_req = '1') then
