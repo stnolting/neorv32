@@ -109,6 +109,7 @@ architecture neorv32_cpu_control_rtl of neorv32_cpu_control is
     ci    : std_ulogic;                     -- current instruction is decompressed instruction
     pc    : std_ulogic_vector(31 downto 0); -- current PC (current instruction)
     pc2   : std_ulogic_vector(31 downto 0); -- next PC (next linear instruction)
+    delta : std_ulogic;                     -- control flow transfer (jump, taken branch, trap entry/exit)
   end record;
   signal exec, exec_nxt : exec_t; -- FSM
   signal ctrl, ctrl_nxt : ctrl_bus_t; -- CPU control bus
@@ -278,6 +279,7 @@ begin
       exec.ci    <= '0';
       exec.pc    <= BOOT_ADDR(31 downto 2) & "00"; -- 32-bit-aligned boot address
       exec.pc2   <= BOOT_ADDR(31 downto 2) & "00";
+      exec.delta <= '1';
       fenced     <= '1';
     elsif rising_edge(clk_i) then
       ctrl   <= ctrl_nxt;
@@ -401,6 +403,7 @@ begin
           exec_nxt.pc2 <= csr.mtvec(31 downto 2) & "00"; -- PC = mtvec
         end if;
         trap_enter     <= '1';
+        exec_nxt.delta <= '1';
         exec_nxt.state <= S_RESTART; -- restart instruction fetch
 
       when S_TRAP_EXIT => -- return from trap and jump to trap PC
@@ -411,11 +414,13 @@ begin
           exec_nxt.pc2 <= csr.mepc(31 downto 1) & '0';
         end if;
         trap_exit      <= '1';
+        exec_nxt.delta <= '1';
         exec_nxt.state <= S_RESTART; -- restart instruction fetch
 
       when S_EXECUTE => -- decode and prepare execution (FSM will be here for exactly 1 cycle in any case)
       -- ------------------------------------------------------------
-        exec_nxt.pc2 <= alu_add_i(31 downto 1) & '0'; -- next PC = PC + immediate
+        exec_nxt.pc2   <= alu_add_i(31 downto 1) & '0'; -- next PC = PC + immediate
+        exec_nxt.delta <= '0';
         case opcode_v is
 
           -- register/immediate ALU operation --
@@ -535,6 +540,7 @@ begin
           instr_ma     <= alu_add_i(1) and bool_to_ulogic_f(not RISCV_ISA_C); -- branch destination misaligned?
           exec_nxt.pc2 <= alu_add_i(31 downto 1) & '0';
         end if;
+        exec_nxt.delta <= branch_taken;
         if (exec.ir(instr_opcode_lsb_c+2) = '1') then -- is link operation
           ctrl_nxt.pc_ret   <= exec.pc2(31 downto 1) & '0'; -- output return address
           ctrl_nxt.rf_wb_en <= '1'; -- save return address (won't happen if exception)
@@ -656,7 +662,7 @@ begin
   cnt_event(cnt_event_wait_dis_c) <= '1' when (exec.state = S_DISPATCH) and (frontend_i.valid = '0')     else '0'; -- instruction dispatch wait
   cnt_event(cnt_event_wait_alu_c) <= '1' when (exec.state = S_ALU_WAIT)                                  else '0'; -- multi-cycle ALU wait
   cnt_event(cnt_event_wait_lsu_c) <= '1' when (ctrl.lsu_req = '0') and (exec.state = S_MEM_RSP)          else '0'; -- load/store memory wait
-  cnt_event(cnt_event_delta_c)    <= '1' when (ctrl.if_reset = '1') and (exec.ir(6 downto 2) /= "00011") else '0'; -- control flow transfer
+  cnt_event(cnt_event_delta_c)    <= '1' when (ctrl.if_reset = '1') and (exec.delta = '1')               else '0'; -- control flow transfer
   cnt_event(cnt_event_load_c)     <= '1' when (ctrl.lsu_req = '1') and (ctrl.lsu_rd = '1')               else '0'; -- memory load
   cnt_event(cnt_event_store_c)    <= '1' when (ctrl.lsu_req = '1') and (ctrl.lsu_wr = '1')               else '0'; -- memory store
   cnt_event(cnt_event_icmiss_c)   <= '1' when (cache_miss(0) = '1')                                      else '0'; -- i-cache miss
