@@ -454,7 +454,7 @@ begin
   soc_generators:
   if true generate
 
-    -- Reset Sequencer --
+    -- reset sequencer --
     sys_reset_inst: entity neorv32.neorv32_sys_reset
     port map (
       clk_i      => clk_i,
@@ -468,7 +468,7 @@ begin
     -- system reset for external modules --
     rstn_o <= rstn_sys;
 
-    -- Clock Divider / Pulse Generator --
+    -- clock divider / pulse generator --
     sys_clock_inst: entity neorv32.neorv32_sys_clock
     port map (
       clk_i    => clk_i,

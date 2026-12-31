@@ -153,7 +153,7 @@ begin
       rstn_o         <= '1';
     elsif rising_edge(clk_i) then -- reset triggers are sticky until system reset
       hw_rst_timeout <= hw_rst_timeout or (ctrl.enable and cen and prsc_tick and (not or_reduce_f(cnt))); -- timeout
-      hw_rst_access  <= hw_rst_access  or (ctrl.enable and ctrl.lock and ctrl.rst_trig); -- locked and incorrect password
+      hw_rst_access  <= hw_rst_access  or (ctrl.enable and ctrl.lock and ctrl.rst_trig); -- locked and incorrect password / write access
       rstn_o         <= not (hw_rst_timeout or hw_rst_access); -- system-wide reset
     end if;
   end process;
