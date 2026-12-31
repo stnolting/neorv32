@@ -107,7 +107,7 @@ entity neorv32_vivado_ip is
     SMC_BASE              : std_ulogic_vector(31 downto 0) := x"E0000000";
     -- External Bus Interface (XBUS) --
     XBUS_EN               : boolean                        := false;
-    XBUS_TIMEOUT          : natural                        := 2048;
+    XBUS_TIMEOUT          : natural                        := 0;
     -- General-Purpose Input/Output Controller (GPIO) --
     IO_GPIO_EN            : boolean                        := false;
     IO_GPIO_IN_NUM        : natural range 1 to 32          := 1; -- variable-sized ports must be at least 0 downto 0; #974
