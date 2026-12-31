@@ -34,6 +34,7 @@ module neorv32_dmem #(
   wire [31:0] rdata;
   wire  [3:0] en;
   reg   [1:0] ack;
+  reg         wrack;
 
   // Memory Access --------------------------------------------------------------------------
   // -------------------------------------------------------------------------------------------
@@ -93,15 +94,16 @@ module neorv32_dmem #(
   // -------------------------------------------------------------------------------------------
   always @(posedge clk_i) begin
     ack <= {ack[0], req_stb_i & ~req_rw_i};
+    wrack <= req_stb_i & req_rw_i;
   end
 
   generate
     if (OUTREG != 0) begin
       assign rsp_data_o = (ack[1] == 1'b1) ? rdata : 32'h00000000;
-      assign rsp_ack_o  = ack[1];
+      assign rsp_ack_o  = ack[1] | wrack;
     end else begin
       assign rsp_data_o = (ack[0] == 1'b1) ? rdata : 32'h00000000;
-      assign rsp_ack_o  = ack[0];
+      assign rsp_ack_o  = ack[0] | wrack;
     end
   endgenerate
   assign rsp_err_o = 1'b0; // no access errors supported (could be used for ECC / parity checks)

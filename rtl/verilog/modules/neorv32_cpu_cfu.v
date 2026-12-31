@@ -27,8 +27,8 @@ module neorv32_cpu_cfu (
   // supported CFU opcodes
   localparam [6:0] opcode_custom0_c = 7'b0001011; // CUSTOM-0 opcode
   localparam [6:0] opcode_custom1_c = 7'b0101011; // CUSTOM-1 opcode
-  localparam [6:0] opcode_op32_c    = 7'b0011011; // OP-32 opcode
-  localparam [6:0] opcode_opimm32_c = 7'b0111011; // OP-IMM-32 opcode
+  localparam [6:0] opcode_op32_c    = 7'b0111011; // OP-32 opcode
+  localparam [6:0] opcode_opimm32_c = 7'b0011011; // OP-IMM-32 opcode
 
   // **********************************************************
   // CFU Example: XTEA - Extended Tiny Encryption Algorithm
