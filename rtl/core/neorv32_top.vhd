@@ -1618,6 +1618,7 @@ begin
     port map (
       clk_i      => clk_i,
       rstn_i     => rstn_ext,
+      rstn_sys_i => rstn_sys,
       dmi_req_i  => dmi_req,
       dmi_rsp_o  => dmi_rsp,
       bus_req_i  => iodev_req(IODEV_OCD),
