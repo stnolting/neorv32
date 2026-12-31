@@ -35,7 +35,7 @@ module neorv32_bootrom (
 
   always @(posedge clk_i) begin
     if (req_stb_i == 1'b1) begin
-      rdata <= rom[req_addr_i[ROM_AWIDTH-1:2]];
+      rdata <= rom[req_addr_i[ROM_AWIDTH+1:2]];
     end
   end
 
