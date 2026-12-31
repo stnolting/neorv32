@@ -117,8 +117,6 @@ proc setup_ip_gui {} {
   # **************************************************************
   set_property enablement_dependency {$OCD_EN && !$OCD_EXT_DTM}       [ipx::get_ports jtag_*           -of_objects [ipx::current_core]]
   set_property enablement_dependency {$OCD_EN &&  $OCD_EXT_DTM}       [ipx::get_ports dmi_*            -of_objects [ipx::current_core]]
-  set_property enablement_dependency {$OCD_EN}                        [ipx::get_ports ocd_resetn       -of_objects [ipx::current_core]]
-  set_property enablement_dependency {$IO_WDT_EN}                     [ipx::get_ports wdt_resetn       -of_objects [ipx::current_core]]
   set_property enablement_dependency {$IO_SLINK_EN}                   [ipx::get_bus_interfaces s0_axis -of_objects [ipx::current_core]]
   set_property enablement_dependency {$IO_SLINK_EN}                   [ipx::get_bus_interfaces s1_axis -of_objects [ipx::current_core]]
   set_property enablement_dependency {$XBUS_EN}                       [ipx::get_bus_interfaces m_axi   -of_objects [ipx::current_core]]

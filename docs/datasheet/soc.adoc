@@ -266,8 +266,7 @@ to all inputs and output so the synthesis tool can insert an explicit IO (bounda
 5+^| **Global Control (<<_processor_clocking>> and <<_processor_reset>>)**
 | `clk_i`          |  1 |  in | none  | global clock line, all registers triggering on rising edge
 | `rstn_i`         |  1 |  in | none  | global reset, asynchronous, **low-active**
-| `rstn_ocd_o`     |  1 | out |   -   | <<_on_chip_debugger_ocd>> reset output, synchronous, **low-active**
-| `rstn_wdt_o`     |  1 | out |   -   | <<_watchdog_timer_wdt>> reset output, synchronous, **low-active**
+| `rstn_o`         |  1 | out |   -   | external system reset, asynchronous, **low-active**; see <<_system_reset_output>>
 5+^| **<<_trace_port>>**
 | `trace_cpu0_o`   |  * | out |   -   | CPU core 0 trace port (type `trace_port_t`).
 | `trace_cpu1_o`   |  * | out |   -   | CPU core 1 trace port (type `trace_port_t`).
@@ -432,6 +431,13 @@ such values are not used before they have been replaced by valid data.
 The deliberate omission of reset logic reduces resource requirements and reset fan-out, improves timing characteristics, and
 facilitates the mapping of suitable memory structures to FPGA block RAM. As a result, the processor startup remains fully
 controlled without creating unnecessary reset structures in components that are purely for data storage.
+
+==== System Reset Output
+
+The top module also provides a single reset **output** `rstn_o` that can be used to reset other system modules.
+This reset output port is driven by the NEORV32 main reset net that also resets the CPU and most internal modules.
+It is driven by the external reset input pin `rstn_i`, the <<_watchdog_timer_wdt>> and the <<_debug_module_dm>> of the
+<<_on_chip_debugger_ocd>>. If any of those sources issues a reset, the external reset output also gets active (= low).
 
 
 <<<

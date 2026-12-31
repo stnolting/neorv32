@@ -94,7 +94,7 @@ end entity;
 architecture neorv32_tb_rtl of neorv32_tb is
 
   -- generators --
-  signal clk_en, clk_gen, rst_gen : std_ulogic;
+  signal clk_en, clk_gen, rstn_gen, sys_resetn : std_ulogic;
   constant t_cpu_c : time := (1 sec) / CLOCK_FREQUENCY; -- CPU clock period
 
   -- IO connection --
@@ -134,9 +134,9 @@ begin
 
   -- Clock & Reset Generators ---------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  rst_gen <= '0', '1' after 30*(t_cpu_c/2);
-  clk_en  <= '0', '1' after 60*(t_cpu_c/2);
-  clk_gen <= (not clk_gen) and clk_en after (t_cpu_c/2);
+  rstn_gen <= '0', '1' after 30*(t_cpu_c/2);
+  clk_en   <= '0', '1' after 60*(t_cpu_c/2);
+  clk_gen  <= (not clk_gen) and clk_en after (t_cpu_c/2);
 
   -- JTAG test ------------------------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
@@ -394,9 +394,8 @@ begin
   port map (
     -- Global control --
     clk_i          => clk_gen,
-    rstn_i         => rst_gen,
-    rstn_ocd_o     => open,
-    rstn_wdt_o     => open,
+    rstn_i         => rstn_gen,
+    rstn_o         => sys_resetn,
     -- Execution trace --
     trace_cpu0_o   => open,
     trace_cpu1_o   => open,
@@ -567,7 +566,7 @@ begin
   port map (
     -- global control --
     clk_i                 => clk_gen,
-    rstn_i                => rst_gen,
+    rstn_i                => sys_resetn,
     clear_i               => '0',
     level_o               => open,
     -- write port --
@@ -649,7 +648,7 @@ begin
     )
     port map (
       clk_i      => clk_gen,
-      rstn_i     => rst_gen,
+      rstn_i     => sys_resetn,
       xbus_req_i => xbus_ext_mem_a_req,
       xbus_rsp_o => xbus_ext_mem_a_rsp
     );
@@ -673,7 +672,7 @@ begin
     )
     port map (
       clk_i      => clk_gen,
-      rstn_i     => rst_gen,
+      rstn_i     => sys_resetn,
       xbus_req_i => xbus_ext_mem_b_req,
       xbus_rsp_o => xbus_ext_mem_b_rsp
     );
@@ -686,9 +685,9 @@ begin
 
   -- XBUS: External ROM/RAM Dummy (cached) --------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  xbus_mem_dummy: process(rst_gen, clk_gen)
+  xbus_mem_dummy: process(sys_resetn, clk_gen)
   begin
-    if (rst_gen = '0') then
+    if (sys_resetn = '0') then
       xbus_rom_rsp <= xbus_rsp_terminate_c;
       xbus_ram_rsp <= xbus_rsp_terminate_c;
     elsif rising_edge(clk_gen) then
@@ -717,16 +716,16 @@ begin
   )
   port map (
     clk_i      => clk_gen,
-    rstn_i     => rst_gen,
+    rstn_i     => rstn_gen,
     xbus_req_i => xbus_mmio_req,
     xbus_rsp_o => xbus_mmio_rsp
   );
 
   -- XBUS: External IRQ Trigger -------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  xbus_irq_trigger: process(rst_gen, clk_gen)
+  xbus_irq_trigger: process(sys_resetn, clk_gen)
   begin
-    if (rst_gen = '0') then
+    if (sys_resetn = '0') then
       msi <= '0';
       mti <= '0';
       mei <= '0';
@@ -754,7 +753,7 @@ begin
   )
   port map (
     clk_i     => clk_gen,
-    rstn_i    => rst_gen,
+    rstn_i    => sys_resetn,
     tag_req_i => xbus_fmem_tag_req,
     tag_rsp_o => xbus_fmem_tag_rsp,
     mem_req_i => xbus_fmem_data_req,

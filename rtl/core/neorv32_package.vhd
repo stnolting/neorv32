@@ -20,7 +20,7 @@ package neorv32_package is
 
   -- Architecture Constants -----------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  constant hw_version_c  : std_ulogic_vector(31 downto 0) := x"01140005"; -- hardware version
+  constant hw_version_c  : std_ulogic_vector(31 downto 0) := x"01140006"; -- hardware version
   constant int_bus_tmo_c : natural := 16; -- internal bus timeout window; has to be a power of two
   constant alu_cp_tmo_c  : natural := 9;  -- log2 of max ALU co-processor execution cycles
 
@@ -1110,8 +1110,7 @@ package neorv32_package is
     -- Global control --
     clk_i          : in  std_ulogic;
     rstn_i         : in  std_ulogic;
-    rstn_ocd_o     : out std_ulogic;
-    rstn_wdt_o     : out std_ulogic;
+    rstn_o         : out std_ulogic;
     -- Execution trace (available if TRACE_PORT_EN = true) --
     trace_cpu0_o   : out trace_port_t;
     trace_cpu1_o   : out trace_port_t;

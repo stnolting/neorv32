@@ -107,7 +107,7 @@ entity neorv32_vivado_ip is
     SMC_BASE              : std_ulogic_vector(31 downto 0) := x"E0000000";
     -- External Bus Interface (XBUS) --
     XBUS_EN               : boolean                        := false;
-    XBUS_TIMEOUT          : natural                        := 2048;
+    XBUS_TIMEOUT          : natural                        := 0;
     -- General-Purpose Input/Output Controller (GPIO) --
     IO_GPIO_EN            : boolean                        := false;
     IO_GPIO_IN_NUM        : natural range 1 to 32          := 1; -- variable-sized ports must be at least 0 downto 0; #974
@@ -173,8 +173,7 @@ entity neorv32_vivado_ip is
     -- ------------------------------------------------------------
     clk            : in  std_logic;
     resetn         : in  std_logic; -- low-active
-    ocd_resetn     : out std_logic; -- on-chip debugger reset output, low-active, sync
-    wdt_resetn     : out std_logic; -- watchdog reset output, low-active, sync
+    sys_resetn     : out std_logic; -- system reset output, low-active
     -- ------------------------------------------------------------
     -- AXI4 Host Interface (available if XBUS_EN = true)
     -- ------------------------------------------------------------
@@ -318,7 +317,7 @@ architecture neorv32_vivado_ip_rtl of neorv32_vivado_ip is
   constant num_gpio_c  : natural := sel_natural_f(IO_GPIO_EN, max_gpio_c, 0);
 
   -- type conversion --
-  signal rstn_ocd, rstn_wdt : std_ulogic;
+  signal rstn_sys : std_ulogic;
   signal jtag_tdo_aux : std_ulogic;
   signal s0_axis_tdata_aux : std_ulogic_vector(31 downto 0);
   signal s1_axis_tready_aux, s0_axis_tvalid_aux, s0_axis_tlast_aux : std_ulogic;
@@ -493,8 +492,7 @@ begin
     -- Global control --
     clk_i          => std_ulogic(clk),
     rstn_i         => std_ulogic(resetn),
-    rstn_ocd_o     => rstn_ocd,
-    rstn_wdt_o     => rstn_wdt,
+    rstn_o         => rstn_sys,
     -- Execution trace (available if TRACE_PORT_EN = true) --
     trace_cpu0_o   => open,
     trace_cpu1_o   => open,
@@ -589,8 +587,7 @@ begin
 
   -- Output Type Conversion -----------------------------------------------------------------
   -- -------------------------------------------------------------------------------------------
-  ocd_resetn     <= std_logic(rstn_ocd);
-  wdt_resetn     <= std_logic(rstn_wdt);
+  sys_resetn     <= std_logic(rstn_sys);
   jtag_tdo_o     <= std_logic(jtag_tdo_aux);
   s1_axis_tready <= std_logic(s1_axis_tready_aux);
   s0_axis_tdata  <= std_logic_vector(s0_axis_tdata_aux);
@@ -660,7 +657,7 @@ begin
     port map (
       -- Global control --
       clk           => clk,
-      resetn        => resetn,
+      resetn        => rstn_sys,
       -- XBUS device interface --
       xbus_req_i    => xbus_req,
       xbus_rsp_o    => xbus_rsp,
