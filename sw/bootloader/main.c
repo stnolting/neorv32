@@ -29,6 +29,33 @@ int main(void) {
   // hardware setup
   system_setup();
 
+  int gpio = neorv32_gpio_port_get() & 0x7;
+  switch(gpio)
+  {
+      // case 0 is skipped, bootloader works normally
+    case 1:
+      // jump to custom address
+      break;
+    case 2:
+      // jump to address 0x0
+      break;
+    case 3:
+      // start excecution from external ROM
+      break;
+    case 4:
+      // load program from external ROM into IMEM
+      break;
+    case 5:
+      // optional support for flash, SPI, SD card, TWO etc.
+      break;
+    case 6:
+      break;
+    case 7:
+      break;
+    default:
+      break;
+  }
+
   // intro screen
   uart_puts("\n\n" THEME_INTRO "\n"
             "build: " __DATE__ "\n\n");
