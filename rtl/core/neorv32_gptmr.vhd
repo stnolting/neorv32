@@ -259,8 +259,12 @@ begin
           cnt <= (others => '0');
         end if;
       end if;
-      -- interrupt --
-      trig <= match;
+      -- interrupt: once per match; re-armed by writing CNT and by the restart in continuous mode --
+      if (cs_i = '1') and (we_i = '1') and (addr_i = '0') then
+        trig <= '0';
+      elsif (en_i = '1') then
+        trig <= match and (not (mode_i and clken_i));
+      end if;
     end if;
   end process;
 
